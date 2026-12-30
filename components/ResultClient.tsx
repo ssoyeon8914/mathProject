@@ -1,33 +1,35 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getTopicById } from "@/lib/curriculum/topics";
 import { loadQuizSession } from "@/lib/quiz-state";
 import { saveQuizConfig, saveQuizProblems } from "@/lib/quiz-state";
+import { getSessionTotal } from "@/lib/storage";
+import { useHydrated } from "@/lib/use-hydrated";
 import type { QuizSession } from "@/types/problem";
 
 export function ResultClient() {
   const router = useRouter();
-  const [session, setSession] = useState<QuizSession | null>(null);
+  const hydrated = useHydrated();
+  const session = useMemo<QuizSession | null>(
+    () => (hydrated ? loadQuizSession() : null),
+    [hydrated],
+  );
 
   useEffect(() => {
-    const s = loadQuizSession();
-    if (!s) {
-      router.replace("/");
-      return;
-    }
-    setSession(s);
-  }, [router]);
+    if (hydrated && !session) router.replace("/");
+  }, [hydrated, session, router]);
 
   const stats = useMemo(() => {
     if (!session) return null;
     const correct = session.attempts.filter((a) => a.isCorrect).length;
-    const total = session.attempts.length;
+    const total = getSessionTotal(session);
+    const unanswered = total - session.attempts.length;
     const percent = total === 0 ? 0 : Math.round((correct / total) * 100);
     const stars = percent >= 90 ? 3 : percent >= 70 ? 2 : percent >= 40 ? 1 : 0;
-    return { correct, total, percent, stars };
+    return { correct, total, unanswered, percent, stars };
   }, [session]);
 
   if (!session || !stats) {
@@ -39,6 +41,7 @@ export function ResultClient() {
   }
 
   const topic = getTopicById(session.topicId);
+  const isWrongNotes = session.mode === "wrong-notes";
 
   function retry() {
     saveQuizProblems([]);
@@ -59,7 +62,7 @@ export function ResultClient() {
       <section className="card-panel animate-pop text-center">
         <p className="text-sm font-semibold text-teal-700">오늘의 탐험 결과</p>
         <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-extrabold text-teal-950">
-          {topic?.name ?? "연습"} 완료!
+          {isWrongNotes ? "오답 노트 다시 풀기" : (topic?.name ?? "연습")} 완료!
         </h1>
         <p className="mt-4 text-5xl font-extrabold tabular-nums text-teal-600">
           {stats.percent}%
@@ -67,6 +70,11 @@ export function ResultClient() {
         <p className="mt-2 text-base font-semibold text-teal-900/80">
           {stats.correct} / {stats.total} 문제 정답
         </p>
+        {stats.unanswered > 0 && (
+          <p className="mt-1 text-sm font-semibold text-amber-700">
+            시간이 끝나서 {stats.unanswered}문제는 풀지 못했어요.
+          </p>
+        )}
         <div className="mt-4 flex justify-center gap-2 text-3xl" aria-label={`별 ${stats.stars}개`}>
           {[0, 1, 2].map((i) => (
             <span
@@ -119,12 +127,20 @@ export function ResultClient() {
       </section>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <button type="button" onClick={retry} className="btn-primary">
-          같은 유형 다시 풀기
-        </button>
-        <Link href="/notes" className="btn-secondary text-center">
-          오답 노트 보기
-        </Link>
+        {isWrongNotes ? (
+          <Link href="/notes" className="btn-primary text-center sm:col-span-2">
+            오답 노트로 돌아가기
+          </Link>
+        ) : (
+          <>
+            <button type="button" onClick={retry} className="btn-primary">
+              같은 유형 다시 풀기
+            </button>
+            <Link href="/notes" className="btn-secondary text-center">
+              오답 노트 보기
+            </Link>
+          </>
+        )}
         <Link href="/" className="btn-secondary text-center sm:col-span-2">
           홈으로
         </Link>

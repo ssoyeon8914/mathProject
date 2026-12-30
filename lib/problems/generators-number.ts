@@ -4,6 +4,7 @@ import {
   formatDecimal,
   formatFraction,
   gcd,
+  josa,
   lcm,
   pickFrom,
   randomInt,
@@ -27,7 +28,7 @@ function generateDecimalSub(_grade: Grade, difficulty: Difficulty): Problem {
     prompt: `${Number(fa)} − ${Number(fb)} = ?`,
     answer: formatDecimal(answer, digits),
     displayAnswer: formatDecimal(answer, digits),
-    explanation: `소수점끼리 맞추어 빼면 ${Number(fa)} − ${Number(fb)} = ${formatDecimal(answer, digits)}이에요.`,
+    explanation: `소수점끼리 맞추어 빼면 ${Number(fa)} − ${Number(fb)} = ${josa(formatDecimal(answer, digits), "이에요/예요")}.`,
     inputType: "number",
     allowDecimalInput: true,
   };
@@ -58,7 +59,7 @@ function generateDecimalMul(_grade: Grade, difficulty: Difficulty): Problem {
     prompt,
     answer: formatDecimal(answer, digits),
     displayAnswer: formatDecimal(answer, digits),
-    explanation: `자연수처럼 곱한 뒤 소수점을 찍으면 ${formatDecimal(answer, digits)}이에요.`,
+    explanation: `자연수처럼 곱한 뒤 소수점을 찍으면 ${josa(formatDecimal(answer, digits), "이에요/예요")}.`,
     inputType: "number",
     allowDecimalInput: true,
   };
@@ -76,7 +77,7 @@ function generateDecimalDiv(_grade: Grade, difficulty: Difficulty): Problem {
     prompt: `${Number(dividend.toFixed(1))} ÷ ${divisor} = ?`,
     answer: formatDecimal(quotient, 1),
     displayAnswer: formatDecimal(quotient, 1),
-    explanation: `몫의 소수점은 나누어지는 수의 소수점 위치에 맞추어 찍어요. ${Number(dividend.toFixed(1))} ÷ ${divisor} = ${formatDecimal(quotient, 1)}이에요.`,
+    explanation: `몫의 소수점은 나누어지는 수의 소수점 위치에 맞추어 찍어요. ${Number(dividend.toFixed(1))} ÷ ${divisor} = ${josa(formatDecimal(quotient, 1), "이에요/예요")}.`,
     inputType: "number",
     allowDecimalInput: true,
   };
@@ -113,7 +114,7 @@ function generateFractionAddUnlike(_grade: Grade, difficulty: Difficulty): Probl
     prompt: `${n1}/${d1} + ${n2}/${d2} = ?`,
     answer: formatFraction(simplified.num, simplified.den),
     displayAnswer: formatFraction(simplified.num, simplified.den),
-    explanation: `통분하면 ${n1 * (commonDen / d1)}/${commonDen} + ${n2 * (commonDen / d2)}/${commonDen} = ${sumNum}/${commonDen}이고, 약분하면 ${formatFraction(simplified.num, simplified.den)}이에요.`,
+    explanation: `통분하면 ${n1 * (commonDen / d1)}/${commonDen} + ${n2 * (commonDen / d2)}/${commonDen} = ${sumNum}/${commonDen}이고, 약분하면 ${josa(formatFraction(simplified.num, simplified.den), "이에요/예요")}.`,
     inputType: "fraction",
   };
 }
@@ -139,7 +140,7 @@ function generateFractionSubUnlike(_grade: Grade, difficulty: Difficulty): Probl
     prompt: `${n1}/${d1} − ${n2}/${d2} = ?`,
     answer: formatFraction(simplified.num, simplified.den),
     displayAnswer: formatFraction(simplified.num, simplified.den),
-    explanation: `통분하면 ${num1}/${commonDen} − ${num2}/${commonDen} = ${diff}/${commonDen}이고, 약분하면 ${formatFraction(simplified.num, simplified.den)}이에요.`,
+    explanation: `통분하면 ${num1}/${commonDen} − ${num2}/${commonDen} = ${diff}/${commonDen}이고, 약분하면 ${josa(formatFraction(simplified.num, simplified.den), "이에요/예요")}.`,
     inputType: "fraction",
   };
 }
@@ -161,7 +162,7 @@ function generateFractionMul(_grade: Grade, difficulty: Difficulty): Problem {
     prompt: `${n1}/${d1} × ${n2}/${d2} = ?`,
     answer: formatFraction(simplified.num, simplified.den),
     displayAnswer: formatFraction(simplified.num, simplified.den),
-    explanation: `분자는 분자끼리, 분모는 분모끼리 곱하면 ${n1 * n2}/${d1 * d2}이고, 약분하면 ${formatFraction(simplified.num, simplified.den)}이에요.`,
+    explanation: `분자는 분자끼리, 분모는 분모끼리 곱하면 ${n1 * n2}/${d1 * d2}이고, 약분하면 ${josa(formatFraction(simplified.num, simplified.den), "이에요/예요")}.`,
     inputType: "fraction",
   };
 }
@@ -184,7 +185,7 @@ function generateFractionDiv(_grade: Grade, difficulty: Difficulty): Problem {
     prompt: `${n1}/${d1} ÷ ${n2}/${d2} = ?`,
     answer: formatFraction(simplified.num, simplified.den),
     displayAnswer: formatFraction(simplified.num, simplified.den),
-    explanation: `나눗셈은 뒤 분수를 뒤집어 곱해요. ${n1}/${d1} × ${d2}/${n2} = ${n1 * d2}/${d1 * n2}이고, 약분하면 ${formatFraction(simplified.num, simplified.den)}이에요.`,
+    explanation: `나눗셈은 뒤 분수를 뒤집어 곱해요. ${n1}/${d1} × ${d2}/${n2} = ${n1 * d2}/${d1 * n2}이고, 약분하면 ${josa(formatFraction(simplified.num, simplified.den), "이에요/예요")}.`,
     inputType: "fraction",
   };
 }
@@ -211,7 +212,7 @@ function generateMixedCalc(_grade: Grade, difficulty: Difficulty): Problem {
     prompt: t.prompt,
     answer: String(t.answer),
     displayAnswer: String(t.answer),
-    explanation: `곱셈·나눗셈을 먼저, 덧셈·뺄셈을 나중에 계산해요. ( )가 있으면 ( )부터 계산해요. 답은 ${t.answer}이에요.`,
+    explanation: `곱셈·나눗셈을 먼저, 덧셈·뺄셈을 나중에 계산해요. ( )가 있으면 ( )부터 계산해요. 답은 ${josa(t.answer, "이에요/예요")}.`,
     inputType: "number",
   };
 }
@@ -235,10 +236,10 @@ function generateFactorsMultiples(_grade: Grade, difficulty: Difficulty): Proble
     return {
       id: createProblemId("fac"),
       topicId: "factors-multiples",
-      prompt: `${a}와(과) ${b}의 최대공약수는 얼마일까요?`,
+      prompt: `${josa(a, "과/와")} ${b}의 최대공약수는 얼마일까요?`,
       answer: String(answer),
       displayAnswer: String(answer),
-      explanation: `${a}와 ${b}의 공약수 중 가장 큰 수는 ${answer}이에요.`,
+      explanation: `${josa(a, "과/와")} ${b}의 공약수 중 가장 큰 수는 ${josa(answer, "이에요/예요")}.`,
       inputType: "number",
       promptLayout: "story",
     };
@@ -248,10 +249,10 @@ function generateFactorsMultiples(_grade: Grade, difficulty: Difficulty): Proble
     return {
       id: createProblemId("fac"),
       topicId: "factors-multiples",
-      prompt: `${a}와(과) ${b}의 최소공배수는 얼마일까요?`,
+      prompt: `${josa(a, "과/와")} ${b}의 최소공배수는 얼마일까요?`,
       answer: String(answer),
       displayAnswer: String(answer),
-      explanation: `${a}와 ${b}의 공배수 중 가장 작은 수는 ${answer}이에요.`,
+      explanation: `${josa(a, "과/와")} ${b}의 공배수 중 가장 작은 수는 ${josa(answer, "이에요/예요")}.`,
       inputType: "number",
       promptLayout: "story",
     };
@@ -263,7 +264,7 @@ function generateFactorsMultiples(_grade: Grade, difficulty: Difficulty): Proble
     prompt: `${a}의 약수는 모두 몇 개일까요?`,
     answer: String(answer),
     displayAnswer: String(answer),
-    explanation: `${a}을(를) 나누어떨어지게 하는 수의 개수는 ${answer}개예요.`,
+    explanation: `${josa(a, "을/를")} 나누어떨어지게 하는 수의 개수는 ${answer}개예요.`,
     inputType: "number",
     promptLayout: "story",
   };
@@ -290,10 +291,10 @@ function generateRounding(_grade: Grade, difficulty: Difficulty): Problem {
   return {
     id: createProblemId("round"),
     topicId: "rounding",
-    prompt: `${value}을(를) ${name}하여 ${placeLabel}까지 나타내면 얼마일까요?`,
+    prompt: `${josa(value, "을/를")} ${name}하여 ${placeLabel}까지 나타내면 얼마일까요?`,
     answer: String(answer),
     displayAnswer: String(answer),
-    explanation: `${value}을(를) ${placeLabel}까지 ${name}하면 ${answer}이에요.`,
+    explanation: `${josa(value, "을/를")} ${placeLabel}까지 ${name}하면 ${josa(answer, "이에요/예요")}.`,
     inputType: "number",
     promptLayout: "story",
   };
@@ -309,10 +310,10 @@ function generateFractionDecimal(_grade: Grade, difficulty: Difficulty): Problem
   return {
     id: createProblemId("fd"),
     topicId: "fraction-decimal",
-    prompt: `${simplified.num}/${simplified.den}을(를) 소수로 나타내면 얼마일까요?`,
+    prompt: `${josa(`${simplified.num}/${simplified.den}`, "을/를")} 소수로 나타내면 얼마일까요?`,
     answer: formatDecimal(value, 3),
     displayAnswer: formatDecimal(value, 3),
-    explanation: `${simplified.num} ÷ ${simplified.den} = ${formatDecimal(value, 3)}이에요.`,
+    explanation: `${simplified.num} ÷ ${simplified.den} = ${josa(formatDecimal(value, 3), "이에요/예요")}.`,
     inputType: "number",
     allowDecimalInput: true,
     promptLayout: "story",

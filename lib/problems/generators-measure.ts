@@ -1,5 +1,5 @@
 import type { Difficulty, Grade, Problem } from "@/types/problem";
-import { createProblemId, formatDecimal, pickFrom, randomInt } from "./utils";
+import { createProblemId, formatDecimal, josa, pickFrom, randomInt } from "./utils";
 
 type Generator = (grade: Grade, difficulty: Difficulty) => Problem;
 
@@ -181,7 +181,7 @@ function generateSolid(_grade: Grade, difficulty: Difficulty): Problem {
       prompt: `직육면체의 ${part}의 수는 몇 개일까요?`,
       answer: String(counts[part]),
       displayAnswer: `${counts[part]}개`,
-      explanation: `직육면체는 면 6개, 모서리 12개, 꼭짓점 8개예요. ${part}은(는) ${counts[part]}개예요.`,
+      explanation: `직육면체는 면 6개, 모서리 12개, 꼭짓점 8개예요. ${josa(part, "은/는")} ${counts[part]}개예요.`,
       inputType: "number",
       promptLayout: "story",
     };
@@ -196,7 +196,7 @@ function generateSolid(_grade: Grade, difficulty: Difficulty): Problem {
       prompt: `밑면이 ${shapeName}인 각기둥의 ${part}의 수는 몇 개일까요?`,
       answer: String(counts[part]),
       displayAnswer: `${counts[part]}개`,
-      explanation: `밑면이 ${shapeName}인 각기둥은 면 ${n + 2}개, 모서리 ${3 * n}개, 꼭짓점 ${2 * n}개예요. ${part}은(는) ${counts[part]}개예요.`,
+      explanation: `밑면이 ${shapeName}인 각기둥은 면 ${n + 2}개, 모서리 ${3 * n}개, 꼭짓점 ${2 * n}개예요. ${josa(part, "은/는")} ${counts[part]}개예요.`,
       inputType: "number",
       promptLayout: "story",
     };
@@ -208,7 +208,7 @@ function generateSolid(_grade: Grade, difficulty: Difficulty): Problem {
     prompt: `밑면이 ${shapeName}인 각뿔의 ${part}의 수는 몇 개일까요?`,
     answer: String(counts[part]),
     displayAnswer: `${counts[part]}개`,
-    explanation: `밑면이 ${shapeName}인 각뿔은 면 ${n + 1}개, 모서리 ${2 * n}개, 꼭짓점 ${n + 1}개예요. ${part}은(는) ${counts[part]}개예요.`,
+    explanation: `밑면이 ${shapeName}인 각뿔은 면 ${n + 1}개, 모서리 ${2 * n}개, 꼭짓점 ${n + 1}개예요. ${josa(part, "은/는")} ${counts[part]}개예요.`,
     inputType: "number",
     promptLayout: "story",
   };

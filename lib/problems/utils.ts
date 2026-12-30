@@ -64,3 +64,64 @@ export function formatDecimal(value: number, digits = 2): string {
 export function pickFrom<T>(items: readonly T[]): T {
   return items[randomInt(0, items.length - 1)];
 }
+
+// ── 조사 ─────────────────────────────────────────────────────
+/** 숫자 0~9를 읽을 때 마지막 음절의 받침 (영·일·이·삼·사·오·육·칠·팔·구) */
+const DIGIT_FINAL: { has: boolean; rieul: boolean }[] = [
+  { has: true, rieul: false }, // 영
+  { has: true, rieul: true }, // 일
+  { has: false, rieul: false }, // 이
+  { has: true, rieul: false }, // 삼
+  { has: false, rieul: false }, // 사
+  { has: false, rieul: false }, // 오
+  { has: true, rieul: false }, // 육
+  { has: true, rieul: true }, // 칠
+  { has: true, rieul: true }, // 팔
+  { has: false, rieul: false }, // 구
+];
+
+/** 단어·숫자를 읽었을 때 마지막 소리의 받침. 판단할 수 없으면 null. */
+function finalSound(word: string): { has: boolean; rieul: boolean } | null {
+  const text = word.trim();
+  if (!text) return null;
+
+  // 분수 a/b 는 "b분의 a"로 읽으므로 분자 기준
+  const fraction = text.match(/^(\d+)\/\d+$/);
+  if (fraction) return finalSound(fraction[1]);
+
+  if (/^\d+(\.\d+)?$/.test(text)) {
+    if (text.includes(".")) return DIGIT_FINAL[Number(text[text.length - 1])];
+    const last = Number(text[text.length - 1]);
+    if (last !== 0 || text === "0") return DIGIT_FINAL[last];
+    const zeros = text.length - text.replace(/0+$/, "").length;
+    if (zeros === 1) return { has: true, rieul: false }; // 십
+    if (zeros === 2) return { has: true, rieul: false }; // 백
+    return { has: true, rieul: false }; // 천·만
+  }
+
+  const code = text.charCodeAt(text.length - 1);
+  if (code >= 0xac00 && code <= 0xd7a3) {
+    const jong = (code - 0xac00) % 28;
+    return { has: jong !== 0, rieul: jong === 8 };
+  }
+  return null;
+}
+
+const JOSA_FORMS = {
+  "은/는": ["은", "는"],
+  "이/가": ["이", "가"],
+  "을/를": ["을", "를"],
+  "과/와": ["과", "와"],
+  "으로/로": ["으로", "로"],
+  "이에요/예요": ["이에요", "예요"],
+} as const;
+
+/** 받침에 맞는 조사를 붙인다. 예: josa(14, "은/는") → "14는", josa("사각형", "이/가") → "사각형이" */
+export function josa(word: string | number, pair: keyof typeof JOSA_FORMS): string {
+  const text = String(word);
+  const [withFinal, withoutFinal] = JOSA_FORMS[pair];
+  const sound = finalSound(text);
+  if (!sound) return `${text}${withFinal}(${withoutFinal})`;
+  if (pair === "으로/로") return text + (sound.has && !sound.rieul ? withFinal : withoutFinal);
+  return text + (sound.has ? withFinal : withoutFinal);
+}

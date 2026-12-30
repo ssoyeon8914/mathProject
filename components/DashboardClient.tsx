@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
@@ -32,16 +32,12 @@ const LEVEL_STYLE: Record<TopicProgress["level"], string> = {
 export function DashboardClient() {
   const router = useRouter();
   const { user, ready } = useAuth();
-  const [tick, setTick] = useState(0);
 
-  useEffect(() => {
-    setTick((n) => n + 1);
-  }, [user?.id]);
-
+  // user가 바뀌면(프로필 전환) 해당 사용자 저장소를 다시 읽는다.
   const summary = useMemo(() => {
-    void tick;
+    if (!ready || !user) return buildDashboardSummary([], []);
     return buildDashboardSummary(getScoreHistory(), getWrongNotes());
-  }, [tick, user?.id]);
+  }, [ready, user]);
 
   function startTopic(topic: TopicProgress) {
     saveQuizProblems([]);

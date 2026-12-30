@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checkAnswer, normalizeRawAnswer } from "@/lib/problems/checker";
 import { generateProblem, generateProblemSet } from "@/lib/problems/generators";
 import { AREAS, TOPICS } from "@/lib/curriculum/topics";
+import { josa } from "@/lib/problems/utils";
 import type { Difficulty } from "@/types/problem";
 
 const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
@@ -206,6 +207,93 @@ describe("2022 개정 교육과정 커버리지", () => {
     for (let i = 0; i < 20; i++) {
       const p = generateProblem("possibility", 6, "easy");
       expect(["0", "0.5", "1"]).toContain(p.answer);
+    }
+  });
+});
+
+describe("answer format", () => {
+  it("number answers have no floating-point noise (e.g. 56.00000000000001)", () => {
+    for (const topic of TOPICS) {
+      for (const grade of topic.grades) {
+        for (const difficulty of DIFFICULTIES) {
+          for (let i = 0; i < 100; i++) {
+            const p = generateProblem(topic.id, grade, difficulty);
+            if (p.inputType !== "number") continue;
+            expect(p.answer, `${topic.id}: ${p.prompt}`).toMatch(/^\d+(\.\d{1,3})?$/);
+            expect(p.displayAnswer).not.toMatch(/\d\.\d{4,}/);
+          }
+        }
+      }
+    }
+  });
+});
+
+describe("checkAnswer strict parsing", () => {
+  it("rejects non-decimal number notations", () => {
+    expect(checkAnswer("0x10", "16", "number")).toBe(false);
+    expect(checkAnswer("1e1", "10", "number")).toBe(false);
+    expect(checkAnswer("Infinity", "1", "number")).toBe(false);
+  });
+
+  it("accepts keypad decimal forms", () => {
+    expect(checkAnswer("5.", "5", "number")).toBe(true);
+    expect(checkAnswer("0.50", "0.5", "number")).toBe(true);
+  });
+
+  it("rejects malformed fractions", () => {
+    expect(checkAnswer("1/2/3", "1/2", "fraction")).toBe(false);
+    expect(checkAnswer("0.5", "1/2", "fraction")).toBe(false);
+    expect(checkAnswer("1/0", "1/2", "fraction")).toBe(false);
+  });
+
+  it("normalizes the sign of the denominator", () => {
+    expect(checkAnswer("1/-2", "-1/2", "fraction")).toBe(true);
+  });
+
+  it("accepts a whole number typed in the numerator only", () => {
+    expect(checkAnswer("1", "1", "fraction")).toBe(true);
+    expect(checkAnswer("4/4", "1", "fraction")).toBe(true);
+  });
+});
+
+describe("josa", () => {
+  it("picks particles from the reading of numbers", () => {
+    expect(josa(14, "은/는")).toBe("14는"); // 십사
+    expect(josa(7, "은/는")).toBe("7은"); // 칠
+    expect(josa(10, "을/를")).toBe("10을"); // 십
+    expect(josa(2, "으로/로")).toBe("2로"); // 이
+    expect(josa(3, "으로/로")).toBe("3으로"); // 삼
+    expect(josa(8, "으로/로")).toBe("8로"); // 팔 (ㄹ 받침)
+    expect(josa(12, "과/와")).toBe("12와"); // 십이
+    expect(josa("3/4", "을/를")).toBe("3/4을"); // 사분의 삼
+    expect(josa("0.25", "은/는")).toBe("0.25는"); // 영점이오
+    expect(josa(24, "이에요/예요")).toBe("24예요"); // 이십사
+    expect(josa(30, "이에요/예요")).toBe("30이에요"); // 삼십
+  });
+
+  it("picks particles from the final consonant of words", () => {
+    expect(josa("사각형", "이/가")).toBe("사각형이");
+    expect(josa("꼭짓점", "은/는")).toBe("꼭짓점은");
+    expect(josa("변", "은/는")).toBe("변은");
+    expect(josa("바퀴", "이/가")).toBe("바퀴가");
+  });
+
+  it("falls back to the parenthesized form for unknown words", () => {
+    expect(josa("cm", "은/는")).toBe("cm은(는)");
+  });
+
+  it("generated texts contain no parenthesized particles", () => {
+    for (const topic of TOPICS) {
+      for (const grade of topic.grades) {
+        for (let i = 0; i < 50; i++) {
+          const p = generateProblem(topic.id, grade, "medium");
+          expect(`${p.prompt} ${p.explanation}`).not.toMatch(/(은\(는\)|이\(가\)|을\(를\)|\(으\)로|와\(과\))/);
+          // 받침 없는 수(2·4·5·9로 끝남) 뒤에는 "예요", 받침 있는 수 뒤에는 "이에요".
+          // 분수(a/b)는 분자로 읽으므로 검사에서 뺀다.
+          expect(p.explanation).not.toMatch(/(?<![\d/.])[\d.]*[2459]이에요/);
+          expect(p.explanation).not.toMatch(/(?<![\d/.])[\d.]*[013678]예요/);
+        }
+      }
     }
   });
 });

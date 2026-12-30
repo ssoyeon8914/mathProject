@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import { getTopicById, gradeLabel } from "@/lib/curriculum/topics";
@@ -14,12 +14,12 @@ const DIFFICULTY_LABEL: Record<string, string> = {
 };
 
 export function HistoryClient() {
-  const { user } = useAuth();
-  const [scores, setScores] = useState<ScoreRecord[]>([]);
-
-  useEffect(() => {
-    setScores(getScoreHistory());
-  }, [user?.id]);
+  const { user, ready } = useAuth();
+  // user가 바뀌면(프로필 전환) 해당 사용자 저장소를 다시 읽는다.
+  const scores = useMemo<ScoreRecord[]>(
+    () => (ready && user ? getScoreHistory() : []),
+    [ready, user],
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">

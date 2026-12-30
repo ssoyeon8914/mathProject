@@ -2,6 +2,7 @@ import type { Difficulty, Grade, Problem } from "@/types/problem";
 import {
   createProblemId,
   formatFraction,
+  josa,
   randomInt,
   simplifyFraction,
   wholeNumberRange,
@@ -32,7 +33,7 @@ function generateAddition(grade: Grade, difficulty: Difficulty): Problem {
     prompt: `${a} + ${b} = ?`,
     answer: String(answer),
     displayAnswer: String(answer),
-    explanation: `${a} 더하기 ${b}는 ${answer}이에요.`,
+    explanation: `${a} 더하기 ${josa(b, "은/는")} ${josa(answer, "이에요/예요")}.`,
     inputType: "number",
   };
 }
@@ -54,7 +55,7 @@ function generateSubtraction(grade: Grade, difficulty: Difficulty): Problem {
     prompt: `${a} − ${b} = ?`,
     answer: String(answer),
     displayAnswer: String(answer),
-    explanation: `${a}에서 ${b}를 빼면 ${answer}이에요.`,
+    explanation: `${a}에서 ${josa(b, "을/를")} 빼면 ${josa(answer, "이에요/예요")}.`,
     inputType: "number",
   };
 }
@@ -81,7 +82,7 @@ function generateMultiplication(grade: Grade, difficulty: Difficulty): Problem {
     prompt: `${a} × ${b} = ?`,
     answer: String(answer),
     displayAnswer: String(answer),
-    explanation: `${a} 곱하기 ${b}는 ${answer}이에요.`,
+    explanation: `${a} 곱하기 ${josa(b, "은/는")} ${josa(answer, "이에요/예요")}.`,
     inputType: "number",
   };
 }
@@ -108,7 +109,7 @@ function generateDivision(grade: Grade, difficulty: Difficulty): Problem {
     prompt: `${dividend} ÷ ${divisor} = ?`,
     answer: String(quotient),
     displayAnswer: String(quotient),
-    explanation: `${dividend}을(를) ${divisor}(으)로 나누면 ${quotient}이에요.`,
+    explanation: `${josa(dividend, "을/를")} ${josa(divisor, "으로/로")} 나누면 ${josa(quotient, "이에요/예요")}.`,
     inputType: "number",
   };
 }
@@ -129,8 +130,8 @@ function generateFractionAdd(_grade: Grade, difficulty: Difficulty): Problem {
     displayAnswer: formatFraction(simplified.num, simplified.den),
     explanation:
       simplified.den === den
-        ? `분모가 같으면 분자만 더해요. ${a} + ${b} = ${sum}이므로 ${sum}/${den}이에요.`
-        : `분자끼리 더하면 ${sum}/${den}이고, 약분하면 ${formatFraction(simplified.num, simplified.den)}이에요.`,
+        ? `분모가 같으면 분자만 더해요. ${a} + ${b} = ${sum}이므로 ${sum}/${josa(den, "이에요/예요")}.`
+        : `분자끼리 더하면 ${sum}/${den}이고, 약분하면 ${josa(formatFraction(simplified.num, simplified.den), "이에요/예요")}.`,
     inputType: "fraction",
   };
 }
@@ -151,8 +152,8 @@ function generateFractionSub(_grade: Grade, difficulty: Difficulty): Problem {
     displayAnswer: formatFraction(simplified.num, simplified.den),
     explanation:
       simplified.den === den
-        ? `분모가 같으면 분자만 빼요. ${a} − ${b} = ${diff}이므로 ${diff}/${den}이에요.`
-        : `분자끼리 빼면 ${diff}/${den}이고, 약분하면 ${formatFraction(simplified.num, simplified.den)}이에요.`,
+        ? `분모가 같으면 분자만 빼요. ${a} − ${b} = ${diff}이므로 ${diff}/${josa(den, "이에요/예요")}.`
+        : `분자끼리 빼면 ${diff}/${den}이고, 약분하면 ${josa(formatFraction(simplified.num, simplified.den), "이에요/예요")}.`,
     inputType: "fraction",
   };
 }
@@ -171,7 +172,7 @@ function generateDecimalAdd(_grade: Grade, difficulty: Difficulty): Problem {
     prompt: `${formatOne(tenthsA)} + ${formatOne(tenthsB)} = ?`,
     answer: String(Number(answer)),
     displayAnswer: String(Number(answer)),
-    explanation: `${formatOne(tenthsA)} 더하기 ${formatOne(tenthsB)}는 ${Number(answer)}이에요.`,
+    explanation: `${formatOne(tenthsA)} 더하기 ${josa(formatOne(tenthsB), "은/는")} ${josa(Number(answer), "이에요/예요")}.`,
     inputType: "number",
     allowDecimalInput: true,
   };
