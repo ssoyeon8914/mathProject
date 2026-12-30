@@ -48,6 +48,8 @@ export interface QuizSession {
   finishedAt?: number;
   timed?: boolean;
   timeLimitSeconds?: number;
+  /** 오답 노트 재도전 세션이면 "wrong-notes" (성적 기록에서 제외) */
+  mode?: "practice" | "wrong-notes";
 }
 
 export interface TopicDefinition {

@@ -107,14 +107,15 @@ function generateRatio(): Problem {
   const compare = randomInt(1, base);
   if (Math.random() < 0.5) {
     // 백분율
-    const percent = (compare / base) * 100;
+    // (compare / base) * 100 은 부동소수점 오차(예: 56.00000000000001)가 생기므로 정수 연산으로 구한다.
+    const percent = formatDecimal((compare * 100) / base, 2);
     return {
       id: createProblemId("rat"),
       topicId: "ratio",
       prompt: `전체 ${base} 중에서 ${compare}은(는) 몇 %일까요?`,
-      answer: String(percent),
+      answer: percent,
       displayAnswer: `${percent}%`,
-      explanation: `비율 = 비교하는 양 ÷ 기준량 = ${compare} ÷ ${base} = ${compare / base}, 백분율로 나타내면 ${percent}%예요.`,
+      explanation: `비율 = 비교하는 양 ÷ 기준량 = ${compare} ÷ ${base} = ${formatDecimal(compare / base, 3)}, 백분율로 나타내면 ${percent}%예요.`,
       inputType: "number",
       promptLayout: "story",
     };

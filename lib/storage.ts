@@ -145,9 +145,17 @@ export function clearLastSession(): void {
   localStorage.removeItem(lastSessionKey());
 }
 
+/**
+ * 채점 분모. 시간 제한으로 끝나 못 푼 문제도 오답으로 셈하도록
+ * 푼 문제 수가 아니라 출제 문제 수를 쓴다.
+ */
+export function getSessionTotal(session: QuizSession): number {
+  return Math.max(session.problemCount, session.attempts.length);
+}
+
 export function buildScoreFromSession(session: QuizSession): ScoreRecord {
   const correct = session.attempts.filter((a) => a.isCorrect).length;
-  const total = session.attempts.length;
+  const total = getSessionTotal(session);
   const user = getCurrentUser();
   return {
     id: session.id,

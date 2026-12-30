@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/components/AuthProvider";
 import { getTopicById } from "@/lib/curriculum/topics";
 import { saveQuizConfig, saveQuizProblems } from "@/lib/quiz-state";
 import {
@@ -12,15 +13,17 @@ import type { WrongNoteItem } from "@/types/problem";
 
 export function NotesClient() {
   const router = useRouter();
-  const [notes, setNotes] = useState<WrongNoteItem[]>([]);
+  const { user, ready } = useAuth();
+  // 삭제 후 저장소를 다시 읽게 하는 카운터
+  const [version, setVersion] = useState(0);
+  const notes = useMemo<WrongNoteItem[]>(() => {
+    void version;
+    return ready && user ? getWrongNotes() : [];
+  }, [ready, user, version]);
 
   function refresh() {
-    setNotes(getWrongNotes());
+    setVersion((v) => v + 1);
   }
-
-  useEffect(() => {
-    refresh();
-  }, []);
 
   function retryAll() {
     if (notes.length === 0) return;

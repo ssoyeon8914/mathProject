@@ -209,3 +209,20 @@ describe("2022 개정 교육과정 커버리지", () => {
     }
   });
 });
+
+describe("answer format", () => {
+  it("number answers have no floating-point noise (e.g. 56.00000000000001)", () => {
+    for (const topic of TOPICS) {
+      for (const grade of topic.grades) {
+        for (const difficulty of DIFFICULTIES) {
+          for (let i = 0; i < 100; i++) {
+            const p = generateProblem(topic.id, grade, difficulty);
+            if (p.inputType !== "number") continue;
+            expect(p.answer, `${topic.id}: ${p.prompt}`).toMatch(/^\d+(\.\d{1,3})?$/);
+            expect(p.displayAnswer).not.toMatch(/\d\.\d{4,}/);
+          }
+        }
+      }
+    }
+  });
+});

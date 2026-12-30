@@ -4,12 +4,12 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
 import type { UserProfile } from "@/types/user";
+import { useHydrated } from "@/lib/use-hydrated";
 import {
   continueAsGuest,
   ensureCurrentUser,
@@ -32,45 +32,41 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [ready, setReady] = useState(false);
-  const [recentNamed, setRecentNamed] = useState<UserProfile[]>([]);
+  const ready = useHydrated();
+  // 저장소를 바꾼 뒤 다시 읽게 하는 카운터
+  const [version, setVersion] = useState(0);
+  const bump = useCallback(() => setVersion((v) => v + 1), []);
 
-  const refresh = useCallback(() => {
+  const { user, recentNamed } = useMemo(() => {
+    void version;
+    if (!ready) return { user: null, recentNamed: [] as UserProfile[] };
     migrateLegacyStorageIfNeeded();
-    const current = ensureCurrentUser();
-    setUser(current);
-    setRecentNamed(getRecentNamedUsers());
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
+    return { user: ensureCurrentUser(), recentNamed: getRecentNamedUsers() };
+  }, [ready, version]);
 
   const signInWithName = useCallback(
     (name: string) => {
       const result = loginWithName(name);
-      if (result.ok && result.profile) {
-        setUser(result.profile);
-        setRecentNamed(getRecentNamedUsers());
-      }
+      if (result.ok) bump();
       return { ok: result.ok, error: result.error };
     },
-    [],
+    [bump],
   );
 
   const switchToGuest = useCallback(() => {
-    const guest = continueAsGuest();
-    setUser(guest);
-    setRecentNamed(getRecentNamedUsers());
-  }, []);
+    continueAsGuest();
+    bump();
+  }, [bump]);
 
-  const selectNamedUser = useCallback((profile: UserProfile) => {
-    setCurrentUser(profile);
-    setUser({ ...profile, lastSeenAt: Date.now() });
-    setRecentNamed(getRecentNamedUsers());
-  }, []);
+  const selectNamedUser = useCallback(
+    (profile: UserProfile) => {
+      setCurrentUser(profile);
+      bump();
+    },
+    [bump],
+  );
+
+  const refresh = bump;
 
   const value = useMemo(
     () => ({

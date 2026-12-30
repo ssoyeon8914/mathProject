@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import { useRouter } from "next/navigation";
 import { NumberKeypad } from "@/components/NumberKeypad";
 import { ProgressBar } from "@/components/ProgressBar";
@@ -25,13 +26,82 @@ import {
 } from "@/lib/storage";
 import type { Attempt, Problem, QuizSession } from "@/types/problem";
 
+type QuizInit = { config: QuizConfig; problems: Problem[] };
+
+/** sessionStorage의 설정으로 문제 세트를 준비한다. 이미 저장된 세트가 있으면 그대로 쓴다. */
+function loadQuizInit(): QuizInit | null {
+  const cfg = loadQuizConfig();
+  if (!cfg) return null;
+
+  let loaded = loadQuizProblems();
+  if (!loaded || loaded.length === 0) {
+    if (cfg.mode === "wrong-notes" && cfg.wrongNoteIds?.length) {
+      const notes = getAllWrongNotes().filter((n) =>
+        cfg.wrongNoteIds!.includes(n.id),
+      );
+      loaded = notes.map((n) => ({
+        id: n.id,
+        topicId: n.topicId,
+        prompt: n.prompt,
+        answer: n.correctAnswer,
+        displayAnswer: n.displayAnswer,
+        explanation: n.explanation,
+        inputType: n.inputType,
+        promptLayout: n.promptLayout ?? "story",
+        allowDecimalInput: n.allowDecimalInput,
+      }));
+    } else {
+      loaded = generateProblemSet(
+        cfg.topicId,
+        cfg.grade,
+        cfg.difficulty,
+        cfg.problemCount,
+      );
+    }
+    if (!loaded.length) return null;
+    saveQuizProblems(loaded);
+  }
+  return { config: cfg, problems: loaded };
+}
+
 export function QuizClient() {
   const router = useRouter();
-  const [ready, setReady] = useState(false);
-  const [config, setConfig] = useState<QuizConfig | null>(null);
-  const [problems, setProblems] = useState<Problem[]>([]);
+  const hydrated = useHydrated();
+  // 저장 후 다시 불러도 같은 세트를 돌려주므로 여러 번 호출돼도 안전하다.
+  const init = useMemo(() => (hydrated ? loadQuizInit() : null), [hydrated]);
+
+  useEffect(() => {
+    if (hydrated && !init) {
+      router.replace(loadQuizConfig()?.mode === "wrong-notes" ? "/notes" : "/");
+    }
+  }, [hydrated, init, router]);
+
+  if (!init) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-16 text-center text-teal-900/70">
+        문제를 준비하고 있어요…
+      </div>
+    );
+  }
+
+  return <QuizRunner config={init.config} problems={init.problems} />;
+}
+
+function QuizRunner({ config, problems }: QuizInit) {
+  const router = useRouter();
   const [index, setIndex] = useState(0);
-  const [session, setSession] = useState<QuizSession | null>(null);
+  const [session, setSession] = useState<QuizSession>(() => ({
+    id: `session-${Date.now().toString(36)}`,
+    topicId: config.topicId,
+    grade: config.grade,
+    difficulty: config.difficulty,
+    problemCount: problems.length,
+    attempts: [],
+    startedAt: Date.now(),
+    timed: config.timed,
+    timeLimitSeconds: config.timeLimitSeconds,
+    mode: config.mode ?? "practice",
+  }));
   const [answer, setAnswer] = useState("");
   const [fracNum, setFracNum] = useState("");
   const [fracDen, setFracDen] = useState("");
@@ -42,67 +112,9 @@ export function QuizClient() {
     displayAnswer: string;
   } | null>(null);
   const [streak, setStreak] = useState(0);
-  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
-
-  useEffect(() => {
-    const cfg = loadQuizConfig();
-    if (!cfg) {
-      router.replace("/");
-      return;
-    }
-
-    let loaded = loadQuizProblems();
-    if (!loaded || loaded.length === 0) {
-      if (cfg.mode === "wrong-notes" && cfg.wrongNoteIds?.length) {
-        const notes = getAllWrongNotes().filter((n) =>
-          cfg.wrongNoteIds!.includes(n.id),
-        );
-        loaded = notes.map((n) => ({
-          id: n.id,
-          topicId: n.topicId,
-          prompt: n.prompt,
-          answer: n.correctAnswer,
-          displayAnswer: n.displayAnswer,
-          explanation: n.explanation,
-          inputType: n.inputType,
-          promptLayout: n.promptLayout ?? "story",
-          allowDecimalInput: n.allowDecimalInput,
-        }));
-      } else {
-        loaded = generateProblemSet(
-          cfg.topicId,
-          cfg.grade,
-          cfg.difficulty,
-          cfg.problemCount,
-        );
-      }
-      if (!loaded.length) {
-        router.replace(cfg.mode === "wrong-notes" ? "/notes" : "/");
-        return;
-      }
-      saveQuizProblems(loaded);
-    }
-
-    const newSession: QuizSession = {
-      id: `session-${Date.now().toString(36)}`,
-      topicId: cfg.topicId,
-      grade: cfg.grade,
-      difficulty: cfg.difficulty,
-      problemCount: loaded.length,
-      attempts: [],
-      startedAt: Date.now(),
-      timed: cfg.timed,
-      timeLimitSeconds: cfg.timeLimitSeconds,
-    };
-
-    setConfig(cfg);
-    setProblems(loaded);
-    setSession(newSession);
-    if (cfg.timed && cfg.timeLimitSeconds) {
-      setSecondsLeft(cfg.timeLimitSeconds);
-    }
-    setReady(true);
-  }, [router]);
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(() =>
+    config.timed && config.timeLimitSeconds ? config.timeLimitSeconds : null,
+  );
 
   const current = problems[index];
   const isFraction = current?.inputType === "fraction";
@@ -116,23 +128,27 @@ export function QuizClient() {
       };
       saveQuizSession(finished);
       saveLastSession(finished);
-      saveScoreRecord(buildScoreFromSession(finished));
-      addWrongNotesFromAttempts(finished.attempts);
 
-      if (config?.mode === "wrong-notes") {
+      if (config.mode === "wrong-notes") {
+        // 오답 노트 재도전
+        // - 다시 틀린 문제는 기존 노트가 그대로 남아 있으므로 새로 추가하지 않는다.
+        // - 여러 유형이 섞여 있어 유형별 성적·대시보드에 넣지 않는다.
         finished.attempts
           .filter((a) => a.isCorrect)
           .forEach((a) => markWrongNoteResolved(a.problemId));
+      } else {
+        saveScoreRecord(buildScoreFromSession(finished));
+        addWrongNotesFromAttempts(finished.attempts);
       }
 
       router.push("/result");
     },
-    [config?.mode, router],
+    [config.mode, router],
   );
 
   useEffect(() => {
-    if (!ready || secondsLeft === null || feedback) return;
-    if (secondsLeft <= 0 && session) {
+    if (secondsLeft === null || feedback) return;
+    if (secondsLeft <= 0) {
       finishQuiz(session);
       return;
     }
@@ -140,10 +156,10 @@ export function QuizClient() {
       setSecondsLeft((s) => (s === null ? s : s - 1));
     }, 1000);
     return () => window.clearTimeout(timer);
-  }, [ready, secondsLeft, feedback, session, finishQuiz]);
+  }, [secondsLeft, feedback, session, finishQuiz]);
 
   useEffect(() => {
-    if (!ready || feedback) return;
+    if (feedback) return;
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key >= "0" && event.key <= "9") {
@@ -175,7 +191,7 @@ export function QuizClient() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keypad helpers close over latest input state
-  }, [ready, feedback, isFraction, showDecimal, answer, fracNum, fracDen, fracPart]);
+  }, [feedback, isFraction, showDecimal, answer, fracNum, fracDen, fracPart]);
 
   const displayValue = useMemo(() => {
     if (!current) return "";
@@ -227,7 +243,7 @@ export function QuizClient() {
   }
 
   function submit() {
-    if (!current || !session || feedback) return;
+    if (!current || feedback) return;
 
     const userAnswer = isFraction
       ? fracNum && fracDen
@@ -267,7 +283,6 @@ export function QuizClient() {
   }
 
   function goNext() {
-    if (!session) return;
     const nextIndex = index + 1;
     if (nextIndex >= problems.length) {
       finishQuiz(session);
@@ -277,7 +292,7 @@ export function QuizClient() {
     resetInputs();
   }
 
-  if (!ready || !current || !session) {
+  if (!current) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center text-teal-900/70">
         문제를 준비하고 있어요…
