@@ -130,8 +130,8 @@ function generateFractionAdd(_grade: Grade, difficulty: Difficulty): Problem {
     displayAnswer: formatFraction(simplified.num, simplified.den),
     explanation:
       simplified.den === den
-        ? `분모가 같으면 분자만 더해요. ${a} + ${b} = ${sum}이므로 ${sum}/${josa(den, "이에요/예요")}.`
-        : `분자끼리 더하면 ${sum}/${den}이고, 약분하면 ${josa(formatFraction(simplified.num, simplified.den), "이에요/예요")}.`,
+        ? `분모가 같으면 분자만 더해요. ${a} + ${b} = ${sum}이므로 ${josa(`${sum}/${den}`, "이에요/예요")}.`
+        : `분자끼리 더하면 ${josa(`${sum}/${den}`, "이/가")} 되고, 약분하면 ${josa(formatFraction(simplified.num, simplified.den), "이에요/예요")}.`,
     inputType: "fraction",
   };
 }
@@ -152,8 +152,8 @@ function generateFractionSub(_grade: Grade, difficulty: Difficulty): Problem {
     displayAnswer: formatFraction(simplified.num, simplified.den),
     explanation:
       simplified.den === den
-        ? `분모가 같으면 분자만 빼요. ${a} − ${b} = ${diff}이므로 ${diff}/${josa(den, "이에요/예요")}.`
-        : `분자끼리 빼면 ${diff}/${den}이고, 약분하면 ${josa(formatFraction(simplified.num, simplified.den), "이에요/예요")}.`,
+        ? `분모가 같으면 분자만 빼요. ${a} − ${b} = ${diff}이므로 ${josa(`${diff}/${den}`, "이에요/예요")}.`
+        : `분자끼리 빼면 ${josa(`${diff}/${den}`, "이/가")} 되고, 약분하면 ${josa(formatFraction(simplified.num, simplified.den), "이에요/예요")}.`,
     inputType: "fraction",
   };
 }
