@@ -1,5 +1,5 @@
 import type { Difficulty, Grade, Problem } from "@/types/problem";
-import { createProblemId, pickFrom, randomInt } from "./utils";
+import { createProblemId, josa, pickFrom, randomInt } from "./utils";
 
 type Generator = (grade: Grade, difficulty: Difficulty) => Problem;
 
@@ -28,7 +28,7 @@ function generateGraphReading(_grade: Grade, difficulty: Difficulty): Problem {
       prompt: `${set.title} — ${listing}. 가장 큰 값은 얼마일까요?`,
       answer: String(maxVal),
       displayAnswer: `${maxVal}${set.unit}`,
-      explanation: `자료 중 가장 큰 값은 ${maxVal}${set.unit}이에요.`,
+      explanation: `자료 중 가장 큰 값은 ${maxVal}${josa(set.unit, "이에요/예요")}.`,
       inputType: "number",
       promptLayout: "story",
     };
@@ -41,7 +41,7 @@ function generateGraphReading(_grade: Grade, difficulty: Difficulty): Problem {
       prompt: `${set.title} — ${listing}. 모두 합하면 얼마일까요?`,
       answer: String(total),
       displayAnswer: `${total}${set.unit}`,
-      explanation: `${values.join(" + ")} = ${total}${set.unit}이에요.`,
+      explanation: `${values.join(" + ")} = ${total}${josa(set.unit, "이에요/예요")}.`,
       inputType: "number",
       promptLayout: "story",
     };
@@ -54,7 +54,7 @@ function generateGraphReading(_grade: Grade, difficulty: Difficulty): Problem {
     prompt: `${set.title} — ${listing}. 가장 큰 값과 가장 작은 값의 차는 얼마일까요?`,
     answer: String(maxVal - minVal),
     displayAnswer: `${maxVal - minVal}${set.unit}`,
-    explanation: `${maxVal} − ${minVal} = ${maxVal - minVal}${set.unit}이에요.`,
+    explanation: `${maxVal} − ${minVal} = ${maxVal - minVal}${josa(set.unit, "이에요/예요")}.`,
     inputType: "number",
     promptLayout: "story",
   };
@@ -82,7 +82,7 @@ function generateAverage(_grade: Grade, difficulty: Difficulty): Problem {
     prompt: `${values.join(", ")}의 평균은 얼마일까요?`,
     answer: String(total / count),
     displayAnswer: String(total / count),
-    explanation: `평균 = 자료의 합 ÷ 자료의 수 = ${total} ÷ ${count} = ${total / count}이에요.`,
+    explanation: `평균 = 자료의 합 ÷ 자료의 수 = ${total} ÷ ${count} = ${josa(total / count, "이에요/예요")}.`,
     inputType: "number",
     promptLayout: "story",
   };

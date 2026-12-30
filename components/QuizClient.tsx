@@ -14,6 +14,7 @@ import {
   loadQuizProblems,
   saveQuizProblems,
   saveQuizSession,
+  clearQuizRun,
   type QuizConfig,
 } from "@/lib/quiz-state";
 import {
@@ -127,6 +128,7 @@ function QuizRunner({ config, problems }: QuizInit) {
         finishedAt: Date.now(),
       };
       saveQuizSession(finished);
+      clearQuizRun();
       saveLastSession(finished);
 
       if (config.mode === "wrong-notes") {
@@ -221,6 +223,8 @@ function QuizRunner({ config, problems }: QuizInit) {
     if (feedback) return;
     if (isFraction) {
       if (fracPart === "num") setFracNum((v) => v.slice(0, -1));
+      // 분모가 비어 있으면 분자로 돌아간다 (키보드로 분자에 돌아갈 방법)
+      else if (!fracDen) setFracPart("num");
       else setFracDen((v) => v.slice(0, -1));
       return;
     }
@@ -245,13 +249,14 @@ function QuizRunner({ config, problems }: QuizInit) {
   function submit() {
     if (!current || feedback) return;
 
+    // 분수 입력에서 분모를 비워 두면 자연수 답으로 본다 (예: 3/4 + 1/4 = 1)
     const userAnswer = isFraction
-      ? fracNum && fracDen
+      ? fracDen
         ? `${fracNum}/${fracDen}`
-        : ""
+        : fracNum
       : answer;
 
-    if (!userAnswer || (isFraction && (!fracNum || !fracDen))) return;
+    if (!userAnswer || (isFraction && !fracNum)) return;
 
     const isCorrect = checkAnswer(userAnswer, current.answer, current.inputType);
     const attempt: Attempt = {
@@ -339,14 +344,19 @@ function QuizRunner({ config, problems }: QuizInit) {
           {current.prompt}
         </p>
 
-        <div className="mt-8 flex min-h-[6rem] items-center justify-center">
+        <div className="mt-8 flex min-h-[6rem] flex-col items-center justify-center gap-2">
           {isFraction ? (
-            <FractionDisplay
-              numerator={fracNum}
-              denominator={fracDen}
-              activePart={fracPart}
-              onSelectPart={setFracPart}
-            />
+            <>
+              <FractionDisplay
+                numerator={fracNum}
+                denominator={fracDen}
+                activePart={fracPart}
+                onSelectPart={setFracPart}
+              />
+              <p className="text-xs text-teal-800/60">
+                답이 자연수이면 분자 칸에만 쓰세요.
+              </p>
+            </>
           ) : (
             <div
               className="min-w-[8rem] rounded-2xl bg-sky-50 px-6 py-4 text-center text-4xl font-bold tabular-nums text-teal-950 ring-2 ring-teal-100"
@@ -380,7 +390,7 @@ function QuizRunner({ config, problems }: QuizInit) {
             onClick={submit}
             className="btn-primary w-full text-lg"
             disabled={
-              isFraction ? !fracNum || !fracDen : answer.length === 0
+              isFraction ? !fracNum : answer.length === 0
             }
           >
             정답 확인

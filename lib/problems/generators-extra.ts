@@ -1,5 +1,5 @@
 import type { Difficulty, Grade, Problem } from "@/types/problem";
-import { createProblemId, randomInt } from "./utils";
+import { createProblemId, josa, randomInt } from "./utils";
 
 type Generator = (grade: Grade, difficulty: Difficulty) => Problem;
 
@@ -37,10 +37,10 @@ function generateShapeFacts(grade: Grade): Problem {
   return {
     id: createProblemId("geo"),
     topicId: "geometry",
-    prompt: `${shape.name}의 ${label}은(는) 몇 개일까요?`,
+    prompt: `${shape.name}의 ${josa(label, "은/는")} 몇 개일까요?`,
     answer: String(answer),
     displayAnswer: String(answer),
-    explanation: `${shape.name}은(는) ${label}이(가) ${answer}개예요.`,
+    explanation: `${josa(shape.name, "은/는")} ${josa(label, "이/가")} ${answer}개예요.`,
     inputType: "number",
     promptLayout: "story",
   };

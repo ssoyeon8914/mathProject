@@ -1,5 +1,5 @@
 import type { Difficulty, Grade, Problem } from "@/types/problem";
-import { createProblemId, formatDecimal, pickFrom, randomInt } from "./utils";
+import { createProblemId, formatDecimal, josa, pickFrom, randomInt } from "./utils";
 
 type Generator = (grade: Grade, difficulty: Difficulty) => Problem;
 
@@ -18,7 +18,7 @@ function generatePattern(_grade: Grade, difficulty: Difficulty): Problem {
       prompt: `${seq.join(", ")}, ? — 다음에 올 수는?`,
       answer: String(answer),
       displayAnswer: String(answer),
-      explanation: `앞의 수에 ${ratio}씩 곱하는 규칙이에요. ${seq[3]} × ${ratio} = ${answer}이에요.`,
+      explanation: `앞의 수에 ${ratio}씩 곱하는 규칙이에요. ${seq[3]} × ${ratio} = ${josa(answer, "이에요/예요")}.`,
       inputType: "number",
       promptLayout: "story",
     };
@@ -34,7 +34,7 @@ function generatePattern(_grade: Grade, difficulty: Difficulty): Problem {
     prompt: `${seq.join(", ")}, ? — 다음에 올 수는?`,
     answer: String(answer),
     displayAnswer: String(answer),
-    explanation: `앞의 수에 ${step}씩 더하는 규칙이에요. ${seq[3]} + ${step} = ${answer}이에요.`,
+    explanation: `앞의 수에 ${step}씩 더하는 규칙이에요. ${seq[3]} + ${step} = ${josa(answer, "이에요/예요")}.`,
     inputType: "number",
     promptLayout: "story",
   };
@@ -59,7 +59,7 @@ function generateEquality(_grade: Grade, difficulty: Difficulty): Problem {
     prompt,
     answer: String(answer),
     displayAnswer: String(answer),
-    explanation: `등호 양쪽의 값은 같아요. 왼쪽은 ${total}이므로 □ = ${total} − ${c} = ${answer}이에요.`,
+    explanation: `등호 양쪽의 값은 같아요. 왼쪽은 ${total}이므로 □ = ${total} − ${c} = ${josa(answer, "이에요/예요")}.`,
     inputType: "number",
     promptLayout: "story",
   };
@@ -81,10 +81,10 @@ function generateCorrespondence(_grade: Grade, difficulty: Difficulty): Problem 
     return {
       id: createProblemId("cor"),
       topicId: "correspondence",
-      prompt: `${scene.unit} 한 개에 ${scene.part}이(가) ${scene.each}개 있어요. ${scene.unit}이(가) ${count}개이면 ${scene.part}은(는) 모두 몇 개일까요?`,
+      prompt: `${scene.unit} 한 개에 ${josa(scene.part, "이/가")} ${scene.each}개 있어요. ${josa(scene.unit, "이/가")} ${count}개이면 ${josa(scene.part, "은/는")} 모두 몇 개일까요?`,
       answer: String(scene.each * count),
       displayAnswer: String(scene.each * count),
-      explanation: `(${scene.part} 수) = (${scene.unit} 수) × ${scene.each} 이므로 ${count} × ${scene.each} = ${scene.each * count}이에요.`,
+      explanation: `(${scene.part} 수) = (${scene.unit} 수) × ${scene.each} 이므로 ${count} × ${scene.each} = ${josa(scene.each * count, "이에요/예요")}.`,
       inputType: "number",
       promptLayout: "story",
     };
@@ -95,7 +95,7 @@ function generateCorrespondence(_grade: Grade, difficulty: Difficulty): Problem 
     prompt: `상자 1개에 사탕이 ${per}개씩 들어 있어요. 상자 수(□)와 사탕 수(△)의 대응 관계에서 상자가 ${count}개이면 사탕은 몇 개일까요?`,
     answer: String(answer),
     displayAnswer: String(answer),
-    explanation: `△ = □ × ${per} 이므로 ${count} × ${per} = ${answer}이에요.`,
+    explanation: `△ = □ × ${per} 이므로 ${count} × ${per} = ${josa(answer, "이에요/예요")}.`,
     inputType: "number",
     promptLayout: "story",
   };
@@ -112,7 +112,7 @@ function generateRatio(): Problem {
     return {
       id: createProblemId("rat"),
       topicId: "ratio",
-      prompt: `전체 ${base} 중에서 ${compare}은(는) 몇 %일까요?`,
+      prompt: `전체 ${base} 중에서 ${josa(compare, "은/는")} 몇 %일까요?`,
       answer: percent,
       displayAnswer: `${percent}%`,
       explanation: `비율 = 비교하는 양 ÷ 기준량 = ${compare} ÷ ${base} = ${formatDecimal(compare / base, 3)}, 백분율로 나타내면 ${percent}%예요.`,
@@ -128,7 +128,7 @@ function generateRatio(): Problem {
     prompt: `기준량이 ${base}, 비교하는 양이 ${compare}일 때 비율을 소수로 나타내면 얼마일까요?`,
     answer: formatDecimal(value, 3),
     displayAnswer: formatDecimal(value, 3),
-    explanation: `비율 = ${compare} ÷ ${base} = ${formatDecimal(value, 3)}이에요.`,
+    explanation: `비율 = ${compare} ÷ ${base} = ${josa(formatDecimal(value, 3), "이에요/예요")}.`,
     inputType: "number",
     allowDecimalInput: true,
     promptLayout: "story",
@@ -153,7 +153,7 @@ function generateProportion(_grade: Grade, difficulty: Difficulty): Problem {
       prompt: `${a} : ${b} = ${c} : □ — □에 알맞은 수는?`,
       answer: String(x),
       displayAnswer: String(x),
-      explanation: `비의 값이 같아요. ${a} : ${b}를 간단히 하면 ${p} : ${q}이고, ${c} : □ = ${p} : ${q}이므로 □ = ${x}이에요.`,
+      explanation: `비의 값이 같아요. ${a} : ${josa(b, "을/를")} 간단히 하면 ${p} : ${q}이고, ${c} : □ = ${p} : ${q}이므로 □ = ${josa(x, "이에요/예요")}.`,
       inputType: "number",
       promptLayout: "story",
     };
@@ -168,10 +168,10 @@ function generateProportion(_grade: Grade, difficulty: Difficulty): Problem {
   return {
     id: createProblemId("prop"),
     topicId: "proportion",
-    prompt: `${total}을(를) ${m} : ${n}으로 나눌 때 ${askFirst ? "앞" : "뒤"} 사람이 갖는 양은 얼마일까요?`,
+    prompt: `${josa(total, "을/를")} ${m} : ${josa(n, "으로/로")} 나눌 때 ${askFirst ? "앞" : "뒤"} 사람이 갖는 양은 얼마일까요?`,
     answer: String(answer),
     displayAnswer: String(answer),
-    explanation: `전체를 ${m + n}묶음으로 보면 한 묶음은 ${total} ÷ ${m + n} = ${k}이고, ${askFirst ? m : n}묶음은 ${answer}이에요.`,
+    explanation: `전체를 ${m + n}묶음으로 보면 한 묶음은 ${total} ÷ ${m + n} = ${k}이고, ${askFirst ? m : n}묶음은 ${josa(answer, "이에요/예요")}.`,
     inputType: "number",
     promptLayout: "story",
   };

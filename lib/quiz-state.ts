@@ -67,3 +67,13 @@ export function loadQuizSession(): QuizSession | null {
     return null;
   }
 }
+
+/**
+ * 세트를 마치면 설정·문제를 지운다. 결과 화면에서 뒤로 가기로 /quiz에 돌아와도
+ * 같은 세트가 다시 시작돼 성적이 중복 저장되지 않게 한다. (결과 화면용 세션은 남긴다)
+ */
+export function clearQuizRun(): void {
+  if (!canUse()) return;
+  sessionStorage.removeItem(QUIZ_CONFIG_KEY);
+  sessionStorage.removeItem(QUIZ_PROBLEMS_KEY);
+}

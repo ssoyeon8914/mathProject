@@ -24,7 +24,7 @@ export function FeedbackBanner({
       aria-live="polite"
     >
       <p className="font-[family-name:var(--font-display)] text-xl font-bold">
-        {isCorrect ? "정답이에요! 잘했어요" : "아깝워요! 다시 보면 쉬워요"}
+        {isCorrect ? "정답이에요! 잘했어요" : "아까워요! 다시 보면 쉬워요"}
       </p>
       {!isCorrect && (
         <p className="mt-1 text-base font-semibold">정답: {displayAnswer}</p>
