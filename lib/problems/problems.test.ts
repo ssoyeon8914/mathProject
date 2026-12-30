@@ -292,6 +292,17 @@ describe("josa", () => {
           // 분수(a/b)는 분자로 읽으므로 검사에서 뺀다.
           expect(p.explanation).not.toMatch(/(?<![\d/.])[\d.]*[2459]이에요/);
           expect(p.explanation).not.toMatch(/(?<![\d/.])[\d.]*[013678]예요/);
+          // 약분해도 같은 분수이면 "약분하면"을 쓰지 않는다
+          expect(p.explanation).not.toMatch(/(\d+\/\d+)(이|가) 되고, 약분하면 \1(?![\d/])/);
+          // 숫자·분수 뒤에 "이고"를 쓰지 않는다 ("~이/가 되고"로 쓴다)
+          expect(p.explanation).not.toMatch(/\d이고/);
+          // 분수 뒤 조사는 분자("b분의 a"의 a) 기준
+          for (const m of p.explanation.matchAll(/(\d+\/\d+)(이에요|예요)/g)) {
+            expect(m[0]).toBe(josa(m[1], "이에요/예요"));
+          }
+          for (const m of p.explanation.matchAll(/(\d+\/\d+)(이|가) 되고/g)) {
+            expect(`${m[1]}${m[2]}`).toBe(josa(m[1], "이/가"));
+          }
         }
       }
     }

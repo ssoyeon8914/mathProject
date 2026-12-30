@@ -11,6 +11,13 @@ import {
   simplifyFraction,
 } from "./utils";
 
+/** "계산 결과가 a/b이 되고, 약분하면 c/d예요" — 약분할 게 없으면 "a/b예요"로 끝낸다. */
+function reduceExplanation(raw: string, simplified: { num: number; den: number }): string {
+  const reduced = formatFraction(simplified.num, simplified.den);
+  if (raw === reduced) return josa(raw, "이에요/예요");
+  return `${josa(raw, "이/가")} 되고, 약분하면 ${josa(reduced, "이에요/예요")}`;
+}
+
 type Generator = (grade: Grade, difficulty: Difficulty) => Problem;
 
 // ── 소수 뺄셈 ─────────────────────────────────────────────────
@@ -114,7 +121,7 @@ function generateFractionAddUnlike(_grade: Grade, difficulty: Difficulty): Probl
     prompt: `${n1}/${d1} + ${n2}/${d2} = ?`,
     answer: formatFraction(simplified.num, simplified.den),
     displayAnswer: formatFraction(simplified.num, simplified.den),
-    explanation: `통분하면 ${n1 * (commonDen / d1)}/${commonDen} + ${n2 * (commonDen / d2)}/${commonDen} = ${sumNum}/${commonDen}이고, 약분하면 ${josa(formatFraction(simplified.num, simplified.den), "이에요/예요")}.`,
+    explanation: `통분하면 ${n1 * (commonDen / d1)}/${commonDen} + ${n2 * (commonDen / d2)}/${commonDen} = ${reduceExplanation(`${sumNum}/${commonDen}`, simplified)}.`,
     inputType: "fraction",
   };
 }
@@ -140,7 +147,7 @@ function generateFractionSubUnlike(_grade: Grade, difficulty: Difficulty): Probl
     prompt: `${n1}/${d1} − ${n2}/${d2} = ?`,
     answer: formatFraction(simplified.num, simplified.den),
     displayAnswer: formatFraction(simplified.num, simplified.den),
-    explanation: `통분하면 ${num1}/${commonDen} − ${num2}/${commonDen} = ${diff}/${commonDen}이고, 약분하면 ${josa(formatFraction(simplified.num, simplified.den), "이에요/예요")}.`,
+    explanation: `통분하면 ${num1}/${commonDen} − ${num2}/${commonDen} = ${reduceExplanation(`${diff}/${commonDen}`, simplified)}.`,
     inputType: "fraction",
   };
 }
@@ -162,7 +169,7 @@ function generateFractionMul(_grade: Grade, difficulty: Difficulty): Problem {
     prompt: `${n1}/${d1} × ${n2}/${d2} = ?`,
     answer: formatFraction(simplified.num, simplified.den),
     displayAnswer: formatFraction(simplified.num, simplified.den),
-    explanation: `분자는 분자끼리, 분모는 분모끼리 곱하면 ${n1 * n2}/${d1 * d2}이고, 약분하면 ${josa(formatFraction(simplified.num, simplified.den), "이에요/예요")}.`,
+    explanation: `분자는 분자끼리, 분모는 분모끼리 곱하면 ${reduceExplanation(`${n1 * n2}/${d1 * d2}`, simplified)}.`,
     inputType: "fraction",
   };
 }
@@ -185,7 +192,7 @@ function generateFractionDiv(_grade: Grade, difficulty: Difficulty): Problem {
     prompt: `${n1}/${d1} ÷ ${n2}/${d2} = ?`,
     answer: formatFraction(simplified.num, simplified.den),
     displayAnswer: formatFraction(simplified.num, simplified.den),
-    explanation: `나눗셈은 뒤 분수를 뒤집어 곱해요. ${n1}/${d1} × ${d2}/${n2} = ${n1 * d2}/${d1 * n2}이고, 약분하면 ${josa(formatFraction(simplified.num, simplified.den), "이에요/예요")}.`,
+    explanation: `나눗셈은 뒤 분수를 뒤집어 곱해요. ${n1}/${d1} × ${d2}/${n2} = ${reduceExplanation(`${n1 * d2}/${d1 * n2}`, simplified)}.`,
     inputType: "fraction",
   };
 }

@@ -153,7 +153,7 @@ function generateProportion(_grade: Grade, difficulty: Difficulty): Problem {
       prompt: `${a} : ${b} = ${c} : □ — □에 알맞은 수는?`,
       answer: String(x),
       displayAnswer: String(x),
-      explanation: `비의 값이 같아요. ${a} : ${josa(b, "을/를")} 간단히 하면 ${p} : ${q}이고, ${c} : □ = ${p} : ${q}이므로 □ = ${josa(x, "이에요/예요")}.`,
+      explanation: `비의 값이 같아요. ${a} : ${josa(b, "을/를")} 간단히 하면 ${p} : ${josa(q, "이/가")} 되고, ${c} : □ = ${p} : ${q}이므로 □ = ${josa(x, "이에요/예요")}.`,
       inputType: "number",
       promptLayout: "story",
     };
@@ -171,7 +171,7 @@ function generateProportion(_grade: Grade, difficulty: Difficulty): Problem {
     prompt: `${josa(total, "을/를")} ${m} : ${josa(n, "으로/로")} 나눌 때 ${askFirst ? "앞" : "뒤"} 사람이 갖는 양은 얼마일까요?`,
     answer: String(answer),
     displayAnswer: String(answer),
-    explanation: `전체를 ${m + n}묶음으로 보면 한 묶음은 ${total} ÷ ${m + n} = ${k}이고, ${askFirst ? m : n}묶음은 ${josa(answer, "이에요/예요")}.`,
+    explanation: `전체를 ${m + n}묶음으로 보면 한 묶음은 ${total} ÷ ${m + n} = ${josa(k, "이/가")} 되고, ${askFirst ? m : n}묶음은 ${josa(answer, "이에요/예요")}.`,
     inputType: "number",
     promptLayout: "story",
   };

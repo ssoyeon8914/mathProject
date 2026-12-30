@@ -16,7 +16,7 @@ function generateAngle(_grade: Grade, difficulty: Difficulty): Problem {
       prompt: `삼각형의 두 각이 ${a}°, ${b}°일 때 나머지 한 각의 크기는 몇 도일까요?`,
       answer: String(answer),
       displayAnswer: `${answer}°`,
-      explanation: `삼각형 세 각의 합은 180°예요. 180 − ${a} − ${b} = ${answer}°이에요.`,
+      explanation: `삼각형 세 각의 합은 180°예요. 180 − ${a} − ${b} = ${answer}°예요.`,
       inputType: "number",
       promptLayout: "story",
     };
@@ -33,7 +33,7 @@ function generateAngle(_grade: Grade, difficulty: Difficulty): Problem {
     prompt: `사각형의 세 각이 ${a}°, ${b}°, ${c}°일 때 나머지 한 각의 크기는 몇 도일까요?`,
     answer: String(answer),
     displayAnswer: `${answer}°`,
-    explanation: `사각형 네 각의 합은 360°예요. 360 − ${a} − ${b} − ${c} = ${answer}°이에요.`,
+    explanation: `사각형 네 각의 합은 360°예요. 360 − ${a} − ${b} − ${c} = ${answer}°예요.`,
     inputType: "number",
     promptLayout: "story",
   };
