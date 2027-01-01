@@ -4,11 +4,20 @@ import { createProblemId, formatDecimal, josa, pickFrom, randomInt } from "./uti
 type Generator = (grade: Grade, difficulty: Difficulty) => Problem;
 
 // ── 각도 ──────────────────────────────────────────────────────
+/** 난이도별 각의 단위: 쉬움은 10°, 보통은 5°, 어려움은 1° 단위 (암산 난이도가 달라진다) */
+const ANGLE_STEP: Record<Difficulty, number> = { easy: 10, medium: 5, hard: 1 };
+
+/** min~max 사이에서 step의 배수 */
+function randomStep(min: number, max: number, step: number): number {
+  return randomInt(Math.ceil(min / step), Math.floor(max / step)) * step;
+}
+
 function generateAngle(_grade: Grade, difficulty: Difficulty): Problem {
+  const step = ANGLE_STEP[difficulty];
   if (Math.random() < 0.5) {
-    // 삼각형 내각의 합 = 180
-    const a = randomInt(30, 100);
-    const b = randomInt(20, 150 - a);
+    // 삼각형 내각의 합 = 180 (나머지 각도 30° 이상)
+    const a = randomStep(30, 100, step);
+    const b = randomStep(20, 150 - a, step);
     const answer = 180 - a - b;
     return {
       id: createProblemId("ang"),
@@ -21,12 +30,11 @@ function generateAngle(_grade: Grade, difficulty: Difficulty): Problem {
       promptLayout: "story",
     };
   }
-  // 사각형 내각의 합 = 360
-  const a = randomInt(50, 100);
-  const b = randomInt(50, 100);
-  const c = randomInt(50, Math.max(51, 300 - a - b));
+  // 사각형 내각의 합 = 360 (나머지 각도 30° 이상)
+  const a = randomStep(50, 110, step);
+  const b = randomStep(50, 110, step);
+  const c = randomStep(50, 280 - a - b, step);
   const answer = 360 - a - b - c;
-  if (answer <= 0 || answer >= 360) return generateAngle(_grade, difficulty);
   return {
     id: createProblemId("ang"),
     topicId: "angle",
@@ -303,10 +311,18 @@ function generateVolume(_grade: Grade, difficulty: Difficulty): Problem {
 }
 
 // ── 시각과 시간 ───────────────────────────────────────────────
+/** 난이도별 수의 범위: 쉬움은 작은 시간·5분 단위, 어려움은 큰 시간·받아올림 */
+const TIME_RANGE: Record<Difficulty, { hours: [number, number]; minutes: [number, number] }> = {
+  easy: { hours: [1, 3], minutes: [1, 3] },
+  medium: { hours: [2, 6], minutes: [2, 5] },
+  hard: { hours: [5, 12], minutes: [5, 15] },
+};
+
 function generateTime(_grade: Grade, difficulty: Difficulty): Problem {
+  const range = TIME_RANGE[difficulty];
   const kind = pickFrom(["hourToMin", "hmToMin", "minToHour", "minToSec", "addMin"] as const);
   if (kind === "hourToMin") {
-    const h = randomInt(2, 6);
+    const h = randomInt(...range.hours);
     return {
       id: createProblemId("time"),
       topicId: "time",
@@ -319,8 +335,9 @@ function generateTime(_grade: Grade, difficulty: Difficulty): Problem {
     };
   }
   if (kind === "hmToMin") {
-    const h = randomInt(1, 4);
-    const m = randomInt(1, 59);
+    // 쉬움: 1시간 ○분(5분 단위) · 보통: 1~4시간 · 어려움: 2~9시간
+    const h = difficulty === "easy" ? 1 : difficulty === "medium" ? randomInt(1, 4) : randomInt(2, 9);
+    const m = difficulty === "easy" ? randomInt(1, 11) * 5 : randomInt(1, 59);
     const answer = h * 60 + m;
     return {
       id: createProblemId("time"),
@@ -334,7 +351,7 @@ function generateTime(_grade: Grade, difficulty: Difficulty): Problem {
     };
   }
   if (kind === "minToHour") {
-    const h = randomInt(2, 6);
+    const h = randomInt(...range.hours);
     return {
       id: createProblemId("time"),
       topicId: "time",
@@ -347,7 +364,7 @@ function generateTime(_grade: Grade, difficulty: Difficulty): Problem {
     };
   }
   if (kind === "minToSec") {
-    const m = randomInt(2, difficulty === "hard" ? 9 : 5);
+    const m = randomInt(...range.minutes);
     return {
       id: createProblemId("time"),
       topicId: "time",
@@ -359,8 +376,27 @@ function generateTime(_grade: Grade, difficulty: Difficulty): Problem {
       promptLayout: "story",
     };
   }
-  const a = randomInt(10, 40);
-  const b = randomInt(10, 40);
+  if (difficulty === "hard") {
+    // 어려움: 시간과 분이 섞인 덧셈 (60분이 넘으면 받아올림)
+    const h = randomInt(1, 3);
+    const m1 = randomInt(20, 55);
+    const m2 = randomInt(65 - m1, 59);
+    const answer = h * 60 + m1 + m2;
+    return {
+      id: createProblemId("time"),
+      topicId: "time",
+      prompt: `${h}시간 ${m1}분 + ${m2}분은 모두 몇 분일까요?`,
+      answer: String(answer),
+      displayAnswer: `${answer}분`,
+      explanation: `${h}시간은 ${h * 60}분이에요. ${h * 60} + ${m1} + ${m2} = ${answer}분이에요.`,
+      steps: [`${h}시간 = ${h * 60}분`, `${h * 60} + ${m1} = ${h * 60 + m1}`, `${h * 60 + m1} + ${m2} = ${answer}분`],
+      inputType: "number",
+      promptLayout: "story",
+    };
+  }
+  // 쉬움: 5분 단위로 합이 60분 미만 · 보통: 10~40분
+  const a = difficulty === "easy" ? randomInt(2, 6) * 5 : randomInt(10, 40);
+  const b = difficulty === "easy" ? randomInt(2, 11 - a / 5) * 5 : randomInt(10, 40);
   return {
     id: createProblemId("time"),
     topicId: "time",
