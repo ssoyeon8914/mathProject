@@ -6,6 +6,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { profileLabel, shortUserId, validateDisplayName } from "@/lib/auth";
 import { josa } from "@/lib/problems/utils";
 import { DISPLAY_NAME_MAX } from "@/types/user";
+import { InstallApp } from "@/components/InstallApp";
 
 export function ProfileClient() {
   const { user, ready, recentProfiles, signInWithName, switchToGuest, selectProfile } =
@@ -147,6 +148,8 @@ export function ProfileClient() {
           연습하러 가기
         </Link>
       </section>
+
+      <InstallApp variant="card" />
     </div>
   );
 }

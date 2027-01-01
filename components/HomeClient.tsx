@@ -11,6 +11,7 @@ import { areasForGrade, buildAdventurePath, prerequisitesOf, topicStars } from "
 import { GRADES, getTopicsForGrade, gradeLabel, isSecondary } from "@/lib/curriculum/topics";
 import { applyTheme } from "@/lib/theme";
 import { rovingIndex } from "@/lib/roving";
+import { InstallApp } from "@/components/InstallApp";
 import { buildTopicProgress } from "@/lib/dashboard";
 import { DEFAULT_PROBLEM_COUNT } from "@/lib/session";
 import { saveQuizConfig, saveQuizProblems } from "@/lib/quiz-state";
@@ -161,6 +162,8 @@ export function HomeClient() {
           ))}
         </div>
       )}
+
+      <InstallApp variant="banner" />
 
       {/* 오늘의 탐험: 지금 여기 정거장을 바로 시작 */}
       <section className="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-brand to-brand-strong p-4 text-white shadow-[0_5px_0_var(--color-brand-shadow)]">

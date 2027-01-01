@@ -4,6 +4,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { AuthProvider } from "@/components/AuthProvider";
 import { BottomNav } from "@/components/BottomNav";
 import { ThemeSync } from "@/components/ThemeSync";
+import { PwaSetup } from "@/components/PwaSetup";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -28,6 +29,9 @@ export const metadata: Metadata = {
     template: "%s | 수학탐험",
   },
   description: "초등·중학생이 학년·유형별로 수학 문제를 풀고 바로 채점받는 연습 앱",
+  // 아이폰·아이패드 홈 화면에 설치했을 때의 이름·아이콘 (안드로이드는 app/manifest.ts)
+  appleWebApp: { capable: true, title: "수학탐험", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
@@ -56,6 +60,7 @@ export default function RootLayout({
           </footer>
           <BottomNav />
           <ThemeSync />
+          <PwaSetup />
         </AuthProvider>
       </body>
     </html>
