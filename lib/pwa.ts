@@ -57,6 +57,8 @@ function registerServiceWorker() {
       // 처음 연 페이지의 파일은 서비스 워커가 맡기 전에 받았으므로 저장해 달라고 알려 준다
       const urls = [location.href, ...performance.getEntriesByType("resource").map((entry) => entry.name)];
       registration.active?.postMessage({ type: "CACHE_URLS", urls });
+      // 서비스 워커가 로그인 전에 설치됐다면 그때 못 받은 페이지를 지금(로그인한 상태로) 받아 둔다
+      registration.active?.postMessage({ type: "PRECACHE" });
     })
     .catch(() => undefined);
 }

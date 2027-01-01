@@ -27,8 +27,8 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("홈 — 탐험 지도", () => {
-  it("오늘의 탐험 '출발'은 지금 여기 정거장을 바로 시작하고 설정을 기억한다", () => {
-    renderWithAuth(<HomeClient />);
+  it("오늘의 탐험 '출발'은 지금 여기 정거장을 바로 시작하고 설정을 기억한다", async () => {
+    await renderWithAuth(<HomeClient />);
     expect(screen.getByText("덧셈 10문제")).toBeTruthy(); // 기록 없는 2학년: 첫 정거장
     click("출발 ▶");
     expect(loadQuizConfig()).toMatchObject({ topicId: "addition", grade: 2, problemCount: 10, mode: "practice" });
@@ -36,15 +36,15 @@ describe("홈 — 탐험 지도", () => {
     expect(router.push).toHaveBeenCalledWith("/quiz");
   });
 
-  it("그 학년 기록으로 별을 매기고 별 2개가 안 된 첫 정거장을 '지금 여기'로 둔다", () => {
+  it("그 학년 기록으로 별을 매기고 별 2개가 안 된 첫 정거장을 '지금 여기'로 둔다", async () => {
     seed("scores", [score("addition", 2, 10), score("addition", 2, 9), score("addition", 1, 10)]);
-    renderWithAuth(<HomeClient />);
+    await renderWithAuth(<HomeClient />);
     expect(screen.getByRole("button", { name: "덧셈, 별 3개" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "뺄셈, 별 0개, 지금 여기" })).toBeTruthy();
   });
 
-  it("정거장을 누르면 설정 칸이 그 단원으로 바뀌고, 고른 설정으로 시작한다", () => {
-    renderWithAuth(<HomeClient />);
+  it("정거장을 누르면 설정 칸이 그 단원으로 바뀌고, 고른 설정으로 시작한다", async () => {
+    await renderWithAuth(<HomeClient />);
     click(/^곱셈, 별 0개/);
     expect(screen.getByRole("heading", { name: "곱셈" })).toBeTruthy();
     click("어려움");
@@ -55,8 +55,8 @@ describe("홈 — 탐험 지도", () => {
 });
 
 describe("홈 — 키보드", () => {
-  it("영역 탭은 고른 탭만 Tab으로 들어오고, 화살표 키로 옮기면 지도도 바뀐다", () => {
-    renderWithAuth(<HomeClient />);
+  it("영역 탭은 고른 탭만 Tab으로 들어오고, 화살표 키로 옮기면 지도도 바뀐다", async () => {
+    await renderWithAuth(<HomeClient />);
     const tabs = screen.getAllByRole("tab");
     expect(tabs.map((t) => t.tabIndex)).toEqual([0, -1, -1]);
     expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(tabs[0].id);
@@ -76,9 +76,9 @@ describe("홈 — 키보드", () => {
 });
 
 describe("홈 — 중고등 기술 트리", () => {
-  it("중1을 고르면 트리·남색 화면·XP 표시로 바뀌고, 앞 단원을 안 한 단원은 시작할 수 없다", () => {
+  it("중1을 고르면 트리·남색 화면·XP 표시로 바뀌고, 앞 단원을 안 한 단원은 시작할 수 없다", async () => {
     seed("growth", { snacks: 12, lastDay: null, streak: 0, equipped: null });
-    renderWithAuth(<HomeClient />);
+    await renderWithAuth(<HomeClient />);
     click(/학년 바꾸기/);
     click("중1");
 
@@ -92,9 +92,9 @@ describe("홈 — 중고등 기술 트리", () => {
     expect(start.disabled).toBe(true);
   });
 
-  it("모든 단원이 잠긴 학년(처음 고른 중2)은 오늘의 탐험이 앞 단원(중1)으로 안내한다", () => {
+  it("모든 단원이 잠긴 학년(처음 고른 중2)은 오늘의 탐험이 앞 단원(중1)으로 안내한다", async () => {
     seed("practice-prefs", { grade: 8, topicId: "simultaneous", difficulty: "medium", problemCount: 10, timed: false });
-    renderWithAuth(<HomeClient />);
+    await renderWithAuth(<HomeClient />);
     expect(screen.getByText(/일차방정식 10문제/)).toBeTruthy();
     expect(screen.getByText("(중1)")).toBeTruthy();
     click("출발 ▶");

@@ -54,7 +54,8 @@ export function HomeClient() {
   const growth = useMemo(() => (ready && user ? getGrowth() : null), [ready, user]);
   const panelRef = useRef<HTMLElement>(null);
 
-  const grade: Grade = picked.grade ?? saved?.grade ?? 2;
+  // 기본 학년(아이 프로필)이 늘 우선. 홈에서 다른 학년을 고르면 그때만 적용된다
+  const grade: Grade = picked.grade ?? user?.grade ?? saved?.grade ?? 2;
   const difficulty: Difficulty = picked.difficulty ?? saved?.difficulty ?? "easy";
   const problemCount = picked.problemCount ?? saved?.problemCount ?? DEFAULT_PROBLEM_COUNT;
   const timed = picked.timed ?? saved?.timed ?? false;
@@ -107,6 +108,21 @@ export function HomeClient() {
     );
     return new Map(progress.map((p) => [p.topicId, topicStars(p)]));
   }, [records, grade]);
+
+  // 보호자 계정에 아이 프로필이 아직 없으면 먼저 추가하게 한다
+  if (ready && !user) {
+    return (
+      <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-8 pb-8">
+        <section className="card-panel flex flex-col items-start gap-3">
+          <h1 className="section-title">아이 프로필을 먼저 추가해 주세요</h1>
+          <p className="text-sm text-ink/70">아이 이름과 기본 학년을 정하면 그 학년의 탐험 지도로 시작해요.</p>
+          <Link href="/profile" className="btn-primary">
+            아이 추가하러 가기
+          </Link>
+        </section>
+      </div>
+    );
+  }
 
   if (!currentNode || !selected) return null;
   // 기술 트리가 모두 잠겨 있으면(예: 중2를 처음 고름) 잠근 앞 단원부터 하게 한다

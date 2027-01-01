@@ -362,6 +362,10 @@ describe("josa", () => {
     expect(josa(12, "과/와")).toBe("12와"); // 십이
     expect(josa("3/4", "을/를")).toBe("3/4을"); // 사분의 삼
     expect(josa("−6", "이에요/예요")).toBe("−6이에요"); // 마이너스 육
+    expect(josa("중1", "으로/로")).toBe("중1로"); // 중일
+    expect(josa("중2", "으로/로")).toBe("중2로"); // 중이
+    expect(josa("고3", "으로/로")).toBe("고3으로"); // 고삼
+    expect(josa("Lv.5", "이/가")).toBe("Lv.5가"); // 레벨오
     expect(josa("-2", "을/를")).toBe("-2를"); // 마이너스 이
     expect(josa("2와 1/2", "을/를")).toBe("2와 1/2을"); // 이와 이분의 일
     expect(josa("0.25", "은/는")).toBe("0.25는"); // 영점이오
@@ -544,8 +548,13 @@ describe("난이도가 실제로 반영되는지", () => {
       new Set(sample("ratio", 6, d).map((p) => Number(p.prompt.match(/(?:전체|기준량이) (\d+)/)![1])));
     expect([...bases("easy")].every((b) => [2, 4, 5, 10].includes(b))).toBe(true);
     expect([...bases("hard")].some((b) => b >= 125)).toBe(true);
+    // 비교하는 양 = 기준량(비율 1, 100%)인 문제가 없다. ("500 중 5는 1%"처럼 답이 1인 백분율은 괜찮다)
     for (const d of ["easy", "medium", "hard"] as const) {
-      expect(sample("ratio", 6, d).every((p) => p.answer !== "1" && p.answer !== "100")).toBe(true);
+      for (const p of sample("ratio", 6, d)) {
+        const [base, compare] = nums(p.prompt);
+        expect(compare, p.prompt).not.toBe(base);
+        expect(p.answer, p.prompt).not.toBe(p.prompt.includes("%") ? "100" : "1");
+      }
     }
     // 소수 답(12.5% 등)이면 소수점 키가 있어야 답을 낼 수 있다
     for (const p of sample("ratio", 6, "hard")) {

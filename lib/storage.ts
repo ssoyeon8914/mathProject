@@ -224,7 +224,10 @@ export function savePracticePrefs(prefs: PracticePrefs): void {
   writeJson(practicePrefsKey(), prefs);
 }
 
-/** 아이의 학년: 홈에서 마지막으로 고른 학년, 없으면 가장 최근에 푼 세트의 학년 */
+/**
+ * 아이의 학년: 아이 프로필의 기본 학년이 늘 우선(보호자가 정한 학년).
+ * 기본 학년이 없는 예전 프로필은 홈에서 마지막으로 고른 학년 → 가장 최근에 푼 세트의 학년.
+ */
 export function getLearnerGrade(): Grade | null {
-  return getPracticePrefs()?.grade ?? getScoreHistory()[0]?.grade ?? null;
+  return getCurrentUser()?.grade ?? getPracticePrefs()?.grade ?? getScoreHistory()[0]?.grade ?? null;
 }

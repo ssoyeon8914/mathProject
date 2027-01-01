@@ -1,153 +1,235 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@/components/AuthProvider";
-import { profileLabel, shortUserId, validateDisplayName } from "@/lib/auth";
-import { josa } from "@/lib/problems/utils";
-import { DISPLAY_NAME_MAX } from "@/types/user";
+import { useAuth, type ChildView } from "@/components/AuthProvider";
 import { InstallApp } from "@/components/InstallApp";
+import { forgetAccount, importLegacy, legacyProfiles } from "@/lib/account";
+import { GRADES, gradeLabel } from "@/lib/curriculum/topics";
+import { josa } from "@/lib/problems/utils";
+import type { Grade } from "@/types/problem";
 
-export function ProfileClient() {
-  const { user, ready, recentProfiles, signInWithName, switchToGuest, selectProfile } =
-    useAuth();
-  const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    setError(null);
-    setMessage(null);
-    const result = signInWithName(name);
-    if (!result.ok) {
-      setError(result.error ?? "이름을 확인해 주세요.");
-      return;
-    }
-    setMessage(`${josa(validateDisplayName(name).value, "으로/로")} 시작했어요!`);
-    setName("");
-  }
-
-  if (!ready || !user) {
-    return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center text-ink/70">
-        프로필을 준비하고 있어요…
-      </div>
-    );
-  }
-
+/** 학년 고르기 (1~6학년, 중1·중2 …) */
+function GradePicker({ value, onChange, label }: { value: Grade; onChange: (g: Grade) => void; label: string }) {
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8">
-      <section className="card-panel">
-        <p className="text-sm font-semibold text-brand-strong">내 프로필</p>
-        <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-extrabold text-ink">
-          {user.displayName}
-        </h1>
-        <dl className="mt-4 space-y-2 text-sm text-ink/80">
-          <div className="flex justify-between gap-4">
-            <dt className="font-semibold">모드</dt>
-            <dd>{user.mode === "guest" ? "게스트" : "이름 로그인"}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="font-semibold">{user.mode === "guest" ? "게스트 ID" : "사용자 ID"}</dt>
-            <dd className="font-mono tabular-nums">{shortUserId(user.id)}</dd>
-          </div>
-        </dl>
-        <p className="mt-4 rounded-xl bg-surface px-3 py-2 text-xs leading-relaxed text-ink/80">
-          비밀번호 없이 이 기기에만 저장돼요. 같은 이름으로 다시 들어오면 이전
-          성적·오답 노트를 이어서 볼 수 있어요.
-        </p>
-      </section>
+    <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label={label}>
+      {GRADES.map((g) => (
+        <button
+          key={g}
+          type="button"
+          role="radio"
+          aria-checked={value === g}
+          onClick={() => onChange(g)}
+          className={`rounded-xl py-2 text-sm font-bold ${
+            value === g ? "bg-ink text-white" : "bg-white text-ink shadow-[0_2px_0_var(--color-surface-line)]"
+          }`}
+        >
+          {gradeLabel(g)}
+        </button>
+      ))}
+    </div>
+  );
+}
 
-      <section className="card-panel">
-        <h2 className="section-title">이름으로 시작하기</h2>
-        <p className="mt-1 text-sm text-ink/70">
-          초등학생용 간단 로그인이에요. 이름만 입력하면 됩니다.
-        </p>
-        <form onSubmit={onSubmit} className="mt-4 flex flex-col gap-3">
-          <label className="text-sm font-semibold text-ink">
+/** 아이 한 명: 고르기·이름과 기본 학년 바꾸기·지우기 */
+function ChildRow({ child, current }: { child: ChildView; current: boolean }) {
+  const { selectChild, updateChild, removeChild } = useAuth();
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(child.name);
+  const [grade, setGrade] = useState<Grade>(child.grade);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    const r = await updateChild(child.id, { name, grade });
+    if (r.ok) setEditing(false);
+    else setError(r.error);
+  }
+
+  async function remove() {
+    // 지우면 되돌릴 수 없으므로 이름을 넣어 한 번 더 묻는다
+    if (!window.confirm(`${child.name} 프로필과 이 기기에 있는 기록(성적·오답 노트·간식)을 지울까요? 되돌릴 수 없어요.`)) return;
+    const r = await removeChild(child.id);
+    if (!r.ok) setError(r.error);
+  }
+
+  if (editing) {
+    return (
+      <li className="rounded-2xl bg-surface p-3">
+        <form onSubmit={save} className="flex flex-col gap-3" aria-label={`${child.name} 고치기`}>
+          <label className="text-sm font-bold text-ink">
             이름
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              maxLength={DISPLAY_NAME_MAX}
-              placeholder="예: 민수"
-              className="mt-1 w-full rounded-xl border border-brand-line bg-white px-4 py-3 text-base font-semibold text-ink outline-none ring-brand-line focus:ring-2"
-              autoComplete="nickname"
+              maxLength={12}
+              className="mt-1 w-full rounded-xl border-2 border-surface-line bg-white px-3 py-2 text-base"
             />
           </label>
-          {error && (
-            <p className="text-sm font-semibold text-amber-700" role="alert">
-              {error}
+          <GradePicker value={grade} onChange={setGrade} label={`${child.name} 기본 학년`} />
+          {error && <p className="text-sm font-bold text-oops" role="alert">{error}</p>}
+          <div className="flex gap-2">
+            <button type="submit" className="btn-primary flex-1 py-2">저장</button>
+            <button type="button" onClick={() => setEditing(false)} className="btn-secondary flex-1 py-2">취소</button>
+          </div>
+        </form>
+      </li>
+    );
+  }
+
+  return (
+    <li className={`flex items-center gap-3 rounded-2xl p-3 ${current ? "bg-brand-soft ring-2 ring-brand" : "bg-surface"}`}>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand font-[family-name:var(--font-display)] text-lg text-white">
+        {child.name.slice(0, 1)}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="font-bold text-ink">{child.name}</p>
+        <p className="text-sm text-ink/70">
+          기본 학년 {gradeLabel(child.grade)}
+          {current && " · 지금 쓰는 중"}
+        </p>
+        {error && <p className="text-sm font-bold text-oops" role="alert">{error}</p>}
+      </div>
+      <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
+        {!current && (
+          <button type="button" onClick={() => selectChild(child.id)} className="btn-primary px-3 py-1.5 text-sm">
+            이 아이로
+          </button>
+        )}
+        <button type="button" onClick={() => setEditing(true)} className="btn-secondary px-3 py-1.5 text-sm" aria-label={`${child.name} 고치기`}>
+          고치기
+        </button>
+        <button type="button" onClick={remove} className="px-2 py-1 text-sm font-bold text-ink/70 underline" aria-label={`${child.name} 지우기`}>
+          지우기
+        </button>
+      </div>
+    </li>
+  );
+}
+
+export function ProfileClient() {
+  const { ready, user, mode, account, profiles, addChild } = useAuth();
+  const [name, setName] = useState("");
+  const [grade, setGrade] = useState<Grade>(user?.grade ?? 2);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [imported, setImported] = useState(0);
+
+  // 예전 버전(게스트·이름 프로필)으로 이 기기에 남은 기록
+  const legacy = useMemo(() => {
+    void imported;
+    return ready ? legacyProfiles(profiles.map((p) => p.profileId)) : [];
+  }, [ready, profiles, imported]);
+
+  async function add(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    const r = await addChild(name, grade);
+    if (!r.ok) return setError(r.error);
+    setMessage(`${josa(name.trim(), "을/를")} ${josa(gradeLabel(grade), "으로/로")} 추가했어요.`);
+    setName("");
+  }
+
+  if (!ready) return <p className="py-16 text-center text-sm text-ink/70">불러오는 중…</p>;
+
+  return (
+    <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-8">
+      {/* 보호자 계정 */}
+      <section className="card-panel flex flex-col gap-2" aria-label="보호자 계정">
+        <h1 className="section-title">보호자 계정</h1>
+        {mode === "local" ? (
+          <p className="text-sm text-ink/70">
+            개발용 기기 저장 모드예요. 배포한 사이트에서는 관리자에게 받은 계정으로 로그인해서 써요.
+          </p>
+        ) : (
+          <>
+            <p className="text-sm text-ink">
+              <b>{account?.name}</b> <span className="text-ink/70">({account?.id})</span>
+              {account?.role === "admin" && <span className="ml-2 rounded-full bg-ink px-2 py-0.5 text-xs font-bold text-white">관리자</span>}
             </p>
-          )}
-          {message && (
-            <p className="text-sm font-semibold text-mint-strong" role="status">
-              {message}
-            </p>
-          )}
-          <button type="submit" className="btn-primary">
-            이 이름으로 시작
+            {mode === "offline" && <p className="text-sm font-bold text-oops">인터넷이 연결되지 않아 마지막으로 받은 정보로 보여 주고 있어요.</p>}
+            <div className="flex flex-wrap gap-2">
+              {!account?.emergency && (
+                <a href="/_auth/password" className="btn-secondary px-3 py-1.5 text-sm">비밀번호 바꾸기</a>
+              )}
+              {account?.role === "admin" && (
+                <Link href="/admin" className="btn-secondary px-3 py-1.5 text-sm">계정 관리</Link>
+              )}
+              <a href="/_auth/logout" onClick={forgetAccount} className="btn-secondary px-3 py-1.5 text-sm">로그아웃</a>
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* 아이 프로필 */}
+      <section className="card-panel flex flex-col gap-3" aria-label="아이 프로필">
+        <h2 className="section-title">아이 프로필</h2>
+        <p className="text-sm text-ink/70">
+          아이마다 기본 학년을 정하면 홈·진도·화면 색이 그 학년으로 시작해요. 기록은 이 기기에 아이별로 따로 쌓여요.
+        </p>
+        {profiles.length === 0 ? (
+          <p className="rounded-2xl bg-surface p-3 text-sm font-bold text-ink">아직 아이 프로필이 없어요. 아래에서 추가해 주세요.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {profiles.map((child) => (
+              <ChildRow key={`${child.id}-${child.name}-${child.grade}`} child={child} current={user?.id === child.profileId} />
+            ))}
+          </ul>
+        )}
+
+        <form onSubmit={add} className="mt-2 flex flex-col gap-3 rounded-2xl border-2 border-dashed border-surface-line p-3" aria-label="아이 추가">
+          <h3 className="text-base font-bold text-ink">아이 추가</h3>
+          <label className="text-sm font-bold text-ink">
+            이름
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="예: 민수"
+              maxLength={12}
+              className="mt-1 w-full rounded-xl border-2 border-surface-line bg-white px-3 py-2 text-base"
+            />
+          </label>
+          <div>
+            <p className="mb-1 text-sm font-bold text-ink">기본 학년</p>
+            <GradePicker value={grade} onChange={setGrade} label="새 아이 기본 학년" />
+          </div>
+          {error && <p className="text-sm font-bold text-oops" role="alert">{error}</p>}
+          {message && <p className="text-sm font-bold text-mint-strong" role="status">{message}</p>}
+          <button type="submit" className="btn-primary" disabled={mode === "offline"}>
+            추가하기
           </button>
         </form>
       </section>
 
-      {recentProfiles.length > 1 && (
-        <section className="card-panel">
-          <h2 className="section-title">최근 프로필</h2>
-          <p className="mt-1 text-sm text-ink/70">
-            눌러서 바꾸면 그 프로필의 성적·오답 노트를 이어서 볼 수 있어요.
+      {/* 예전 기록 가져오기 */}
+      {legacy.length > 0 && user && (
+        <section className="card-panel flex flex-col gap-2" aria-label="이 기기의 예전 기록">
+          <h2 className="section-title">이 기기의 예전 기록</h2>
+          <p className="text-sm text-ink/70">
+            로그인 전에 쓰던 프로필의 기록이 남아 있어요. 지금 고른 아이(<b className="text-ink">{user.displayName}</b>)에게 옮길 수 있어요.
           </p>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {recentProfiles.map((profile) => (
-              <li key={profile.id}>
+          <ul className="flex flex-col gap-2">
+            {legacy.map((l) => (
+              <li key={l.id} className="flex items-center justify-between gap-2 rounded-2xl bg-surface p-3">
+                <span className="text-sm text-ink">
+                  <b>{l.label}</b> <span className="text-ink/70">· 성적 {l.sets}세트</span>
+                </span>
                 <button
                   type="button"
                   onClick={() => {
-                    selectProfile(profile);
-                    setMessage(`${profileLabel(profile)} 프로필로 바꿨어요.`);
-                    setError(null);
+                    importLegacy(l.id, user.id);
+                    setImported((n) => n + 1);
+                    setMessage(`${l.label}의 기록을 ${user.displayName}에게 옮겼어요.`);
                   }}
-                  className={`rounded-full px-4 py-2 text-sm font-bold transition ${
-                    profile.id === user.id
-                      ? "bg-brand text-white"
-                      : "bg-brand-soft text-ink hover:bg-brand-line"
-                  }`}
+                  className="btn-secondary px-3 py-1.5 text-sm"
                 >
-                  {profileLabel(profile)}
+                  옮기기
                 </button>
               </li>
             ))}
           </ul>
         </section>
       )}
-
-      <section className="card-panel flex flex-col gap-3">
-        <h2 className="section-title">게스트로 연습</h2>
-        <p className="text-sm text-ink/70">
-          이름 없이 바로 풀고 싶다면 게스트 ID로 이어갈 수 있어요. 새 게스트는
-          기록이 따로 쌓이고, 이전 게스트는 위 &ldquo;최근 프로필&rdquo;에서 다시 고를 수 있어요.
-          아직 기록이 없는 게스트가 있으면 새로 만들지 않고 그 게스트를 써요.
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            const guest = switchToGuest();
-            setMessage(
-              guest.id === user.id
-                ? "지금 게스트는 아직 기록이 없어서 그대로 써요."
-                : `${profileLabel(guest)} 프로필로 바꿨어요.`,
-            );
-            setError(null);
-          }}
-          className="btn-secondary"
-        >
-          {user.mode === "guest" ? "새 게스트 ID 만들기" : "게스트로 전환"}
-        </button>
-        <Link href="/" className="btn-primary text-center">
-          연습하러 가기
-        </Link>
-      </section>
 
       <InstallApp variant="card" />
     </div>

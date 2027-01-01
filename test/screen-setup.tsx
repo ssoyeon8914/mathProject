@@ -3,7 +3,7 @@
  * next/navigation·next/link 가짜는 파일마다 vi.mock으로 건다(vi.mock은 파일 단위로만 동작).
  */
 import type { ReactNode } from "react";
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { AuthProvider } from "@/components/AuthProvider";
 import { loginWithName } from "@/lib/auth";
 import { clearQuizRun } from "@/lib/quiz-state";
@@ -20,8 +20,13 @@ export function resetBrowser(name = "테스트") {
   globalThis.requestAnimationFrame ??= (cb: FrameRequestCallback) => window.setTimeout(() => cb(0), 0);
 }
 
-export function renderWithAuth(ui: ReactNode) {
-  return render(<AuthProvider>{ui}</AuthProvider>);
+/** 계정·아이 목록을 불러올 때까지 기다린다(테스트는 서버가 없어 기기 저장 모드로 뜬다) */
+export async function renderWithAuth(ui: ReactNode) {
+  const result = render(<AuthProvider>{ui}</AuthProvider>);
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  return result;
 }
 
 /** 현재 사용자 저장소에 값을 넣는다 (예: practice-prefs, growth, scores) */
