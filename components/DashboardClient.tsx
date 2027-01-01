@@ -108,7 +108,7 @@ export function DashboardClient() {
           hint={`${summary.coveragePercent}%`}
         />
         <StatCard label="연습한 날" value={`${summary.practiceDays}일`} />
-        <p className="col-span-2 text-xs text-ink/60 sm:col-span-4">
+        <p className="col-span-2 text-xs text-ink/70 sm:col-span-4">
           최근 {MAX_SCORE_RECORDS}세트 기록으로 계산해요.
         </p>
       </section>

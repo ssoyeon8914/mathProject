@@ -88,7 +88,7 @@ export function BottomNav() {
                   href={link.href}
                   aria-current={active ? "page" : undefined}
                   className={`flex min-w-14 flex-col items-center gap-0.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                    active ? "text-brand-strong" : "text-ink/45 hover:text-ink/70"
+                    active ? "text-brand-strong" : "text-ink/65 hover:text-ink"
                   }`}
                 >
                   <Icon name={link.icon} />

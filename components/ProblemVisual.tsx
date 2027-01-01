@@ -46,13 +46,13 @@ function Objects({ op, a, b }: { op: "+" | "−"; a: number; b: number }) {
             <Apple key={i} label={labelOf(i)} onTap={() => tap(i)} />
           ))}
         </div>
-        <span className="font-[family-name:var(--font-display)] text-2xl leading-none text-ink/50">+</span>
+        <span className="font-[family-name:var(--font-display)] text-2xl leading-none text-ink/65">+</span>
         <div className={group} style={cols(b)}>
           {Array.from({ length: b }, (_, i) => (
             <Apple key={i} label={labelOf(a + i)} onTap={() => tap(a + i)} />
           ))}
         </div>
-        <p className="text-xs font-bold text-ink/60">사과를 누르면 하나씩 셀 수 있어요</p>
+        <p className="text-xs font-bold text-ink/70">사과를 누르면 하나씩 셀 수 있어요</p>
       </div>
     );
   }
@@ -64,7 +64,7 @@ function Objects({ op, a, b }: { op: "+" | "−"; a: number; b: number }) {
           i >= a - b ? <Apple key={i} crossed /> : <Apple key={i} label={labelOf(i)} onTap={() => tap(i)} />,
         )}
       </div>
-      <p className="text-xs font-bold text-ink/60">
+      <p className="text-xs font-bold text-ink/70">
         {a}개 중 {b}개를 지웠어요. 남은 사과를 세어 봐요
       </p>
     </div>
@@ -82,7 +82,7 @@ function ArrayGroups({ each, groups }: { each: number; groups: number }) {
           ))}
         </div>
       ))}
-      <p className="mt-1 text-xs font-bold text-ink/60">
+      <p className="mt-1 text-xs font-bold text-ink/70">
         {each}개씩 {groups}묶음
       </p>
     </div>
@@ -110,7 +110,7 @@ function FractionBars({ op, den, a, b }: { op: "+" | "−"; den: number; a: numb
       {op === "+"
         ? bar((i) => (i < a ? A : i < a + b ? B : ""), "?")
         : bar((i) => (i < a - b ? A : i < a ? "bg-[repeating-linear-gradient(45deg,#fff,#fff_4px,#e5e7eb_4px,#e5e7eb_8px)]" : ""), "?")}
-      <p className="text-xs font-bold text-ink/60">
+      <p className="text-xs font-bold text-ink/70">
         {op === "+" ? "색칠된 칸을 모두 세어 봐요" : `${a}칸에서 ${b}칸을 빼면 몇 칸이 남을까요?`} (한 칸 = 1/{den})
       </p>
     </div>
@@ -139,7 +139,7 @@ function Balance({ xCount, ones, right }: { xCount: number; ones: number; right:
       <div className="mt-1 h-2 w-full rounded bg-ink" />
       <div className="h-10 w-2 bg-ink" />
       <div className="h-2 w-24 rounded bg-ink" />
-      <p className="mt-2 text-xs font-bold text-ink/60">양쪽 무게가 같아요. 양쪽에서 똑같이 빼거나 나눠 봐요.</p>
+      <p className="mt-2 text-xs font-bold text-ink/70">양쪽 무게가 같아요. 양쪽에서 똑같이 빼거나 나눠 봐요.</p>
     </div>
   );
 }

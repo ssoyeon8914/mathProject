@@ -431,7 +431,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
 
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-8">
-      <div className="flex items-center justify-between gap-2 text-sm font-bold text-ink/60">
+      <div className="flex items-center justify-between gap-2 text-sm font-bold text-ink/70">
         <Link href="/" className="rounded-lg px-1 py-1 hover:text-ink" title="나가도 이어서 풀 수 있어요">
           ← 나가기
         </Link>
@@ -459,7 +459,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
 
       <section className="animate-fade-in px-1 pt-4 pb-2 text-center" key={current.id}>
         <div className="flex items-center justify-center gap-2">
-          {topicName && <p className="text-sm font-bold text-ink/50">{topicName}</p>}
+          {topicName && <p className="text-sm font-bold text-ink/70">{topicName}</p>}
           {speechReady && (
             <button
               type="button"
@@ -512,7 +512,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
             </div>
           ) : isExpression ? (
             <div className="flex items-baseline gap-2">
-              {/y = \?$/.test(current.prompt) && <span className="text-3xl font-bold text-ink/60">y =</span>}
+              {/y = \?$/.test(current.prompt) && <span className="text-3xl font-bold text-ink/70">y =</span>}
               <div
                 className="min-w-[10rem] border-b-4 border-brand px-3 pb-1 text-4xl font-bold text-brand-strong"
                 aria-live="polite"
@@ -532,7 +532,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
                 onSelectPart={setFracPart}
               />
               {!feedback && (
-                <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-ink/60">
+                <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-ink/70">
                   <button
                     type="button"
                     onClick={toggleMixed}

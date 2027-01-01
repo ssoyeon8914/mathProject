@@ -40,7 +40,7 @@ export function HistoryClient() {
       </section>
 
       {!ready ? (
-        <p className="py-12 text-center text-sm text-ink/60">불러오는 중…</p>
+        <p className="py-12 text-center text-sm text-ink/70">불러오는 중…</p>
       ) : scores.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-brand-line bg-white/60 px-6 py-12 text-center text-ink/70">
           아직 기록이 없어요. 한 세트 풀어보면 여기에 쌓여요.
@@ -68,7 +68,7 @@ export function HistoryClient() {
                   <p className="text-2xl font-extrabold tabular-nums text-brand-strong">
                     {score.percent}%
                   </p>
-                  <p className="text-xs font-semibold text-ink/60">
+                  <p className="text-xs font-semibold text-ink/70">
                     {score.correct}/{score.total}
                   </p>
                 </div>

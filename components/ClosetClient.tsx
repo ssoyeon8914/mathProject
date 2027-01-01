@@ -19,7 +19,7 @@ export function ClosetClient() {
   }, [ready, user, version]);
 
   if (!growth) {
-    return <p className="py-16 text-center text-sm text-ink/60">불러오는 중…</p>;
+    return <p className="py-16 text-center text-sm text-ink/70">불러오는 중…</p>;
   }
 
   const { level, toNext, ratio } = levelProgress(growth.snacks);
@@ -31,7 +31,7 @@ export function ClosetClient() {
         <section className="card-panel flex flex-col items-center gap-3 text-center">
           <h1 className="section-title self-start">레벨</h1>
           <div className="flex h-28 w-28 flex-col items-center justify-center rounded-3xl bg-gradient-to-br from-brand-bright to-brand-strong text-white shadow-[0_5px_0_var(--color-brand-shadow)]">
-            <span className="text-xs font-bold text-white/80">LEVEL</span>
+            <span className="text-xs font-bold text-white">LEVEL</span>
             <span className="text-5xl font-black leading-none">{level}</span>
           </div>
           <p className="text-sm text-ink/70">
@@ -39,7 +39,7 @@ export function ClosetClient() {
             {growth.streak > 1 && ` · 🔥 ${growth.streak}일 연속`}
           </p>
           <LevelBar ratio={ratio} label={`다음 레벨까지 XP ${toNext}`} />
-          <p className="text-xs text-ink/60">맞힌 문제 하나에 XP 1, 날마다 이어서 풀면 보너스를 받아요.</p>
+          <p className="text-xs text-ink/70">맞힌 문제 하나에 XP 1, 날마다 이어서 풀면 보너스를 받아요.</p>
         </section>
         <Link href="/" className="btn-primary text-center text-lg">
           문제 풀러 가기
@@ -63,14 +63,14 @@ export function ClosetClient() {
           </p>
         </div>
         <LevelBar ratio={ratio} label={`다음 레벨까지 간식 ${toNext}개`} />
-        <p className="text-xs text-ink/60">문제를 맞히면 하나에 간식 1개, 날마다 이어서 풀면 보너스를 받아요.</p>
+        <p className="text-xs text-ink/70">문제를 맞히면 하나에 간식 1개, 날마다 이어서 풀면 보너스를 받아요.</p>
       </section>
 
       <section className="card-panel">
         <div className="flex items-center justify-between">
           <h1 className="section-title">옷장</h1>
           {growth.equipped && (
-            <button type="button" onClick={() => wear(null)} className="text-sm font-bold text-ink/60 underline">
+            <button type="button" onClick={() => wear(null)} className="text-sm font-bold text-ink/70 underline">
               벗기기
             </button>
           )}
@@ -126,7 +126,7 @@ function LevelBar({ ratio, label }: { ratio: number; label: string }) {
       >
         <div className="h-full rounded-full bg-brand" style={{ width: `${percent}%` }} />
       </div>
-      <p className="mt-1 text-xs font-bold text-ink/60">{label}</p>
+      <p className="mt-1 text-xs font-bold text-ink/70">{label}</p>
     </div>
   );
 }
