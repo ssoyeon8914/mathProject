@@ -45,11 +45,46 @@ describe("recent profiles", () => {
       removeItem: (k: string) => void data.delete(k),
     });
     const firstGuest = continueAsGuest();
+    data.set(`math-kids:${firstGuest.id}:scores`, JSON.stringify([{ id: "r" }])); // 기록이 있는 게스트
     loginWithName("민수");
     continueAsGuest();
     const ids = getRecentProfiles().map((p) => p.id);
     expect(ids).toContain(firstGuest.id);
     expect(getRecentProfiles()).toHaveLength(3);
+  });
+
+  it("reuses an empty guest instead of piling up new ones", () => {
+    const data = new Map<string, string>();
+    vi.stubGlobal("window", globalThis);
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+    });
+    const guest = continueAsGuest();
+    expect(continueAsGuest().id).toBe(guest.id);
+    loginWithName("민수");
+    expect(continueAsGuest().id).toBe(guest.id);
+    // 기록이 생기면 다음에는 새 게스트를 만든다
+    data.set(`math-kids:${guest.id}:wrong-notes`, JSON.stringify([{ id: "n" }]));
+    expect(continueAsGuest().id).not.toBe(guest.id);
+  });
+
+  it("hides empty guests other than the current one", () => {
+    const data = new Map<string, string>();
+    vi.stubGlobal("window", globalThis);
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+    });
+    // 이전 버전에서 쌓인 빈 게스트들
+    const old = Array.from({ length: 5 }, (_, i) => ({
+      id: `guest-old${i}`, displayName: "게스트", mode: "guest", createdAt: i, lastSeenAt: 100 + i,
+    }));
+    data.set("math-kids:users", JSON.stringify(old));
+    loginWithName("민수");
+    expect(getRecentProfiles().map((p) => p.displayName)).toEqual(["민수"]);
   });
 
   it("labels guests with a short id", () => {

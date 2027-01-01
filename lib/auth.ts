@@ -122,9 +122,31 @@ export function touchCurrentUser(): void {
   if (existing) setCurrentUser(existing);
 }
 
-/** Switch to a fresh guest identity (keeps previous users in registry). */
+/**
+ * 성적·오답 노트·마지막 세션 중 하나라도 남아 있으면 기록이 있는 프로필로 본다.
+ * (키 이름은 lib/storage.ts와 같다. storage가 auth를 불러 쓰므로 여기서는 직접 읽는다.)
+ */
+function hasRecords(userId: string): boolean {
+  return (
+    readJson<unknown[]>(`math-kids:${userId}:scores`, []).length > 0 ||
+    readJson<unknown[]>(`math-kids:${userId}:wrong-notes`, []).length > 0 ||
+    readJson<unknown>(`math-kids:${userId}:last-session`, null) !== null
+  );
+}
+
+function isEmptyGuest(profile: UserProfile): boolean {
+  return profile.mode === "guest" && !hasRecords(profile.id);
+}
+
+/**
+ * 게스트로 바꾼다. 기록이 없는 게스트가 이미 있으면 새로 만들지 않고 그 게스트를 다시 쓴다.
+ * (누를 때마다 빈 게스트가 쌓여 최근 프로필 목록을 밀어내지 않게 한다.)
+ */
 export function continueAsGuest(): UserProfile {
-  const guest = createGuestProfile();
+  const empty = listUsers()
+    .filter(isEmptyGuest)
+    .sort((a, b) => b.lastSeenAt - a.lastSeenAt)[0];
+  const guest = empty ?? createGuestProfile();
   setCurrentUser(guest);
   return guest;
 }
@@ -165,10 +187,12 @@ export function loginWithName(rawName: string): {
 
 /**
  * 최근에 쓴 프로필(이름·게스트 모두). 새 게스트를 만든 뒤에도 이전 게스트 기록으로 돌아갈 수 있게
- * 게스트도 목록에 넣는다.
+ * 게스트도 목록에 넣는다. 단, 기록이 없는 게스트는 지금 쓰는 게스트가 아니면 뺀다.
  */
 export function getRecentProfiles(limit = 6): UserProfile[] {
-  return [...listUsers()]
+  const currentId = getCurrentUser()?.id;
+  return listUsers()
+    .filter((p) => p.id === currentId || !isEmptyGuest(p))
     .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
     .slice(0, limit);
 }

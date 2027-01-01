@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { continueAsGuest, ensureCurrentUser } from "@/lib/auth";
+import { ensureCurrentUser, loginWithName } from "@/lib/auth";
 import {
   addWrongNotesFromAttempts,
   getLearnerGrade,
@@ -133,7 +133,7 @@ describe("practice prefs", () => {
 
   it("keeps prefs per profile", () => {
     savePracticePrefs({ grade: 4, topicId: "angle", difficulty: "easy", problemCount: 10, timed: false });
-    continueAsGuest();
+    loginWithName("민수");
     expect(getPracticePrefs()).toBeNull();
   });
 });
