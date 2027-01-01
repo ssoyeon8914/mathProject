@@ -29,7 +29,7 @@ npm run dev
 | 명령 | 설명 |
 |------|------|
 | `npm run dev` | 개발 서버 (로그인 없이 기기 저장 모드) |
-| `npm run dev:pages` | 빌드 결과 + 로그인(Functions) + 가짜 D1로 배포와 같은 흐름 확인 (`npm run build` 먼저, admin-dev / local-dev-pass1) |
+| `npm run dev:pages` | 빌드 결과 + 로그인(Functions)으로 배포와 같은 흐름 확인 (`npm run build` 먼저, tester / local-dev-pass1) |
 | `npm run build` | 정적 빌드 (`out/` 폴더 생성) |
 | `npm test` | 문제 생성·채점(식 포함)·성적·인증·지도·성장·소리 읽기 단위 테스트 |
 | `npm run lint` | ESLint 검사 |
@@ -40,40 +40,43 @@ npm run dev
 - **Cloudflare Pages 설정**: 빌드 명령 `npm run build`, 출력 폴더 `out`, Node 버전은 `.node-version`(22)을 따릅니다.
 - **흐름**: PR을 올리면 미리보기 배포가, master에 머지하면 운영 배포가 자동으로 실행됩니다.
 - **CI**: PR과 master 푸시 때 GitHub Actions(`.github/workflows/ci.yml`)가 린트(경고 0), 타입 검사, 테스트, 빌드를 실행합니다.
-- **데이터**: 서버·DB 없이 브라우저 저장소(localStorage·sessionStorage)에만 저장합니다. 기기나 브라우저를 바꾸면 기록이 이어지지 않습니다.
+- **데이터**: DB 없이 브라우저 저장소(localStorage·sessionStorage)에만 저장합니다(로그인 계정만 Cloudflare Secret). 기기나 브라우저를 바꾸면 기록이 이어지지 않습니다.
 - **PWA**: `app/manifest.ts`(앱 정보) · `public/icons/`(아이콘) · `public/sw.js`(서비스 워커: 빌드 파일은 캐시 우선, 나머지는 네트워크 우선이라 온라인이면 늘 새 배포를 봄) · `public/_headers`(Cloudflare 응답 헤더: `sw.js`는 저장하지 않음). 서비스 워커는 배포된 빌드에서만 등록되고 개발 서버(`npm run dev`)에서는 등록되지 않습니다. 동작을 바꾸면 `sw.js`의 `CACHE_VERSION`을 올립니다.
 
-## 로그인 (Cloudflare Pages Functions + D1)
+## 로그인 (Cloudflare Pages Functions, DB 없음)
 
-허락한 사람만 쓰도록 사이트 전체에 로그인을 둡니다. 관리자가 보호자 계정을 발급하고(초기 비밀번호 7일), 보호자는 첫 로그인 때 비밀번호를 바꾼 뒤 아이 프로필을 추가합니다. 자세한 내용은 [인증설계 v2.0](docs/인증설계_v2.0_20270102.md).
+정해 둔 5명 이내만 쓰도록 사이트 전체에 로그인을 둡니다. 계정은 Cloudflare Secret `USERS` 하나에 두고, 아이 프로필(이름·기본 학년)과 기록은 기기에 계정마다 따로 저장합니다. 자세한 내용은 [인증설계](docs/인증설계_v2.1_20270102.md).
 
 | 경로 | 역할 |
 |---|---|
-| `functions/_middleware.js` | 모든 요청의 로그인·비밀번호 변경 강제·관리자 확인 |
-| `server/` | 로그인·비밀번호(`auth.js`), JSON API(`api.js`: 내 계정·아이 프로필·관리자), 로그인 화면(`pages.js`), 해시·세션 쿠키(`util.js`) |
-| `migrations/0001_init.sql` | D1 테이블(accounts, children, audit_log) |
+| `functions/_middleware.js` | 모든 요청의 로그인 확인(설정이 없으면 503) |
+| `server/` | 로그인(`auth.js`), 내 계정 API(`api.js`), 로그인 화면(`pages.js`), 해시·세션 쿠키(`util.js`) |
 | `public/_routes.json` | 빌드 파일·아이콘·서비스 워커는 Functions를 거치지 않게(무료 요청 한도 절약) |
-| `scripts/` | 로컬 실행(`dev-server.mjs`, `d1mock.mjs`), 비밀값 만들기(`auth-admin.mjs`) |
+| `scripts/users.mjs` | 계정 추가·삭제·목록, Cloudflare에 반영(`push`) |
+| `scripts/dev-server.mjs` | `npm run dev:pages` 로컬 실행 |
 
-**처음 한 번 Cloudflare 설정** (운영·미리보기 환경 각각. 설정 전에는 사이트가 "로그인 설정이 아직 없어요"로 막힙니다)
+**계정 관리** (터미널, wrangler 로그인 필요. 비밀번호 해시는 `scripts/users.local.json`에만 남고 git에서 빠집니다)
 
-1. D1 데이터베이스를 만들고(예: `math-project`) Console에서 `migrations/0001_init.sql`을 실행합니다.
-2. Pages 프로젝트 → Settings → Bindings → D1 database: 변수 이름 `DB`로 연결합니다.
-3. Variables and secrets에 Secret 두 개를 넣습니다.
-   - `SESSION_SECRET`: `node scripts/auth-admin.mjs secret`으로 만든 값
-   - `USERS`: `node scripts/auth-admin.mjs users 아이디`로 만든 최고관리자 비상 계정(JSON)
-4. 다시 배포한 뒤 비상 계정으로 로그인 → 프로필 → 계정 관리에서 보호자 계정을 발급합니다.
+```bash
+node scripts/users.mjs add 아이디          # 비밀번호 두 번 입력 (같은 아이디면 변경)
+node scripts/users.mjs add 아이디 --gen    # 임시 비밀번호를 만들어 한 번만 보여 줌
+node scripts/users.mjs remove 아이디
+node scripts/users.mjs list
+node scripts/users.mjs push                # 운영 환경 Secret USERS 반영(처음엔 SESSION_SECRET도 만듦)
+```
+
+`push` 뒤에는 Cloudflare → Deployments에서 최근 운영 배포를 Retry 하거나 master에 새로 머지해야 적용됩니다. 비밀번호를 바꾸거나 계정을 빼면 그 사람의 로그인은 바로 끊깁니다. PR 미리보기 배포는 Secret이 운영 환경에만 있어 503이 정상입니다.
 
 ## 구조
 
-- `app/` — 페이지 (홈, 풀이, 결과, 오답노트, 성적, 프로필, 진도, 옷장, 계정 관리)
+- `app/` — 페이지 (홈, 풀이, 결과, 오답노트, 성적, 프로필, 진도, 옷장)
 - `components/` — UI 컴포넌트 (탐험 지도 `AdventureMap`, 그림 풀이 `ProblemVisual`, 식 자판 `ExpressionKeypad`, 캐릭터 `Kongi` 등)
 - `lib/curriculum/` — 학년·유형 메타데이터 (정거장 기호, 앞 단원)
 - `lib/problems/` — 문제 생성기(초등 · `generators-secondary.ts` 중학) · 채점 · 식 파서(`expression.ts`)
 - `lib/adventure.ts` — 탐험 지도·기술 트리(별, 지금 여기, 잠금)
 - `lib/growth.ts` — 간식·레벨·아이템
 - `lib/dashboard.ts` — 진도·약한 유형 집계
-- `lib/account.ts` — 보호자 계정·아이 프로필(서버 / 인터넷 없음 / 기기 저장 모드)
+- `lib/account.ts` — 로그인 계정 확인·아이 프로필(서버 / 인터넷 없음 / 기기 저장 모드)
 - `lib/storage.ts`, `lib/quiz-state.ts` — 로컬 저장(성적·오답·설정 / 풀이 중 상태)
 - `lib/speech.ts` — 문제 읽어 주기 문장 변환
 - `lib/theme.ts` — 학년에 따른 화면 색
@@ -82,5 +85,5 @@ npm run dev
 
 ## 문서
 
-- [작업계획서 v2.0](docs/작업계획서_v2.0_20270101.md) — 목표, 범위, 단계(UI 개편·중학 확장 포함), 테스트, 다음 액션
-- [인증설계 v2.0](docs/인증설계_v2.0_20270102.md) — 보호자 계정 로그인 · 아이 프로필 · 관리자 발급 · Cloudflare 설정
+- [작업계획서](docs/작업계획서_v2.1_20270102.md) — 목표, 범위, 단계(UI 개편·중학 확장 포함), 테스트, 다음 액션
+- [인증설계](docs/인증설계_v2.1_20270102.md) — 로그인 계정 · 아이 프로필 · 계정 관리 · Cloudflare 설정

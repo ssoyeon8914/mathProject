@@ -81,10 +81,23 @@ export function tempPassword() {
   return Array.from(bytes, (b) => chars[b % chars.length]).join("");
 }
 
+/**
+ * 비밀번호 해시의 짧은 지문(32비트 수). 세션 쿠키의 "세션 버전" 자리에 넣어서,
+ * 비밀번호를 바꾸면(USERS의 해시가 바뀌면) 예전 로그인이 바로 끊기게 한다.
+ */
+export function fingerprint(stored) {
+  let h = 0x811c9dc5;
+  for (const ch of String(stored || "")) {
+    h ^= ch.charCodeAt(0);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h;
+}
+
 // --- 세션 쿠키: 아이디.세션버전.만료.서명 --------------------------------
 export const COOKIE = "mk_session";
 // 아이들이 쓰는 기기라 자주 다시 로그인하지 않게 길게 둔다(비밀번호를 바꾸거나 관리자가 재발급·정지하면 바로 끊긴다)
-const SESSION_DAYS = 60;
+export const SESSION_DAYS = 60;
 async function hmac(secret, data) {
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return b64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(data))));
@@ -104,7 +117,7 @@ export async function readCookie(request, secret) {
   if (Number(expStr) < now()) return null;
   if (!equal(enc.encode(sig), enc.encode(await hmac(secret, `${idB64}.${verStr}.${expStr}`)))) return null;
   try {
-    return { id: new TextDecoder().decode(b64urlToBytes(idB64)), ver: Number(verStr) };
+    return { id: new TextDecoder().decode(b64urlToBytes(idB64)), ver: Number(verStr), exp: Number(expStr) };
   } catch {
     return null;
   }

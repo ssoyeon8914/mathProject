@@ -1,7 +1,6 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
-import Link from "next/link";
 import { useAuth, type ChildView } from "@/components/AuthProvider";
 import { InstallApp } from "@/components/InstallApp";
 import { forgetAccount, importLegacy, legacyProfiles } from "@/lib/account";
@@ -134,9 +133,9 @@ export function ProfileClient() {
 
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-8">
-      {/* 보호자 계정 */}
-      <section className="card-panel flex flex-col gap-2" aria-label="보호자 계정">
-        <h1 className="section-title">보호자 계정</h1>
+      {/* 로그인 계정 */}
+      <section className="card-panel flex flex-col gap-2" aria-label="로그인 계정">
+        <h1 className="section-title">로그인 계정</h1>
         {mode === "local" ? (
           <p className="text-sm text-ink/70">
             개발용 기기 저장 모드예요. 배포한 사이트에서는 관리자에게 받은 계정으로 로그인해서 써요.
@@ -144,19 +143,13 @@ export function ProfileClient() {
         ) : (
           <>
             <p className="text-sm text-ink">
-              <b>{account?.name}</b> <span className="text-ink/70">({account?.id})</span>
-              {account?.role === "admin" && <span className="ml-2 rounded-full bg-ink px-2 py-0.5 text-xs font-bold text-white">관리자</span>}
+              <b>{account?.id}</b> 계정으로 로그인했어요.
             </p>
-            {mode === "offline" && <p className="text-sm font-bold text-oops">인터넷이 연결되지 않아 마지막으로 받은 정보로 보여 주고 있어요.</p>}
-            <div className="flex flex-wrap gap-2">
-              {!account?.emergency && (
-                <a href="/_auth/password" className="btn-secondary px-3 py-1.5 text-sm">비밀번호 바꾸기</a>
-              )}
-              {account?.role === "admin" && (
-                <Link href="/admin" className="btn-secondary px-3 py-1.5 text-sm">계정 관리</Link>
-              )}
-              <a href="/_auth/logout" onClick={forgetAccount} className="btn-secondary px-3 py-1.5 text-sm">로그아웃</a>
-            </div>
+            {mode === "offline" && <p className="text-sm font-bold text-oops">인터넷이 연결되지 않아 마지막으로 확인한 계정으로 쓰고 있어요.</p>}
+            <p className="text-sm text-ink/70">비밀번호를 바꾸거나 계정을 추가하려면 관리자에게 말해 주세요.</p>
+            <a href="/_auth/logout" onClick={forgetAccount} className="btn-secondary self-start px-3 py-1.5 text-sm">
+              로그아웃
+            </a>
           </>
         )}
       </section>
@@ -165,7 +158,7 @@ export function ProfileClient() {
       <section className="card-panel flex flex-col gap-3" aria-label="아이 프로필">
         <h2 className="section-title">아이 프로필</h2>
         <p className="text-sm text-ink/70">
-          아이마다 기본 학년을 정하면 홈·진도·화면 색이 그 학년으로 시작해요. 기록은 이 기기에 아이별로 따로 쌓여요.
+          아이마다 기본 학년을 정하면 홈·진도·화면 색이 그 학년으로 시작해요. 아이 프로필과 기록은 이 기기에 아이별로 따로 저장돼요.
         </p>
         {profiles.length === 0 ? (
           <p className="rounded-2xl bg-surface p-3 text-sm font-bold text-ink">아직 아이 프로필이 없어요. 아래에서 추가해 주세요.</p>
@@ -195,7 +188,7 @@ export function ProfileClient() {
           </div>
           {error && <p className="text-sm font-bold text-oops" role="alert">{error}</p>}
           {message && <p className="text-sm font-bold text-mint-strong" role="status">{message}</p>}
-          <button type="submit" className="btn-primary" disabled={mode === "offline"}>
+          <button type="submit" className="btn-primary">
             추가하기
           </button>
         </form>

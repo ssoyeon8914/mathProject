@@ -1,17 +1,20 @@
 /**
- * 보호자 계정 · 아이 프로필 (1단계: 계정·프로필은 서버, 기록은 기기)
+ * 로그인 계정 · 아이 프로필
+ *
+ * 정해 둔 5명 이내만 쓰는 앱이라 DB가 없다. 계정은 Cloudflare Secret(USERS)에 있고,
+ * 아이 프로필(이름·기본 학년)과 기록은 이 기기에 저장한다(계정마다 따로).
  *
  * 세 가지 모드
- * - server : 배포 사이트. /_api/me 로 계정과 아이 목록을 받고, 추가·수정·삭제도 서버에 한다.
- * - offline: 서버 모드인데 인터넷이 없을 때. 마지막으로 받은 목록으로 쓰고, 바꾸기는 막는다.
- * - local  : 서버(Functions)가 없는 곳(npm run dev, 테스트). 같은 화면을 기기 저장소로 돌린다.
+ * - server : 배포 사이트. /_api/me 로 로그인한 계정을 확인한다.
+ * - offline: 배포 사이트인데 인터넷이 없을 때. 마지막으로 확인한 계정으로 쓴다.
+ * - local  : 서버(Functions)가 없는 곳(npm run dev, 테스트). 로그인 없이 기기 저장만 쓴다.
  *
- * 기록(성적·오답·간식 등)은 기존처럼 기기에 `math-kids:{프로필 id}:*` 로 아이별로 저장된다.
+ * 나중에 DB로 옮길 때는 아이 프로필·기록을 읽고 쓰는 이 파일의 함수만 서버 API로 바꾸면 된다.
  */
 import type { Grade } from "@/types/problem";
 import type { UserProfile } from "@/types/user";
 
-export type Account = { id: string; name: string; role: "parent" | "admin"; emergency?: boolean };
+export type Account = { id: string; name: string };
 export type Child = { id: string; name: string; grade: Grade };
 export type AccountMode = "server" | "offline" | "local";
 export type Me = { mode: AccountMode; account: Account | null; children: Child[] };
@@ -21,6 +24,7 @@ const CACHE_KEY = "math-kids:account-cache";
 const LOCAL_CHILDREN_KEY = "math-kids:local-children";
 const CURRENT_CHILD_KEY = "math-kids:current-child";
 const LEGACY_CURRENT_USER = "math-kids:current-user";
+const NAME_MAX = 12;
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -38,13 +42,18 @@ function write(key: string, value: unknown) {
   }
 }
 
-/** 기록 저장 키에 쓰는 프로필 id: 서버 아이는 child-접두어, 기기(local) 아이는 그대로(예전 게스트·이름 프로필 id 유지) */
-export function profileIdOf(child: Child, mode: AccountMode): string {
-  return mode === "local" ? child.id : `child-${child.id}`;
+/** 아이 목록을 두는 키: 로그인 계정마다 따로(한 기기를 두 계정이 써도 섞이지 않게) */
+function childrenKey(account: Account | null): string {
+  return account ? `math-kids:account:${account.id}:children` : LOCAL_CHILDREN_KEY;
 }
 
-export function toProfile(child: Child, mode: AccountMode): UserProfile {
-  return { id: profileIdOf(child, mode), displayName: child.name, mode: "named", grade: child.grade, createdAt: 0, lastSeenAt: Date.now() };
+/** 기록 저장 키에 쓰는 프로필 id (math-kids:{id}:scores 등) */
+export function profileIdOf(child: Child): string {
+  return child.id;
+}
+
+export function toProfile(child: Child): UserProfile {
+  return { id: profileIdOf(child), displayName: child.name, mode: "named", grade: child.grade, createdAt: 0, lastSeenAt: Date.now() };
 }
 
 export function getCurrentChildId(): string | null {
@@ -54,7 +63,7 @@ export function setCurrentChildId(id: string): void {
   write(CURRENT_CHILD_KEY, id);
 }
 
-/** 로그아웃 때 이 기기에 남긴 계정 정보를 지운다(기록은 남긴다) */
+/** 로그아웃 때 이 기기에 남긴 계정 확인 정보를 지운다(아이 프로필·기록은 남긴다) */
 export function forgetAccount(): void {
   try {
     localStorage.removeItem(CACHE_KEY);
@@ -63,104 +72,90 @@ export function forgetAccount(): void {
   }
 }
 
-// ── 기기(local) 모드 ──────────────────────────────────────────
-
-/** 예전 버전의 현재 사용자(게스트·이름 프로필)를 아이 프로필로 옮긴다. id를 그대로 써서 기록이 이어진다 */
-function localChildren(): Child[] {
-  const saved = read<Child[] | null>(LOCAL_CHILDREN_KEY, null);
+/**
+ * 아이 목록. 처음이면 예전 버전의 현재 사용자(게스트·이름 프로필)를 첫 아이로 옮긴다.
+ * id를 그대로 써서 그 기록이 이어진다.
+ */
+function loadChildren(account: Account | null): Child[] {
+  const key = childrenKey(account);
+  const saved = read<Child[] | null>(key, null);
   if (saved) return saved;
   const legacy = read<(UserProfile & { grade?: Grade }) | null>(LEGACY_CURRENT_USER, null);
   const prefsGrade = legacy ? read<{ grade?: Grade } | null>(`math-kids:${legacy.id}:practice-prefs`, null)?.grade : undefined;
   const first: Child = legacy
     ? { id: legacy.id, name: legacy.mode === "guest" ? "나" : legacy.displayName, grade: legacy.grade ?? prefsGrade ?? 2 }
-    : { id: `local-${Date.now().toString(36)}`, name: "나", grade: 2 };
-  write(LOCAL_CHILDREN_KEY, [first]);
+    : { id: newChildId(), name: "나", grade: 2 };
+  write(key, [first]);
   return [first];
+}
+
+function newChildId(): string {
+  return `kid-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
 // ── 불러오기 ─────────────────────────────────────────────────
 
 type LoadOutcome = Me | { redirect: string };
 
-/** 계정·아이 목록을 불러온다. 로그인이 필요하면 이동할 주소를 돌려준다 */
+/** 로그인 계정과 아이 목록을 불러온다. 로그인이 필요하면 이동할 주소를 돌려준다 */
 export async function loadMe(): Promise<LoadOutcome> {
   let res: Response;
   try {
     res = await fetch("/_api/me", { headers: { Accept: "application/json" }, credentials: "same-origin", cache: "no-store" });
   } catch {
     // 인터넷이 없거나(배포 사이트) 주소를 못 부르는 환경(테스트)
-    const cached = read<Me | null>(CACHE_KEY, null);
-    return cached ? { ...cached, mode: "offline" } : { mode: "local", account: null, children: localChildren() };
+    const cached = read<Account | null>(CACHE_KEY, null);
+    return cached
+      ? { mode: "offline", account: cached, children: loadChildren(cached) }
+      : { mode: "local", account: null, children: loadChildren(null) };
   }
   if (res.status === 401) return { redirect: `/_auth/login?next=${encodeURIComponent(location.pathname + location.search)}` };
-  if (res.status === 403) return { redirect: "/_auth/password" };
   const data = res.ok && (res.headers.get("Content-Type") || "").includes("application/json") ? await res.json().catch(() => null) : null;
   if (!data?.ok) {
     // Functions가 없는 곳(npm run dev 등): 기기 저장 모드
-    return { mode: "local", account: null, children: localChildren() };
+    return { mode: "local", account: null, children: loadChildren(null) };
   }
-  const me: Me = {
-    mode: "server",
-    account: data.account,
-    children: (data.children as Child[]).map((c) => ({ id: c.id, name: c.name, grade: c.grade })),
-  };
-  write(CACHE_KEY, me);
-  return me;
+  const account: Account = { id: data.account.id, name: data.account.name ?? data.account.id };
+  write(CACHE_KEY, account);
+  return { mode: "server", account, children: loadChildren(account) };
 }
 
-// ── 바꾸기 ───────────────────────────────────────────────────
+// ── 바꾸기 (모두 이 기기에 저장) ─────────────────────────────
 
-async function send(path: string, method: string, body?: unknown): Promise<Result & { data?: Record<string, unknown> }> {
-  try {
-    const res = await fetch(path, {
-      method,
-      headers: { Accept: "application/json", "Content-Type": "application/json" },
-      credentials: "same-origin",
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    const data = await res.json().catch(() => ({}));
-    return res.ok && data.ok ? { ok: true, data } : { ok: false, error: data.error || "저장하지 못했어요. 다시 해 보세요." };
-  } catch {
-    return { ok: false, error: "인터넷 연결이 필요해요." };
-  }
+function cleanName(raw: string): { name: string } | { error: string } {
+  const name = raw.trim().replace(/\s+/g, " ");
+  if (!name) return { error: "이름을 입력해 주세요." };
+  if (name.length > NAME_MAX) return { error: `이름은 ${NAME_MAX}자까지 쓸 수 있어요.` };
+  return { name };
 }
 
-export async function addChild(mode: AccountMode, name: string, grade: Grade): Promise<Result & { child?: Child }> {
-  if (mode === "offline") return { ok: false, error: "인터넷에 연결되면 추가할 수 있어요." };
-  if (mode === "local") {
-    const clean = name.trim().replace(/\s+/g, " ");
-    if (!clean) return { ok: false, error: "이름을 입력해 주세요." };
-    if (clean.length > 12) return { ok: false, error: "이름은 12자까지 쓸 수 있어요." };
-    const child: Child = { id: `local-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, name: clean, grade };
-    write(LOCAL_CHILDREN_KEY, [...localChildren(), child]);
-    return { ok: true, child };
-  }
-  const r = await send("/_api/children", "POST", { name, grade });
-  return r.ok ? { ok: true, child: r.data?.child as Child } : r;
+export function addChild(account: Account | null, name: string, grade: Grade): Result & { child?: Child } {
+  const clean = cleanName(name);
+  if ("error" in clean) return { ok: false, error: clean.error };
+  const list = loadChildren(account);
+  if (list.length >= 8) return { ok: false, error: "아이는 8명까지 추가할 수 있어요." };
+  const child: Child = { id: newChildId(), name: clean.name, grade };
+  write(childrenKey(account), [...list, child]);
+  return { ok: true, child };
 }
 
-export async function updateChild(mode: AccountMode, id: string, patch: Partial<Pick<Child, "name" | "grade">>): Promise<Result> {
-  if (mode === "offline") return { ok: false, error: "인터넷에 연결되면 바꿀 수 있어요." };
-  if (mode === "local") {
-    const list = localChildren();
-    if (patch.name !== undefined && !patch.name.trim()) return { ok: false, error: "이름을 입력해 주세요." };
-    write(LOCAL_CHILDREN_KEY, list.map((c) => (c.id === id ? { ...c, ...patch, name: (patch.name ?? c.name).trim() } : c)));
-    return { ok: true };
+export function updateChild(account: Account | null, id: string, patch: Partial<Pick<Child, "name" | "grade">>): Result {
+  const list = loadChildren(account);
+  let name: string | undefined;
+  if (patch.name !== undefined) {
+    const clean = cleanName(patch.name);
+    if ("error" in clean) return { ok: false, error: clean.error };
+    name = clean.name;
   }
-  return send(`/_api/children/${id}`, "PATCH", patch);
+  write(childrenKey(account), list.map((c) => (c.id === id ? { ...c, ...patch, ...(name ? { name } : {}) } : c)));
+  return { ok: true };
 }
 
 /** 아이 프로필을 지우고, 이 기기에 있는 그 아이의 기록도 지운다 */
-export async function removeChild(mode: AccountMode, child: Child): Promise<Result> {
-  if (mode === "offline") return { ok: false, error: "인터넷에 연결되면 지울 수 있어요." };
-  if (mode === "local") write(LOCAL_CHILDREN_KEY, localChildren().filter((c) => c.id !== child.id));
-  else {
-    const r = await send(`/_api/children/${child.id}`, "DELETE");
-    if (!r.ok) return r;
-  }
-  const profileId = profileIdOf(child, mode);
+export function removeChild(account: Account | null, child: Child): Result {
+  write(childrenKey(account), loadChildren(account).filter((c) => c.id !== child.id));
   try {
-    for (const key of Object.keys(localStorage)) if (key.startsWith(`math-kids:${profileId}:`)) localStorage.removeItem(key);
+    for (const key of Object.keys(localStorage)) if (key.startsWith(`math-kids:${profileIdOf(child)}:`)) localStorage.removeItem(key);
   } catch {
     // 무시
   }

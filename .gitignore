@@ -40,5 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# 로컬 개발 서버의 가짜 D1 데이터(scripts/dev-server.mjs)
-/.dev/
+# 계정 해시·세션 비밀값 표시(scripts/users.mjs). 저장소에 올리지 않는다
+/scripts/users.local.json
+/scripts/.session_secret_set
