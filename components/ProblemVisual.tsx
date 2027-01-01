@@ -117,11 +117,39 @@ function FractionBars({ op, den, a, b }: { op: "+" | "−"; den: number; a: numb
   );
 }
 
+/** 일차방정식 저울: 양쪽 무게가 같다 */
+function Balance({ xCount, ones, right }: { xCount: number; ones: number; right: number }) {
+  return (
+    <div className="flex flex-col items-center">
+      <div className="flex w-full items-end justify-between px-1">
+        <div className="flex flex-wrap justify-center gap-1">
+          {Array.from({ length: xCount }, (_, i) => (
+            <span key={`x${i}`} className="flex h-8 w-9 items-center justify-center rounded-lg bg-[#7048e8] text-sm font-black text-white">
+              x
+            </span>
+          ))}
+          {Array.from({ length: ones }, (_, i) => (
+            <span key={`o${i}`} className="flex h-8 w-5 items-center justify-center rounded-md bg-amber-400 text-xs font-black text-ink">
+              1
+            </span>
+          ))}
+        </div>
+        <span className="flex h-8 min-w-12 items-center justify-center rounded-lg bg-ink/10 px-2 font-black text-ink">{right}</span>
+      </div>
+      <div className="mt-1 h-2 w-full rounded bg-ink" />
+      <div className="h-10 w-2 bg-ink" />
+      <div className="h-2 w-24 rounded bg-ink" />
+      <p className="mt-2 text-xs font-bold text-ink/60">양쪽 무게가 같아요. 양쪽에서 똑같이 빼거나 나눠 봐요.</p>
+    </div>
+  );
+}
+
 export function ProblemVisual({ visual }: { visual: Visual }) {
   return (
     <div className="rounded-3xl bg-white p-4 shadow-[0_3px_0_var(--color-surface-line)]" aria-label="그림으로 보기">
       {visual.kind === "objects" && <Objects op={visual.op} a={visual.a} b={visual.b} />}
       {visual.kind === "array" && <ArrayGroups each={visual.each} groups={visual.groups} />}
+      {visual.kind === "balance" && <Balance xCount={visual.xCount} ones={visual.ones} right={visual.right} />}
       {visual.kind === "fractionBars" && (
         <FractionBars op={visual.op} den={visual.den} a={visual.a} b={visual.b} />
       )}

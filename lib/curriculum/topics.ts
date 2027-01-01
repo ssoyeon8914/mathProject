@@ -1,6 +1,5 @@
 import type { Area, Grade, TopicDefinition } from "@/types/problem";
 
-export const GRADES: Grade[] = [1, 2, 3, 4, 5, 6];
 
 /** 2022 개정 교육과정 4개 영역 (초·중 공통 체계) */
 export const AREAS: { id: Area; name: string; description: string }[] = [
@@ -369,6 +368,57 @@ export const TOPICS: TopicDefinition[] = [
     defaultDifficulty: "medium",
     symbol: "글",
   },
+
+  // ── 중학교 (2022 개정 교육과정) ────────────────────────────
+  {
+    id: "integer-ops",
+    name: "정수의 계산",
+    description: "양수와 음수를 더하고 빼고 곱하고 나눠요",
+    grades: [7],
+    area: "number",
+    defaultDifficulty: "medium",
+    symbol: "±",
+  },
+  {
+    id: "algebra-simplify",
+    name: "문자와 식",
+    description: "같은 문자끼리 모아 식을 간단히 해요",
+    grades: [7],
+    area: "relation",
+    defaultDifficulty: "medium",
+    symbol: "x",
+    requires: ["integer-ops"],
+  },
+  {
+    id: "linear-equation",
+    name: "일차방정식",
+    description: "등식의 성질로 x의 값을 구해요",
+    grades: [7],
+    area: "relation",
+    defaultDifficulty: "medium",
+    symbol: "=x",
+    requires: ["algebra-simplify"],
+  },
+  {
+    id: "simultaneous",
+    name: "연립일차방정식",
+    description: "두 식을 더하거나 빼서 x, y를 구해요",
+    grades: [8],
+    area: "relation",
+    defaultDifficulty: "medium",
+    symbol: "{ }",
+    requires: ["linear-equation"],
+  },
+  {
+    id: "linear-function",
+    name: "일차함수",
+    description: "기울기와 y절편으로 식과 값을 구해요",
+    grades: [8],
+    area: "relation",
+    defaultDifficulty: "medium",
+    symbol: "y=",
+    requires: ["linear-equation"],
+  },
 ];
 
 export function getTopicsForGrade(grade: Grade): TopicDefinition[] {
@@ -384,5 +434,15 @@ export function getTopicById(topicId: string): TopicDefinition | undefined {
 }
 
 export function gradeLabel(grade: Grade): string {
+  if (grade >= 10) return `고${grade - 9}`;
+  if (grade >= 7) return `중${grade - 6}`;
   return `${grade}학년`;
 }
+
+/** 중고등(7학년 이상): 차분한 화면 색·기술 트리·식 입력을 쓴다 */
+export function isSecondary(grade: Grade): boolean {
+  return grade >= 7;
+}
+
+/** 문제가 있는 학년만 (학년 선택에 보여 준다) */
+export const GRADES: Grade[] = [...new Set(TOPICS.flatMap((t) => t.grades))].sort((a, b) => a - b);

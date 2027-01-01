@@ -18,6 +18,8 @@ type Props = {
   noteStatus: "added" | "kept";
   onNext: () => void;
   isLast: boolean;
+  /** 중고등: 캐릭터 대신 ✓/! 표시 */
+  secondary?: boolean;
 };
 
 export function FeedbackBanner({
@@ -30,6 +32,7 @@ export function FeedbackBanner({
   noteStatus,
   onNext,
   isLast,
+  secondary = false,
 }: Props) {
   // 키보드로 답을 낸 뒤 Enter를 한 번 더 누르면 바로 다음 문제로 가도록 버튼에 포커스를 둔다.
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -50,7 +53,18 @@ export function FeedbackBanner({
       aria-live="polite"
     >
       <div className="flex items-center gap-3">
-        <Kongi size={44} mood={isCorrect ? "cheer" : "oops"} equipped={equipped} />
+        {secondary ? (
+          <span
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xl font-black text-white ${
+              isCorrect ? "bg-mint-strong" : "bg-oops"
+            }`}
+            aria-hidden
+          >
+            {isCorrect ? "✓" : "!"}
+          </span>
+        ) : (
+          <Kongi size={44} mood={isCorrect ? "cheer" : "oops"} equipped={equipped} />
+        )}
         <p className="font-[family-name:var(--font-display)] text-2xl text-ink">
           {isCorrect ? "정답이에요! 잘했어요" : "아깝다! 한 번 더 보자"}
         </p>

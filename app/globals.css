@@ -23,13 +23,31 @@
   --color-surface-line: #d0ebff;
 }
 
+/*
+ * 중고등 화면 (html[data-theme="secondary"]): 같은 토큰 이름에 차분한 남색 값을 넣고,
+ * 둥근 제목 글꼴(Jua) 대신 본문 글꼴을 쓴다. 바탕은 밝게 두고 색·글꼴로 "어린이 앱" 느낌을 뺀다.
+ */
+html[data-theme="secondary"] {
+  --color-ink: #1f2433;
+  --color-brand: #4c3fd1; /* 흰 글자 6.9:1 */
+  --color-brand-bright: #7c6ff0;
+  --color-brand-strong: #3b2fb8;
+  --color-brand-shadow: #2a2190;
+  --color-brand-soft: #eef0ff;
+  --color-brand-line: #d4d8ff;
+  --color-surface: #f1f3f9;
+  --color-surface-line: #dde2ee;
+  --font-display: var(--font-body);
+  --page-bg: #f4f5f9;
+}
+
 @theme inline {
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
 }
 
 body {
-  background: linear-gradient(180deg, #dff2ff 0%, #eef8ff 40%, #fff8ee 100%);
+  background: var(--page-bg, linear-gradient(180deg, #dff2ff 0%, #eef8ff 40%, #fff8ee 100%));
   color: var(--color-ink);
   font-family: var(--font-body), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   min-height: 100dvh;

@@ -27,13 +27,16 @@ type Props = {
   onSelect: (topicId: string) => void;
   /** "지금 여기" 옆에 함께 서 있는 캐릭터 (성장 장치) */
   companion?: ReactNode;
+  /** map: 초등 탐험 지도 · tree: 중고등 기술 트리 (같은 데이터, 다른 모양) */
+  variant?: "map" | "tree";
 };
 
 /**
  * 탐험 지도: 단원을 위에서 아래로 이어지는 정거장으로 보여 준다.
  * 별 2개 이상은 초록(잘함), "지금 여기"는 주황, 나머지는 흰색.
  */
-export function AdventureMap({ nodes, selectedId, onSelect, companion }: Props) {
+export function AdventureMap({ nodes, selectedId, onSelect, companion, variant = "map" }: Props) {
+  if (variant === "tree") return <SkillTree nodes={nodes} selectedId={selectedId} onSelect={onSelect} />;
   const points = nodes.map((_, i) => ({ x: X_PATTERN[i % X_PATTERN.length], y: TOP + i * ROW }));
   const height = TOP + (nodes.length - 1) * ROW + 86;
   // 정거장끼리 부드러운 곡선으로 잇는다 (x는 %, y는 px이므로 viewBox 가로를 100으로 둔다)
@@ -124,5 +127,50 @@ export function AdventureMap({ nodes, selectedId, onSelect, companion }: Props) 
           );
         })()}
     </div>
+  );
+}
+
+/** 중고등 기술 트리: 단원 카드를 위에서 아래로 잇고, 앞 단원을 안 했으면 잠근다 */
+function SkillTree({ nodes, selectedId, onSelect }: Pick<Props, "nodes" | "selectedId" | "onSelect">) {
+  return (
+    <ol className="relative flex flex-col gap-3 rounded-3xl bg-white p-4 shadow-[0_4px_0_var(--color-surface-line)]" aria-label="단원 트리">
+      <span className="absolute top-8 bottom-8 left-[2.6rem] w-0.5 bg-surface-line" aria-hidden />
+      {nodes.map((node) => {
+        const selected = node.topic.id === selectedId;
+        const status = node.locked
+          ? `🔒 ${node.lockedBy.map((t) => t.name).join(", ")} 먼저`
+          : node.progress.total === 0
+            ? node.isCurrent
+              ? "지금 할 차례"
+              : "아직 안 함"
+            : `정답률 ${node.progress.percent}% · ${node.progress.sessions}번`;
+        return (
+          <li key={node.topic.id} className="relative">
+            <button
+              type="button"
+              onClick={() => onSelect(node.topic.id)}
+              aria-pressed={selected}
+              aria-label={`${node.topic.name}, 별 ${node.stars}개${node.locked ? ", 잠김" : ""}${node.isCurrent ? ", 지금 할 차례" : ""}`}
+              className={`flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition ${
+                selected ? "border-brand bg-brand-soft" : node.isCurrent ? "border-brand/50 bg-white" : "border-surface-line bg-white"
+              } ${node.locked ? "opacity-55" : ""}`}
+            >
+              <span
+                className={`relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-base font-bold ${
+                  node.stars >= 2 ? "bg-mint-strong text-white" : node.isCurrent ? "bg-brand text-white" : "bg-surface text-ink/70"
+                }`}
+              >
+                {node.topic.symbol}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold text-ink">{node.topic.name}</span>
+                <span className="block text-xs text-ink/60">{status}</span>
+              </span>
+              <StarRow stars={node.stars} className="shrink-0 text-sm" />
+            </button>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

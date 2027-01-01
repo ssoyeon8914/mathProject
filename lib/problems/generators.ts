@@ -13,6 +13,7 @@ import { NUMBER_GENERATORS } from "./generators-number";
 import { RELATION_GENERATORS } from "./generators-relation";
 import { MEASURE_GENERATORS } from "./generators-measure";
 import { DATA_GENERATORS } from "./generators-data";
+import { SECONDARY_GENERATORS } from "./generators-secondary";
 
 type Generator = (grade: Grade, difficulty: Difficulty) => Problem;
 
@@ -215,6 +216,7 @@ const GENERATORS: Record<string, Generator> = {
   ...RELATION_GENERATORS,
   ...MEASURE_GENERATORS,
   ...DATA_GENERATORS,
+  ...SECONDARY_GENERATORS,
 };
 
 export function generateProblem(

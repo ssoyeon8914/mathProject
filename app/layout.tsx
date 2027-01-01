@@ -3,6 +3,7 @@ import { Jua, Noto_Sans_KR } from "next/font/google";
 import { AppHeader } from "@/components/AppHeader";
 import { AuthProvider } from "@/components/AuthProvider";
 import { BottomNav } from "@/components/BottomNav";
+import { ThemeSync } from "@/components/ThemeSync";
 import "./globals.css";
 
 // 한글 글꼴. 한글 글자는 구글 폰트가 여러 조각(unicode-range)으로 나눠 필요한 것만 받으므로
@@ -20,8 +21,8 @@ const display = Jua({
 });
 
 export const metadata: Metadata = {
-  title: "수학탐험 | 초등 수학 문제 풀이",
-  description: "초등학생이 학년·유형별로 수학 문제를 풀고 바로 채점받는 연습 앱",
+  title: "수학탐험 | 초등·중학 수학 문제 풀이",
+  description: "초등·중학생이 학년·유형별로 수학 문제를 풀고 바로 채점받는 연습 앱",
 };
 
 export const viewport: Viewport = {
@@ -42,9 +43,10 @@ export default function RootLayout({
           <AppHeader />
           <main className="flex-1">{children}</main>
           <footer className="hidden border-t border-ink/5 py-4 text-center text-xs text-ink/45 sm:block">
-            수학탐험 · 초등 수학을 재미있게
+            수학탐험 · 초등부터 중학 수학까지
           </footer>
           <BottomNav />
+          <ThemeSync />
         </AuthProvider>
       </body>
     </html>

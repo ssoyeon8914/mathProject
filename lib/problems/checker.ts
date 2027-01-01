@@ -1,5 +1,6 @@
 import type { InputType } from "@/types/problem";
 import { simplifyFraction } from "./utils";
+import { expressionsEquivalent, prettyExpression } from "./expression";
 
 /** 전각 숫자·쉼표·마침표를 반각으로 바꾼다 */
 function toHalfWidth(raw: string): string {
@@ -66,6 +67,10 @@ export function checkAnswer(
   correctAnswer: string,
   inputType: InputType,
 ): boolean {
+  if (inputType === "expression") {
+    return expressionsEquivalent(userAnswer, correctAnswer);
+  }
+
   if (inputType === "fraction") {
     const user = parseFraction(userAnswer);
     const correct = parseFraction(correctAnswer);
@@ -85,6 +90,7 @@ export function normalizeAnswerForDisplay(
   userAnswer: string,
   inputType: InputType,
 ): string {
+  if (inputType === "expression") return prettyExpression(userAnswer);
   const normalized = normalizeRawAnswer(userAnswer);
   if (inputType === "fraction") {
     const frac = parseFraction(userAnswer); // 대분수 띄어쓰기를 살려서 읽는다

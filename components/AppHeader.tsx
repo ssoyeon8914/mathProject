@@ -21,7 +21,7 @@ export function AppHeader() {
             <p className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-ink">
               수학탐험
             </p>
-            <p className="truncate text-xs text-ink/60">초등 수학 연습</p>
+            <p className="truncate text-xs text-ink/60">초등·중학 수학 연습</p>
           </div>
         </Link>
 
