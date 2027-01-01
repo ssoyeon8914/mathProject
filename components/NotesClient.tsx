@@ -56,7 +56,7 @@ export function NotesClient() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-col lg:max-w-5xl gap-6 px-4 py-8">
       <section className="card-panel">
         <h1 className="font-[family-name:var(--font-display)] text-3xl font-extrabold text-ink">
           오답 노트

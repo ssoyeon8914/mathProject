@@ -14,7 +14,7 @@ export function AppHeader() {
 
   return (
     <header className="border-b border-ink/10 bg-white/70 backdrop-blur-md">
-      <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
+      <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 lg:max-w-5xl">
         <Link href="/" className="group flex min-w-0 items-center gap-2">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-lg font-bold text-white shadow-sm transition group-hover:scale-105">
             수

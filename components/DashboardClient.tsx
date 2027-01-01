@@ -85,7 +85,7 @@ export function DashboardClient() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-col lg:max-w-5xl gap-6 px-4 py-8">
       <section className="relative overflow-hidden rounded-3xl bg-ink p-6 text-white shadow-[0_6px_0_#11121c] sm:p-8">
         <div className="pointer-events-none absolute -right-6 -top-8 h-36 w-36 rounded-full bg-white/15 blur-2xl" />
         <p className="text-sm font-semibold text-white/85">

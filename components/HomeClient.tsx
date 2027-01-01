@@ -131,58 +131,61 @@ export function HomeClient() {
   const prereqs = prerequisitesOf(selected.topic.id);
 
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-8">
-      {/* 프로필·학년 */}
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => setGradeOpen((v) => !v)}
-          aria-expanded={gradeOpen}
-          className="flex items-center gap-2 rounded-full bg-white py-1 pr-3 pl-1 text-sm font-bold shadow-[0_3px_0_var(--color-surface-line)]"
-        >
-          <span className="flex h-8 items-center justify-center rounded-full bg-brand px-2.5 font-[family-name:var(--font-display)] text-base text-white">
-            {gradeLabel(grade)}
-          </span>
-          학년 바꾸기
-          <span className="text-ink/65">{gradeOpen ? "▴" : "▾"}</span>
-        </button>
-        {growth && (
-          <Link
-            href="/closet"
-            className="flex items-center gap-1.5 rounded-full bg-white py-1 pr-3 pl-2 text-sm font-bold shadow-[0_3px_0_var(--color-surface-line)]"
-            aria-label={`콩이 레벨 ${levelOf(growth.snacks)}, 간식 ${growth.snacks}개. 옷장으로 가기`}
+    // 넓은 화면(lg: 태블릿 가로·웹)은 2단: 왼쪽 지도, 오른쪽 오늘의 탐험·설정. 읽는 순서는 휴대폰과 같다
+    <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-8 md:max-w-2xl lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_auto_1fr] lg:items-start">
+      <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
+        {/* 프로필·학년 */}
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setGradeOpen((v) => !v)}
+            aria-expanded={gradeOpen}
+            className="flex items-center gap-2 rounded-full bg-white py-1 pr-3 pl-1 text-sm font-bold shadow-[0_3px_0_var(--color-surface-line)]"
           >
-            {!secondary && <Kongi size={26} equipped={growth.equipped} />}
-            Lv.{levelOf(growth.snacks)} · {secondary ? `XP ${growth.snacks}` : `🍪 ${growth.snacks}`}
-          </Link>
+            <span className="flex h-8 items-center justify-center rounded-full bg-brand px-2.5 font-[family-name:var(--font-display)] text-base text-white">
+              {gradeLabel(grade)}
+            </span>
+            학년 바꾸기
+            <span className="text-ink/65">{gradeOpen ? "▴" : "▾"}</span>
+          </button>
+          {growth && (
+            <Link
+              href="/closet"
+              className="flex items-center gap-1.5 rounded-full bg-white py-1 pr-3 pl-2 text-sm font-bold shadow-[0_3px_0_var(--color-surface-line)]"
+              aria-label={`콩이 레벨 ${levelOf(growth.snacks)}, 간식 ${growth.snacks}개. 옷장으로 가기`}
+            >
+              {!secondary && <Kongi size={26} equipped={growth.equipped} />}
+              Lv.{levelOf(growth.snacks)} · {secondary ? `XP ${growth.snacks}` : `🍪 ${growth.snacks}`}
+            </Link>
+          )}
+        </div>
+
+        {gradeOpen && (
+          <div className="grid grid-cols-4 gap-1.5 lg:grid-cols-8" role="group" aria-label="학년 선택">
+            {GRADES.map((g) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => {
+                  pick({ grade: g, topicId: undefined, area: undefined });
+                  setGradeOpen(false);
+                }}
+                aria-pressed={grade === g}
+                className={`rounded-xl py-2 text-sm font-bold ${
+                  grade === g ? "bg-ink text-white" : "bg-white text-ink shadow-[0_2px_0_var(--color-surface-line)]"
+                }`}
+              >
+                {gradeLabel(g)}
+              </button>
+            ))}
+          </div>
         )}
+
+        <InstallApp variant="banner" />
       </div>
 
-      {gradeOpen && (
-        <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="학년 선택">
-          {GRADES.map((g) => (
-            <button
-              key={g}
-              type="button"
-              onClick={() => {
-                pick({ grade: g, topicId: undefined, area: undefined });
-                setGradeOpen(false);
-              }}
-              aria-pressed={grade === g}
-              className={`rounded-xl py-2 text-sm font-bold ${
-                grade === g ? "bg-ink text-white" : "bg-white text-ink shadow-[0_2px_0_var(--color-surface-line)]"
-              }`}
-            >
-              {gradeLabel(g)}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <InstallApp variant="banner" />
-
       {/* 오늘의 탐험: 지금 여기 정거장을 바로 시작 */}
-      <section className="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-brand to-brand-strong p-4 text-white shadow-[0_5px_0_var(--color-brand-shadow)]">
+      <section className="flex items-center gap-3 rounded-3xl bg-gradient-to-br lg:col-start-2 lg:row-start-2 from-brand to-brand-strong p-4 text-white shadow-[0_5px_0_var(--color-brand-shadow)]">
         <div className="min-w-0">
           <p className="text-xs font-bold text-white">오늘의 탐험</p>
           <p className="truncate font-[family-name:var(--font-display)] text-2xl">
@@ -199,49 +202,51 @@ export function HomeClient() {
         </button>
       </section>
 
-      {/* 영역 탭 */}
-      <div className="flex gap-1.5 overflow-x-auto" role="tablist" aria-label="영역">
-        {areas.map((id) => {
-          return (
-            <button
-              key={id}
-              id={`area-tab-${id}`}
-              type="button"
-              role="tab"
-              aria-selected={area === id}
-              aria-controls="area-panel"
-              // 고른 탭만 Tab 키로 들어오고, 탭끼리는 화살표 키로 옮긴다
-              tabIndex={area === id ? 0 : -1}
-              onClick={() => pick({ area: id, topicId: undefined })}
-              onKeyDown={(event) => {
-                const next = rovingIndex(event.key, areas.indexOf(id), areas.length);
-                if (next === null) return;
-                event.preventDefault();
-                pick({ area: areas[next], topicId: undefined });
-                document.getElementById(`area-tab-${areas[next]}`)?.focus();
-              }}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-bold ${
-                area === id ? "bg-ink text-white" : "bg-white/80 text-ink/70"
-              }`}
-            >
-              {AREA_TAB_LABEL[id]}
-            </button>
-          );
-        })}
-      </div>
+      <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-span-2 lg:row-start-2">
+        {/* 영역 탭 */}
+        <div className="flex gap-1.5 overflow-x-auto" role="tablist" aria-label="영역">
+          {areas.map((id) => {
+            return (
+              <button
+                key={id}
+                id={`area-tab-${id}`}
+                type="button"
+                role="tab"
+                aria-selected={area === id}
+                aria-controls="area-panel"
+                // 고른 탭만 Tab 키로 들어오고, 탭끼리는 화살표 키로 옮긴다
+                tabIndex={area === id ? 0 : -1}
+                onClick={() => pick({ area: id, topicId: undefined })}
+                onKeyDown={(event) => {
+                  const next = rovingIndex(event.key, areas.indexOf(id), areas.length);
+                  if (next === null) return;
+                  event.preventDefault();
+                  pick({ area: areas[next], topicId: undefined });
+                  document.getElementById(`area-tab-${areas[next]}`)?.focus();
+                }}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-bold ${
+                  area === id ? "bg-ink text-white" : "bg-white/80 text-ink/70"
+                }`}
+              >
+                {AREA_TAB_LABEL[id]}
+              </button>
+            );
+          })}
+        </div>
 
-      <div role="tabpanel" id="area-panel" aria-labelledby={`area-tab-${area}`}>
-        <AdventureMap
-          nodes={nodes}
-          selectedId={selected.topic.id}
-          onSelect={selectTopic}
-          variant={secondary ? "tree" : "map"}
-          companion={growth && !secondary ? <Kongi size={46} equipped={growth.equipped} mood="cheer" /> : null}
-        />
+        <div role="tabpanel" id="area-panel" aria-labelledby={`area-tab-${area}`}>
+          <AdventureMap
+            nodes={nodes}
+            selectedId={selected.topic.id}
+            onSelect={selectTopic}
+            variant={secondary ? "tree" : "map"}
+            companion={growth && !secondary ? <Kongi size={46} equipped={growth.equipped} mood="cheer" /> : null}
+          />
+        </div>
       </div>
 
       {/* 고른 정거장: 설정하고 시작 */}
-      <section ref={panelRef} className="card-panel scroll-mb-24" aria-label={`${selected.topic.name} 설정`}>
+      <section ref={panelRef} className="card-panel scroll-mb-24 lg:sticky lg:top-4 lg:col-start-2 lg:row-start-3" aria-label={`${selected.topic.name} 설정`}>
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="font-[family-name:var(--font-display)] text-2xl text-ink">{selected.topic.name}</h2>

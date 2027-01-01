@@ -22,7 +22,7 @@ export function HistoryClient() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-col lg:max-w-5xl gap-6 px-4 py-8">
       <section className="card-panel">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

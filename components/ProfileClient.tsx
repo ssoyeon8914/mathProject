@@ -170,7 +170,7 @@ export function ProfileClient() {
   if (!ready) return <p className="py-16 text-center text-sm text-ink/70">불러오는 중…</p>;
 
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-8">
+    <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-8 md:max-w-2xl lg:grid lg:max-w-5xl lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start">
       {/* 로그인 계정 */}
       <section className="card-panel flex flex-col gap-2" aria-label="로그인 계정">
         <h1 className="section-title">로그인 계정</h1>
@@ -200,7 +200,7 @@ export function ProfileClient() {
       </section>
 
       {/* 아이 프로필 */}
-      <section className="card-panel flex flex-col gap-3" aria-label="아이 프로필">
+      <section className="card-panel flex flex-col gap-3 lg:col-start-2 lg:row-span-3 lg:row-start-1" aria-label="아이 프로필">
         <h2 className="section-title">아이 프로필</h2>
         <p className="text-sm text-ink/70">
           아이마다 기본 학년을 정하면 홈·진도·화면 색이 그 학년으로 시작해요. 같은 계정으로 로그인한 기기끼리 아이 프로필과 기록이 이어져요.

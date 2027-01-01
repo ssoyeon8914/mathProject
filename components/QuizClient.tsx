@@ -431,8 +431,13 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
       ];
 
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-8">
-      <div className="flex items-center justify-between gap-2 text-sm font-bold text-ink/70">
+    // 넓은 화면은 2단(문제 | 자판·풀이). 보기 고르기는 보기와 확인 버튼이 붙어 있어야 해서 1단으로 둔다
+    <div
+      className={`mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-8 md:max-w-2xl ${
+        current.choices ? "" : "lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center lg:gap-x-8"
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2 text-sm font-bold text-ink/70 lg:col-span-full">
         <Link href="/" className="rounded-lg px-1 py-1 hover:text-ink" title="나가도 이어서 풀 수 있어요">
           ← 나가기
         </Link>
@@ -456,7 +461,9 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
         </div>
       </div>
 
-      <ProgressBar results={session.attempts.map((a) => a.isCorrect)} total={problems.length} current={index} />
+      <div className="lg:col-span-full">
+        <ProgressBar results={session.attempts.map((a) => a.isCorrect)} total={problems.length} current={index} />
+      </div>
 
       <section className="animate-fade-in px-1 pt-4 pb-2 text-center" key={current.id}>
         <div className="flex items-center justify-center gap-2">
