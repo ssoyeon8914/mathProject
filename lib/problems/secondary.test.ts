@@ -60,6 +60,9 @@ describe("middle-school generators", () => {
         const m = t.match(/기울기가 (-?\d+).*y절편이 (-?\d+)/)!;
         expect(expressionsEquivalent(p.answer, `${m[1]}*x+(${m[2]})`), p.prompt).toBe(true);
       } else if (t.startsWith("두 점")) {
+        // 조사는 마지막 수의 소리에 맞춘다: (2, 4)를 / (1, 3)을
+        const last = t.match(/, (-?\d+)\)(을|를) 지나는/)!;
+        expect(last[2], p.prompt).toBe(/[136780]$/.test(last[1]) ? "을" : "를");
         const [x1, y1, x2, y2] = [...t.matchAll(/-?\d+/g)].slice(0, 4).map((v) => Number(v[0]));
         expect(Number(p.answer), p.prompt).toBe((y2 - y1) / (x2 - x1));
       } else {

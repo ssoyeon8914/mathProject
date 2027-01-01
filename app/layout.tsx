@@ -22,7 +22,11 @@ const display = Jua({
 });
 
 export const metadata: Metadata = {
-  title: "수학탐험 | 초등·중학 수학 문제 풀이",
+  // 각 페이지는 제목만 정하고 뒤에 " | 수학탐험"이 붙는다 (홈은 기본 제목)
+  title: {
+    default: "수학탐험 | 초등·중학 수학 문제 풀이",
+    template: "%s | 수학탐험",
+  },
   description: "초등·중학생이 학년·유형별로 수학 문제를 풀고 바로 채점받는 연습 앱",
 };
 
