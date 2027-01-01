@@ -8,13 +8,13 @@ import { getGrowth, levelOf } from "@/lib/growth";
 import { useAuth } from "@/components/AuthProvider";
 import { AdventureMap, StarRow } from "@/components/AdventureMap";
 import { areasForGrade, buildAdventurePath, prerequisitesOf, topicStars } from "@/lib/adventure";
-import { GRADES, getTopicsForGrade, gradeLabel, isSecondary } from "@/lib/curriculum/topics";
+import { GRADES, getTopicById, getTopicsForGrade, gradeLabel, isSecondary } from "@/lib/curriculum/topics";
 import { applyTheme } from "@/lib/theme";
 import { rovingIndex } from "@/lib/roving";
 import { InstallApp } from "@/components/InstallApp";
 import { buildTopicProgress } from "@/lib/dashboard";
 import { DEFAULT_PROBLEM_COUNT } from "@/lib/session";
-import { saveQuizConfig, saveQuizProblems } from "@/lib/quiz-state";
+import { loadUnfinishedRun, saveQuizConfig, saveQuizProblems } from "@/lib/quiz-state";
 import {
   getPracticePrefs,
   getScoreHistory,
@@ -52,6 +52,8 @@ export function HomeClient() {
   const [picked, setPicked] = useState<Partial<PracticePrefs> & { area?: Area }>({});
   const [gradeOpen, setGradeOpen] = useState(false);
   const growth = useMemo(() => (ready && user ? getGrowth() : null), [ready, user]);
+  // 풀다가 나간 세트 (있으면 맨 위에 이어 풀기)
+  const unfinished = useMemo(() => (ready && user ? loadUnfinishedRun(user.id) : null), [ready, user]);
   const panelRef = useRef<HTMLElement>(null);
 
   // 기본 학년(아이 프로필)이 늘 우선. 홈에서 다른 학년을 고르면 그때만 적용된다
@@ -179,6 +181,27 @@ export function HomeClient() {
               </button>
             ))}
           </div>
+        )}
+
+        {unfinished && (
+          <section
+            className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_3px_0_var(--color-surface-line)]"
+            aria-label="풀던 문제"
+          >
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-ink">
+                {unfinished.config.mode === "wrong-notes"
+                  ? "오답 노트 다시 풀기"
+                  : `${getTopicById(unfinished.config.topicId)?.name ?? "연습"} (${gradeLabel(unfinished.config.grade)})`}
+              </p>
+              <p className="text-xs text-ink/70">
+                {unfinished.total}문제 중 {unfinished.answered}문제 풀었어요
+              </p>
+            </div>
+            <Link href="/quiz" className="btn-primary ml-auto shrink-0 px-3 py-1.5 text-sm">
+              이어 풀기
+            </Link>
+          </section>
         )}
 
         <InstallApp variant="banner" />

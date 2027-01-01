@@ -4,7 +4,9 @@ import type { ReactNode } from "react";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeClient } from "@/components/HomeClient";
-import { loadQuizConfig } from "@/lib/quiz-state";
+import { loginWithName } from "@/lib/auth";
+import { loadQuizConfig, saveQuizConfig, saveQuizProblems, saveQuizProgress } from "@/lib/quiz-state";
+import type { Attempt, Problem } from "@/types/problem";
 import { getPracticePrefs } from "@/lib/storage";
 import { renderWithAuth, resetBrowser, score, seed } from "@/test/screen-setup";
 
@@ -51,6 +53,48 @@ describe("홈 — 탐험 지도", () => {
     click("5문제");
     click("곱셈 시작하기");
     expect(loadQuizConfig()).toMatchObject({ topicId: "multiplication", difficulty: "hard", problemCount: 5 });
+  });
+});
+
+describe("홈 — 이어 풀기", () => {
+  /** 덧셈 3문제 중 answered문제를 풀고 나간 상태 */
+  function leaveQuiz(answered: number, mode: "practice" | "wrong-notes" = "practice") {
+    saveQuizProblems([{}, {}, {}] as Problem[]);
+    saveQuizConfig({ topicId: "addition", grade: 2, difficulty: "easy", problemCount: 3, timed: false, mode });
+    const attempts = Array.from({ length: answered }, () => ({}) as Attempt);
+    const session = { id: "s", topicId: "addition", grade: 2, difficulty: "easy", problemCount: 3, attempts, startedAt: 0 } as const;
+    saveQuizProgress({ session: { ...session, attempts }, streak: 0, secondsLeft: null });
+  }
+  const resume = () => screen.queryByRole("link", { name: "이어 풀기" });
+
+  it("풀다가 나간 세트가 있으면 진행 상황과 버튼을 보여 준다", async () => {
+    leaveQuiz(2);
+    await renderWithAuth(<HomeClient />);
+    expect(resume()?.getAttribute("href")).toBe("/quiz");
+    expect(screen.getByText("덧셈 (2학년)")).toBeTruthy();
+    expect(screen.getByText("3문제 중 2문제 풀었어요")).toBeTruthy();
+  });
+
+  it("오답 노트 세트는 오답 노트라고 보여 준다", async () => {
+    leaveQuiz(1, "wrong-notes");
+    await renderWithAuth(<HomeClient />);
+    expect(screen.getByText("오답 노트 다시 풀기")).toBeTruthy();
+  });
+
+  it("한 문제도 안 풀었거나 다른 아이가 풀던 세트면 보이지 않는다", async () => {
+    leaveQuiz(0);
+    await renderWithAuth(<HomeClient />);
+    expect(resume()).toBeNull();
+    cleanup();
+
+    resetBrowser("형");
+    leaveQuiz(2);
+    loginWithName("동생");
+    localStorage.removeItem("math-kids:local-children");
+    localStorage.removeItem("math-kids:current-child");
+    await renderWithAuth(<HomeClient />);
+    expect(screen.getByText("오늘의 탐험")).toBeTruthy();
+    expect(resume()).toBeNull();
   });
 });
 
