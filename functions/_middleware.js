@@ -2,7 +2,7 @@
 // 정적 파일(out/)보다 먼저 모든 요청이 여기를 거친다. 단, public/_routes.json에서 뺀 빌드 파일·아이콘·서비스 워커는
 // 여기를 거치지 않는다(공개 저장소의 코드와 같은 내용이라 숨길 것이 없고, 무료 요청 한도를 아낀다).
 //
-// Cloudflare Secret (운영 환경, node scripts/users.mjs push 로 넣는다)
+// Cloudflare Secret (운영 환경, node scripts/users.mjs admin push 로 넣는다)
 //   USERS           {"아이디":"pbkdf2_sha256$..."} 관리자(비상) 계정. 일반 계정은 앱의 사용자 관리에서 KV에 만든다
 //   SESSION_SECRET  세션 쿠키 서명값. 바꾸면 모두 다시 로그인
 // KV 바인딩 (Cloudflare 화면 Settings → Bindings)

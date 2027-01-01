@@ -60,7 +60,7 @@ npm run dev
 - **Cloudflare Pages 설정**: 빌드 명령 `npm run build`, 출력 폴더 `out`, Node 버전은 `.node-version`(22)을 따릅니다.
 - **흐름**: PR을 올리면 미리보기 배포가, master에 머지하면 운영 배포가 자동으로 실행됩니다.
 - **CI**: PR과 master 푸시 때 GitHub Actions(`.github/workflows/ci.yml`)가 린트(경고 0), 타입 검사, 테스트, 빌드를 실행합니다.
-- **데이터**: 브라우저 저장소에 먼저 저장하고, 로그인 계정마다 Cloudflare KV(바인딩 `PROGRESS`)의 기록과 합칩니다. KV를 연결하지 않으면 기기 저장만 합니다. 켜는 방법은 인증설계의 "동기화·사용자 관리 켜기"를 봅니다.
+- **데이터**: 브라우저 저장소에 먼저 저장하고, 로그인 계정마다 Cloudflare KV(바인딩 `PROGRESS`)의 기록과 합칩니다. 연결은 `wrangler.toml`에 있어 배포할 때 자동으로 됩니다.
 - **PWA**: `app/manifest.ts`(앱 정보) · `public/icons/`(아이콘) · `public/sw.js`(서비스 워커: 빌드 파일은 캐시 우선, 나머지는 네트워크 우선이라 온라인이면 늘 새 배포를 봄) · `public/_headers`(Cloudflare 응답 헤더: `sw.js`는 저장하지 않음). 서비스 워커는 배포된 빌드에서만 등록되고 개발 서버(`npm run dev`)에서는 등록되지 않습니다. 동작을 바꾸면 `sw.js`의 `CACHE_VERSION`을 올립니다.
 
 ## 로그인 · 동기화 (Cloudflare Pages Functions)
@@ -72,22 +72,32 @@ npm run dev
 | `functions/_middleware.js` | 모든 요청의 로그인 확인(설정이 없으면 503) |
 | `server/` | 로그인(`auth.js`), 계정·사용자 관리(`accounts.js`), 내 계정 API(`api.js`), 기록 동기화(`progress.js`), 로그인 화면(`pages.js`), 해시·세션 쿠키(`util.js`) |
 | `public/_routes.json` | 빌드 파일·아이콘·서비스 워커는 Functions를 거치지 않게(무료 요청 한도 절약) |
-| `scripts/users.mjs` | 관리자 계정 추가·삭제·목록, Cloudflare에 반영(`push`) |
+| `scripts/users.mjs` | 사용자 추가·재발급·삭제·목록, 관리자 계정 관리(`admin …`) |
+| `wrangler.toml` | 운영 배포에 KV `PROGRESS` 연결 |
 | `scripts/dev-server.mjs` | `npm run dev:pages` 로컬 실행 |
 
-**일반 사용자**: 관리자로 로그인해 프로필 › **사용자 관리**에서 추가·비밀번호 재발급·삭제합니다. 배포가 필요 없고, 임시 비밀번호는 한 번만 보입니다(KV `PROGRESS` 연결 필요).
+**일반 사용자**: 화면과 명령어 어느 쪽으로 해도 같은 목록(KV)이 바뀌고, 재배포 없이 바로 적용됩니다. 임시 비밀번호는 한 번만 보입니다.
 
-**관리자(비상) 계정** (터미널, wrangler 로그인 필요. 여기 넣은 계정은 모두 관리자입니다. 비밀번호 해시는 `scripts/users.local.json`에만 남고 git에서 빠집니다)
+- 화면: 관리자로 로그인 → 프로필 › **사용자 관리**
+- 명령어(wrangler 로그인 필요):
 
 ```bash
-node scripts/users.mjs add 아이디          # 비밀번호 두 번 입력 (같은 아이디면 변경)
-node scripts/users.mjs add 아이디 --gen    # 임시 비밀번호를 만들어 한 번만 보여 줌
+node scripts/users.mjs add 아이디 [메모]
+node scripts/users.mjs reset 아이디        # 비밀번호 재발급
 node scripts/users.mjs remove 아이디
-node scripts/users.mjs list
-node scripts/users.mjs push                # 운영 환경 Secret USERS 반영(처음엔 SESSION_SECRET도 만듦)
+node scripts/users.mjs list                # 관리자·일반 모두
 ```
 
-`push` 뒤에는 Cloudflare → Deployments에서 최근 운영 배포를 Retry 하거나 master에 새로 머지해야 적용됩니다. 비밀번호를 바꾸거나 계정을 빼면 그 사람의 로그인은 바로 끊깁니다. PR 미리보기 배포는 Secret이 운영 환경에만 있어 503이 정상입니다.
+**관리자(비상) 계정**: 명령어로만 바꿉니다. 비밀번호 해시는 `scripts/users.local.json`에만 남고 git에서 빠집니다.
+
+```bash
+node scripts/users.mjs admin add 아이디          # 비밀번호 두 번 입력 (같은 아이디면 변경)
+node scripts/users.mjs admin add 아이디 --gen    # 임시 비밀번호를 만들어 한 번만 보여 줌
+node scripts/users.mjs admin remove 아이디
+node scripts/users.mjs admin push                # 운영 환경 Secret USERS 반영(처음엔 SESSION_SECRET도 만듦)
+```
+
+`admin push` 뒤에는 Cloudflare → Deployments에서 최근 운영 배포를 Retry 하거나 master에 새로 머지해야 적용됩니다. 비밀번호를 바꾸거나 계정을 빼면 그 사람의 로그인은 바로 끊깁니다. PR 미리보기 배포는 Secret이 운영 환경에만 있어 503이 정상입니다.
 
 ## 구조
 

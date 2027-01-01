@@ -1,0 +1,10 @@
+# Cloudflare Pages 설정. 배포는 GitHub 머지로 자동 실행되고, 이때 아래 KV가 연결된다.
+# 이 파일이 있으면 Cloudflare 화면의 Bindings 대신 여기가 기준이다. Secret(USERS·SESSION_SECRET)은 따로 관리한다.
+name = "math-project"
+pages_build_output_dir = "out"
+compatibility_date = "2026-09-09"
+
+# 일반 계정(account:)과 학습 기록(progress:). 미리보기 배포에는 연결하지 않아 운영 기록이 섞이지 않는다
+[[env.production.kv_namespaces]]
+binding = "PROGRESS"
+id = "ed32c95f3c8e4b0c8aa88c2851b2f00e" # math-progress

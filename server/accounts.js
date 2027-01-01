@@ -1,5 +1,6 @@
-// 사용자 계정 — 관리자가 앱 안 "사용자 관리"(/admin)에서 추가·비밀번호 재발급·삭제한다 (duoringo 방식)
-//   관리자(비상) 계정: Cloudflare Secret USERS. 터미널(scripts/users.mjs)로만 바꾼다. KV가 망가져도 로그인된다
+// 사용자 계정 — 관리자가 앱 안 "사용자 관리"(/admin)이나 터미널(scripts/users.mjs)에서
+// 추가·비밀번호 재발급·삭제한다. 두 곳 모두 아래 changeUser를 쓰므로 규칙과 목록이 같다 (duoringo 방식)
+//   관리자(비상) 계정: Cloudflare Secret USERS. 터미널(users.mjs admin …)로만 바꾼다. KV가 망가져도 로그인된다
 //   일반 계정:        KV(PROGRESS) account:아이디 = {id, hash, note, createdAt, resetAt?}  (metadata에는 hash를 뺀 값)
 //                     login:아이디 = 마지막 로그인 시각(metadata). 계정과 따로 두어, 로그인 기록이 방금 재발급한 비밀번호를 덮지 않게 한다
 import { ID_RULE, MAX_USERS, RESERVED_IDS, hashPassword, json, sameOrigin, tempPassword } from "./util.js";
@@ -39,7 +40,8 @@ async function listMeta(env, prefix) {
   return (await env.PROGRESS.list({ prefix })).keys.map((k) => k.metadata).filter(Boolean);
 }
 
-async function listUsers(env) {
+/** 관리자와 일반 계정 목록(해시 제외) */
+export async function listUsers(env) {
   const [accounts, logins] = await Promise.all([listMeta(env, "account:"), listMeta(env, "login:")]);
   const lastLogin = new Map(logins.map((l) => [l.id, l.at]));
   const admins = Object.keys(secretUsers(env));
@@ -58,20 +60,25 @@ function save(env, account) {
   return env.PROGRESS.put(`account:${id}`, JSON.stringify(account), { metadata: { id, note: encodeURIComponent(note), createdAt } });
 }
 
+const fail = (status, error) => json(status, { ok: false, error });
+
 /** /_api/users — 관리자만. GET 목록, POST {action: add|reset|remove, id, note?} */
 export async function handleUsers(request, me, env) {
-  const fail = (status, error) => json(status, { ok: false, error });
   if (!isAdmin(env, me.id)) return fail(403, "관리자만 쓸 수 있어요.");
   if (!env.PROGRESS) return fail(503, "저장소(PROGRESS)가 아직 없어요. Cloudflare에서 KV를 연결해 주세요.");
   if (request.method === "GET") return json(200, { ok: true, max: MAX_USERS, users: await listUsers(env) });
   if (request.method !== "POST") return fail(405, "쓸 수 없는 방식이에요.");
   if (!sameOrigin(request)) return fail(403, "허용되지 않은 요청");
-  const body = await request.json().catch(() => null);
+  return changeUser(env, await request.json().catch(() => null), me.id);
+}
+
+/** 일반 계정을 바꾼다. 권한은 부르는 쪽이 먼저 확인한다 */
+export async function changeUser(env, body, by) {
   const id = String(body?.id ?? "").trim().toLowerCase();
   if (!ID_RULE.test(id)) return fail(400, "아이디는 영문 소문자·숫자·._- 3~32자로 정해 주세요.");
-  if (isAdmin(env, id)) return fail(403, "관리자 계정은 앱에서 바꿀 수 없어요. 터미널(scripts/users.mjs)로 바꿔 주세요.");
+  if (isAdmin(env, id)) return fail(403, "관리자 계정은 여기서 바꿀 수 없어요. 터미널(node scripts/users.mjs admin …)로 바꿔 주세요.");
   const current = await env.PROGRESS.get(`account:${id}`, { type: "json", cacheTtl: 30 });
-  const log = (event) => console.log(JSON.stringify({ [event]: id, by: me.id }));
+  const log = (event) => console.log(JSON.stringify({ [event]: id, by }));
 
   if (body.action === "add") {
     if (RESERVED_IDS.has(id)) return fail(400, "쓸 수 없는 아이디예요.");

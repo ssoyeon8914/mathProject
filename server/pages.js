@@ -34,5 +34,5 @@ ${box("ok", notice)}${box("err", error)}${WARN}<button type="submit">로그인</
 }
 
 export function notConfiguredPage() {
-  return shell("준비 중", `<div class="card"><div class="logo">수</div><h1>로그인 설정이 아직 없어요</h1><p>관리자가 <code>node scripts/users.mjs push</code>로 Cloudflare에 USERS·SESSION_SECRET을 넣으면 쓸 수 있어요.</p></div>`, 503);
+  return shell("준비 중", `<div class="card"><div class="logo">수</div><h1>로그인 설정이 아직 없어요</h1><p>관리자가 <code>node scripts/users.mjs admin push</code>로 Cloudflare에 USERS·SESSION_SECRET을 넣으면 쓸 수 있어요.</p></div>`, 503);
 }
