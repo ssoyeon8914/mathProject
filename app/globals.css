@@ -159,6 +159,13 @@ body {
   animation: caret 1s steps(1) infinite;
 }
 
+/* 탐험 지도 "지금 여기" 정거장이 살짝 떠 있는 움직임 */
+@keyframes bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
 @keyframes pop {
   0% {
     opacity: 0;

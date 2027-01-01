@@ -19,6 +19,7 @@ export const TOPICS: TopicDefinition[] = [
     grades: [1, 2, 3],
     area: "number",
     defaultDifficulty: "easy",
+    symbol: "+",
   },
   {
     id: "subtraction",
@@ -27,6 +28,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [1, 2, 3],
     area: "number",
     defaultDifficulty: "easy",
+    symbol: "−",
+    requires: ["addition"],
   },
   {
     id: "multiplication",
@@ -35,6 +38,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [2, 3, 4],
     area: "number",
     defaultDifficulty: "medium",
+    symbol: "×",
+    requires: ["addition"],
   },
   {
     id: "division",
@@ -43,6 +48,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [3, 4],
     area: "number",
     defaultDifficulty: "medium",
+    symbol: "÷",
+    requires: ["multiplication"],
   },
   {
     id: "mixed-calc",
@@ -51,6 +58,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "number",
     defaultDifficulty: "medium",
+    symbol: "( )",
+    requires: ["multiplication", "division"],
   },
   {
     id: "rounding",
@@ -59,6 +68,7 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "number",
     defaultDifficulty: "medium",
+    symbol: "≈",
   },
   {
     id: "factors-multiples",
@@ -67,6 +77,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "number",
     defaultDifficulty: "medium",
+    symbol: "약배",
+    requires: ["multiplication", "division"],
   },
   {
     id: "fraction-add",
@@ -75,6 +87,7 @@ export const TOPICS: TopicDefinition[] = [
     grades: [3, 4],
     area: "number",
     defaultDifficulty: "medium",
+    symbol: "½",
   },
   {
     id: "fraction-sub",
@@ -83,6 +96,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [3, 4],
     area: "number",
     defaultDifficulty: "medium",
+    symbol: "½",
+    requires: ["fraction-add"],
   },
   {
     id: "fraction-add-unlike",
@@ -91,6 +106,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "number",
     defaultDifficulty: "medium",
+    symbol: "⅓",
+    requires: ["fraction-add", "factors-multiples"],
   },
   {
     id: "fraction-sub-unlike",
@@ -99,6 +116,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "number",
     defaultDifficulty: "medium",
+    symbol: "⅓",
+    requires: ["fraction-sub", "factors-multiples"],
   },
   {
     id: "fraction-mul",
@@ -107,6 +126,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "number",
     defaultDifficulty: "medium",
+    symbol: "⅔",
+    requires: ["factors-multiples"],
   },
   {
     id: "fraction-div",
@@ -115,6 +136,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "number",
     defaultDifficulty: "hard",
+    symbol: "⅔",
+    requires: ["fraction-mul"],
   },
   {
     id: "decimal-add",
@@ -123,6 +146,7 @@ export const TOPICS: TopicDefinition[] = [
     grades: [3, 4],
     area: "number",
     defaultDifficulty: "medium",
+    symbol: "0.1",
   },
   {
     id: "decimal-sub",
@@ -131,6 +155,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [3, 4],
     area: "number",
     defaultDifficulty: "medium",
+    symbol: "0.1",
+    requires: ["decimal-add"],
   },
   {
     id: "decimal-mul",
@@ -139,6 +165,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "number",
     defaultDifficulty: "medium",
+    symbol: "0.5",
+    requires: ["decimal-add", "multiplication"],
   },
   {
     id: "decimal-div",
@@ -147,6 +175,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "number",
     defaultDifficulty: "hard",
+    symbol: "0.5",
+    requires: ["decimal-mul", "division"],
   },
   {
     id: "fraction-decimal",
@@ -155,6 +185,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "number",
     defaultDifficulty: "medium",
+    symbol: "½↔",
+    requires: ["fraction-add", "decimal-add"],
   },
 
   // ── 변화와 관계 ─────────────────────────────────────────────
@@ -165,6 +197,7 @@ export const TOPICS: TopicDefinition[] = [
     grades: [2, 3, 4],
     area: "relation",
     defaultDifficulty: "easy",
+    symbol: "…",
   },
   {
     id: "equality",
@@ -173,6 +206,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [3, 4],
     area: "relation",
     defaultDifficulty: "medium",
+    symbol: "=",
+    requires: ["addition"],
   },
   {
     id: "correspondence",
@@ -181,6 +216,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "relation",
     defaultDifficulty: "medium",
+    symbol: "↔",
+    requires: ["pattern"],
   },
   {
     id: "ratio",
@@ -189,6 +226,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "relation",
     defaultDifficulty: "medium",
+    symbol: ":",
+    requires: ["division"],
   },
   {
     id: "proportion",
@@ -197,6 +236,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "relation",
     defaultDifficulty: "hard",
+    symbol: "∷",
+    requires: ["ratio"],
   },
 
   // ── 도형과 측정 ─────────────────────────────────────────────
@@ -207,6 +248,7 @@ export const TOPICS: TopicDefinition[] = [
     grades: [1, 2, 3, 4, 5, 6],
     area: "geometry",
     defaultDifficulty: "easy",
+    symbol: "△",
   },
   {
     id: "angle",
@@ -215,6 +257,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [4],
     area: "geometry",
     defaultDifficulty: "medium",
+    symbol: "∠",
+    requires: ["geometry"],
   },
   {
     id: "polygon-area",
@@ -223,6 +267,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "geometry",
     defaultDifficulty: "medium",
+    symbol: "▱",
+    requires: ["geometry"],
   },
   {
     id: "circle",
@@ -231,6 +277,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [6],
     area: "geometry",
     defaultDifficulty: "medium",
+    symbol: "○",
+    requires: ["polygon-area"],
   },
   {
     id: "symmetry",
@@ -239,6 +287,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "geometry",
     defaultDifficulty: "medium",
+    symbol: "⇋",
+    requires: ["geometry"],
   },
   {
     id: "solid",
@@ -247,6 +297,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "geometry",
     defaultDifficulty: "medium",
+    symbol: "▣",
+    requires: ["geometry"],
   },
   {
     id: "volume",
@@ -255,6 +307,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [6],
     area: "geometry",
     defaultDifficulty: "hard",
+    symbol: "▦",
+    requires: ["solid"],
   },
   {
     id: "time",
@@ -263,6 +317,7 @@ export const TOPICS: TopicDefinition[] = [
     grades: [2, 3, 4],
     area: "geometry",
     defaultDifficulty: "medium",
+    symbol: "시",
   },
   {
     id: "unit-conversion",
@@ -271,6 +326,7 @@ export const TOPICS: TopicDefinition[] = [
     grades: [2, 3, 4, 5, 6],
     area: "geometry",
     defaultDifficulty: "medium",
+    symbol: "cm",
   },
 
   // ── 자료와 가능성 ───────────────────────────────────────────
@@ -281,6 +337,7 @@ export const TOPICS: TopicDefinition[] = [
     grades: [3, 4, 5, 6],
     area: "data",
     defaultDifficulty: "easy",
+    symbol: "▥",
   },
   {
     id: "average",
@@ -289,6 +346,8 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "data",
     defaultDifficulty: "medium",
+    symbol: "평",
+    requires: ["graph-reading"],
   },
   {
     id: "possibility",
@@ -297,6 +356,7 @@ export const TOPICS: TopicDefinition[] = [
     grades: [5, 6],
     area: "data",
     defaultDifficulty: "easy",
+    symbol: "?",
   },
 
   // ── 통합 유형 ───────────────────────────────────────────────
@@ -307,6 +367,7 @@ export const TOPICS: TopicDefinition[] = [
     grades: [1, 2, 3, 4, 5, 6],
     area: "number",
     defaultDifficulty: "medium",
+    symbol: "글",
   },
 ];
 

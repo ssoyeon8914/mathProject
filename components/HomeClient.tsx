@@ -1,51 +1,81 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
-import { AREAS, GRADES, getTopicsForGrade, gradeLabel } from "@/lib/curriculum/topics";
+import { AdventureMap, StarRow } from "@/components/AdventureMap";
+import { areasForGrade, buildAdventurePath, prerequisitesOf, topicStars } from "@/lib/adventure";
+import { GRADES, getTopicsForGrade, gradeLabel } from "@/lib/curriculum/topics";
+import { buildTopicProgress } from "@/lib/dashboard";
 import { DEFAULT_PROBLEM_COUNT } from "@/lib/session";
 import { saveQuizConfig, saveQuizProblems } from "@/lib/quiz-state";
-import { getPracticePrefs, savePracticePrefs, type PracticePrefs } from "@/lib/storage";
-import type { Difficulty, Grade } from "@/types/problem";
+import {
+  getPracticePrefs,
+  getScoreHistory,
+  getWrongNotes,
+  savePracticePrefs,
+  type PracticePrefs,
+} from "@/lib/storage";
+import type { Area, Difficulty, Grade } from "@/types/problem";
 
-const DIFFICULTIES: { id: Difficulty; label: string; hint: string }[] = [
-  { id: "easy", label: "쉬움", hint: "기초부터" },
-  { id: "medium", label: "보통", hint: "알맞은 연습" },
-  { id: "hard", label: "어려움", hint: "도전!" },
+const DIFFICULTIES: { id: Difficulty; label: string }[] = [
+  { id: "easy", label: "쉬움" },
+  { id: "medium", label: "보통" },
+  { id: "hard", label: "어려움" },
 ];
+
+const COUNTS = [5, 10, 15, 20];
+
+/** 휴대폰 한 줄에 네 탭이 들어가도록 줄인 영역 이름 */
+const AREA_TAB_LABEL: Record<Area, string> = {
+  number: "수와 연산",
+  relation: "규칙·관계",
+  geometry: "도형·측정",
+  data: "자료",
+};
 
 export function HomeClient() {
   const router = useRouter();
   const { user, ready } = useAuth();
   // 이 프로필이 마지막으로 고른 설정(학년·유형·난이도 등)을 기본값으로 보여 준다.
   const saved = useMemo(() => (ready && user ? getPracticePrefs() : null), [ready, user]);
-  const [picked, setPicked] = useState<Partial<PracticePrefs>>({});
+  const records = useMemo(
+    () => (ready && user ? { scores: getScoreHistory(), notes: getWrongNotes() } : { scores: [], notes: [] }),
+    [ready, user],
+  );
+  const [picked, setPicked] = useState<Partial<PracticePrefs> & { area?: Area }>({});
+  const [gradeOpen, setGradeOpen] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
+
   const grade: Grade = picked.grade ?? saved?.grade ?? 2;
-  const topicId = picked.topicId ?? saved?.topicId ?? "addition";
   const difficulty: Difficulty = picked.difficulty ?? saved?.difficulty ?? "easy";
   const problemCount = picked.problemCount ?? saved?.problemCount ?? DEFAULT_PROBLEM_COUNT;
   const timed = picked.timed ?? saved?.timed ?? false;
 
-  function pick(next: Partial<PracticePrefs>) {
+  const gradeTopics = getTopicsForGrade(grade);
+  const areas = areasForGrade(grade);
+  const wantedTopic = gradeTopics.find((t) => t.id === (picked.topicId ?? saved?.topicId));
+  const area: Area = picked.area ?? wantedTopic?.area ?? areas[0];
+  const nodes = buildAdventurePath(grade, area, records.scores, records.notes);
+  const currentNode = nodes.find((n) => n.isCurrent) ?? nodes[0];
+  // 고른 정거장(없거나 다른 영역이면 "지금 여기" 정거장)
+  const selected = nodes.find((n) => n.topic.id === (picked.topicId ?? saved?.topicId)) ?? currentNode;
+
+  function pick(next: Partial<PracticePrefs> & { area?: Area }) {
     setPicked((prev) => ({ ...prev, ...next }));
   }
 
-  const topics = useMemo(() => getTopicsForGrade(grade), [grade]);
-
-  const activeTopic = topics.find((t) => t.id === topicId) ?? topics[0];
-
-  function onGradeChange(next: Grade) {
-    const nextTopics = getTopicsForGrade(next);
-    pick({ grade: next, topicId: nextTopics[0]?.id ?? "addition" });
+  function selectTopic(topicId: string) {
+    pick({ topicId });
+    // 휴대폰에서는 지도 아래 설정 칸이 화면 밖에 있으므로 보이게 내려 준다.
+    requestAnimationFrame(() => panelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
   }
 
-  function startQuiz() {
-    if (!activeTopic) return;
-    savePracticePrefs({ grade, topicId: activeTopic.id, difficulty, problemCount, timed });
+  function startQuiz(topicId: string) {
+    savePracticePrefs({ grade, topicId, difficulty, problemCount, timed });
     saveQuizProblems([]);
     saveQuizConfig({
-      topicId: activeTopic.id,
+      topicId,
       grade,
       difficulty,
       problemCount,
@@ -56,133 +86,171 @@ export function HomeClient() {
     router.push("/quiz");
   }
 
-  return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand to-brand-strong p-8 text-white shadow-[0_6px_0_var(--color-brand-shadow)]">
-        <div className="pointer-events-none absolute -right-8 -top-8 h-40 w-40 rounded-full bg-white/20 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-10 left-10 h-32 w-32 rounded-full bg-mint/30 blur-2xl" />
-        <p className="text-sm font-semibold uppercase tracking-widest text-white/80">
-          Math Adventure
-        </p>
-        <h1 className="mt-2 font-[family-name:var(--font-display)] text-4xl font-extrabold tracking-tight sm:text-5xl">
-          수학탐험
-        </h1>
-        <p className="mt-3 max-w-md text-base leading-relaxed text-white/90">
-          학년과 유형을 고르고, 바로 풀어보세요. 틀려도 괜찮아요 — 짧은 해설과
-          함께 다시 도전할 수 있어요.
-        </p>
-      </section>
+  // 앞 단원 안내용: 이 학년 기록 기준 별
+  const starsById = useMemo(() => {
+    const progress = buildTopicProgress(
+      records.scores.filter((s) => s.grade === grade),
+      records.notes,
+    );
+    return new Map(progress.map((p) => [p.topicId, topicStars(p)]));
+  }, [records, grade]);
 
-      <section className="card-panel">
-        <h2 className="section-title">학년 선택</h2>
-        <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
+  if (!currentNode || !selected) return null;
+  const prereqs = prerequisitesOf(selected.topic.id);
+
+  return (
+    <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-8">
+      {/* 프로필·학년 */}
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setGradeOpen((v) => !v)}
+          aria-expanded={gradeOpen}
+          className="flex items-center gap-2 rounded-full bg-white py-1 pr-3 pl-1 text-sm font-bold shadow-[0_3px_0_var(--color-surface-line)]"
+        >
+          <span className="flex h-8 items-center justify-center rounded-full bg-brand px-2.5 font-[family-name:var(--font-display)] text-base text-white">
+            {gradeLabel(grade)}
+          </span>
+          학년 바꾸기
+          <span className="text-ink/50">{gradeOpen ? "▴" : "▾"}</span>
+        </button>
+        {user && <p className="text-xs font-bold text-ink/50">{user.displayName}의 탐험 지도</p>}
+      </div>
+
+      {gradeOpen && (
+        <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="학년 선택">
           {GRADES.map((g) => (
             <button
               key={g}
               type="button"
-              onClick={() => onGradeChange(g)}
-              className={`rounded-xl px-3 py-3 text-sm font-bold transition ${
-                grade === g
-                  ? "bg-brand text-white shadow-md"
-                  : "bg-brand-soft text-ink hover:bg-brand-line"
+              onClick={() => {
+                pick({ grade: g, topicId: undefined, area: undefined });
+                setGradeOpen(false);
+              }}
+              aria-pressed={grade === g}
+              className={`rounded-xl py-2 text-sm font-bold ${
+                grade === g ? "bg-ink text-white" : "bg-white text-ink shadow-[0_2px_0_var(--color-surface-line)]"
               }`}
             >
-              {gradeLabel(g)}
+              {g}학년
             </button>
           ))}
         </div>
-      </section>
+      )}
 
-      <section className="card-panel">
-        <h2 className="section-title">무엇을 연습할까요?</h2>
-        <div className="mt-4 flex flex-col gap-6">
-          {AREAS.map((area) => {
-            const areaTopics = topics.filter((t) => t.area === area.id);
-            if (areaTopics.length === 0) return null;
-            return (
-              <div key={area.id}>
-                <div className="mb-2 flex items-baseline gap-2">
-                  <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-ink">
-                    {area.name}
-                  </h3>
-                  <span className="text-xs text-ink/60">{area.description}</span>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {areaTopics.map((topic) => (
-                    <button
-                      key={topic.id}
-                      type="button"
-                      onClick={() => pick({ topicId: topic.id })}
-                      className={`rounded-2xl border-2 p-4 text-left transition ${
-                        activeTopic?.id === topic.id
-                          ? "border-brand bg-brand-soft shadow-sm"
-                          : "border-transparent bg-surface/80 hover:border-brand-line"
-                      }`}
-                    >
-                      <p className="font-[family-name:var(--font-display)] text-lg font-bold text-ink">
-                        {topic.name}
-                      </p>
-                      <p className="mt-1 text-sm text-ink/70">{topic.description}</p>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
+      {/* 오늘의 탐험: 지금 여기 정거장을 바로 시작 */}
+      <section className="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-brand to-brand-strong p-4 text-white shadow-[0_5px_0_var(--color-brand-shadow)]">
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-white/85">오늘의 탐험</p>
+          <p className="truncate font-[family-name:var(--font-display)] text-2xl">
+            {currentNode.topic.name} {problemCount}문제
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={() => startQuiz(currentNode.topic.id)}
+          className="ml-auto shrink-0 rounded-2xl bg-white px-4 py-2.5 font-[family-name:var(--font-display)] text-lg text-brand-strong shadow-[0_3px_0_var(--color-brand-line)] active:translate-y-0.5"
+        >
+          출발 ▶
+        </button>
       </section>
 
-      <section className="card-panel">
-        <h2 className="section-title">난이도</h2>
-        <div className="mt-3 grid grid-cols-3 gap-2">
+      {/* 영역 탭 */}
+      <div className="flex gap-1.5 overflow-x-auto" role="tablist" aria-label="영역">
+        {areas.map((id) => {
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={area === id}
+              onClick={() => pick({ area: id, topicId: undefined })}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-bold ${
+                area === id ? "bg-ink text-white" : "bg-white/80 text-ink/70"
+              }`}
+            >
+              {AREA_TAB_LABEL[id]}
+            </button>
+          );
+        })}
+      </div>
+
+      <AdventureMap nodes={nodes} selectedId={selected.topic.id} onSelect={selectTopic} />
+
+      {/* 고른 정거장: 설정하고 시작 */}
+      <section ref={panelRef} className="card-panel scroll-mb-24" aria-label={`${selected.topic.name} 설정`}>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="font-[family-name:var(--font-display)] text-2xl text-ink">{selected.topic.name}</h2>
+            <p className="mt-0.5 text-sm text-ink/70">{selected.topic.description}</p>
+          </div>
+          <StarRow stars={selected.stars} className="shrink-0 text-xl" />
+        </div>
+        <p className="mt-2 text-sm font-bold text-ink/60">
+          {selected.progress.total === 0
+            ? "아직 안 풀어 본 정거장이에요."
+            : `${gradeLabel(grade)} 정답률 ${selected.progress.percent}% · ${selected.progress.sessions}번 풀었어요`}
+        </p>
+        {prereqs.length > 0 && (
+          <p className="mt-1 text-sm text-ink/60">
+            먼저 해 두면 좋아요:{" "}
+            {prereqs.map((t, i) => (
+              <span key={t.id}>
+                {i > 0 && ", "}
+                <b className="text-ink">{t.name}</b>
+                {starsById.has(t.id) && <StarRow stars={starsById.get(t.id)!} className="ml-1 text-xs" />}
+              </span>
+            ))}
+          </p>
+        )}
+
+        <div className="mt-4 grid grid-cols-3 gap-1.5 rounded-2xl bg-surface p-1" role="group" aria-label="난이도">
           {DIFFICULTIES.map((d) => (
             <button
               key={d.id}
               type="button"
               onClick={() => pick({ difficulty: d.id })}
-              className={`rounded-xl px-3 py-3 transition ${
-                difficulty === d.id
-                  ? "bg-ink text-white"
-                  : "bg-mint-soft text-mint-strong hover:bg-mint-soft"
+              aria-pressed={difficulty === d.id}
+              className={`rounded-xl py-2 text-sm font-bold ${
+                difficulty === d.id ? "bg-white text-ink shadow-[0_2px_0_var(--color-surface-line)]" : "text-ink/60"
               }`}
             >
-              <span className="block text-sm font-bold">{d.label}</span>
-              <span className="block text-xs opacity-80">{d.hint}</span>
+              {d.label}
             </button>
           ))}
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center gap-4">
-          <label className="flex items-center gap-2 text-sm font-semibold text-ink">
-            문제 수
-            <select
-              value={problemCount}
-              onChange={(e) => pick({ problemCount: Number(e.target.value) })}
-              className="rounded-lg border border-brand-line bg-white px-3 py-2"
-            >
-              {[5, 10, 15, 20].map((n) => (
-                <option key={n} value={n}>
-                  {n}문제
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="flex items-center gap-2 text-sm font-semibold text-ink">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="flex gap-1.5" role="group" aria-label="문제 수">
+            {COUNTS.map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => pick({ problemCount: n })}
+                aria-pressed={problemCount === n}
+                className={`rounded-full px-3 py-1.5 text-sm font-bold ${
+                  problemCount === n ? "bg-ink text-white" : "bg-white text-ink/70 ring-2 ring-surface-line"
+                }`}
+              >
+                {n}문제
+              </button>
+            ))}
+          </div>
+          <label className="ml-auto flex items-center gap-2 text-sm font-bold text-ink/80">
             <input
               type="checkbox"
               checked={timed}
               onChange={(e) => pick({ timed: e.target.checked })}
               className="h-4 w-4 accent-brand"
             />
-            제한 시간 모드
+            제한 시간
           </label>
         </div>
-      </section>
 
-      <button type="button" onClick={startQuiz} className="btn-primary w-full py-4 text-xl">
-        {activeTopic?.name ?? "연습"} 시작하기
-      </button>
+        <button type="button" onClick={() => startQuiz(selected.topic.id)} className="btn-primary mt-4 w-full text-lg">
+          {selected.topic.name} 시작하기
+        </button>
+      </section>
     </div>
   );
 }

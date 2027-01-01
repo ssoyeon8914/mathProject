@@ -67,6 +67,10 @@ export interface TopicDefinition {
   area: Area;
   /** Relative difficulty baseline within the curriculum */
   defaultDifficulty: Difficulty;
+  /** 탐험 지도 정거장에 쓰는 짧은 기호 (1~3글자) */
+  symbol: string;
+  /** 먼저 해 두면 좋은 유형(앞 단원). 지도 안내와 중고등 기술 트리에 쓴다. */
+  requires?: string[];
 }
 
 export interface ScoreRecord {
