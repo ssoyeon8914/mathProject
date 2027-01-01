@@ -249,7 +249,7 @@ function generateLinearFunction(_grade: Grade, difficulty: Difficulty): Problem 
   return {
     id: createProblemId("lfn"),
     topicId: "linear-function",
-    prompt: `두 점 (${num(x1)}, ${num(y1)}), (${num(x2)}, ${num(y2)})을 지나는 직선의 기울기는?`,
+    prompt: `두 점 (${num(x1)}, ${num(y1)}), (${num(x2)}, ${num(y2)})${p(y2, "을/를")} 지나는 직선의 기울기는?`,
     answer: String(a),
     displayAnswer: num(a),
     explanation: `기울기 = (y의 증가량) ÷ (x의 증가량) = ${num(y2 - y1)} ÷ ${dx} = ${josa(num(a), "이에요/예요")}.`,
