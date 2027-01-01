@@ -126,8 +126,21 @@ export function ProfileClient() {
         <p className="text-sm text-teal-800/70">
           이름 없이 바로 풀고 싶다면 게스트 ID로 이어갈 수 있어요. 새 게스트는
           기록이 따로 쌓이고, 이전 게스트는 위 &ldquo;최근 프로필&rdquo;에서 다시 고를 수 있어요.
+          아직 기록이 없는 게스트가 있으면 새로 만들지 않고 그 게스트를 써요.
         </p>
-        <button type="button" onClick={switchToGuest} className="btn-secondary">
+        <button
+          type="button"
+          onClick={() => {
+            const guest = switchToGuest();
+            setMessage(
+              guest.id === user.id
+                ? "지금 게스트는 아직 기록이 없어서 그대로 써요."
+                : `${profileLabel(guest)} 프로필로 바꿨어요.`,
+            );
+            setError(null);
+          }}
+          className="btn-secondary"
+        >
           {user.mode === "guest" ? "새 게스트 ID 만들기" : "게스트로 전환"}
         </button>
         <Link href="/" className="btn-primary text-center">

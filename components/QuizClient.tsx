@@ -189,6 +189,12 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
     return () => window.clearTimeout(timer);
   }, [secondsLeft, feedback, session, finishQuiz]);
 
+  // 제한 시간 모드: 남은 시간을 매초 저장해서, 새로고침해도 시간이 되돌아가지 않게 한다.
+  useEffect(() => {
+    if (secondsLeft === null || finishedRef.current) return;
+    saveQuizProgress({ session, streak, secondsLeft });
+  }, [secondsLeft, session, streak]);
+
   useEffect(() => {
     if (feedback) return;
 

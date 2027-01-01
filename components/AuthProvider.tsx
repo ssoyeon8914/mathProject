@@ -27,7 +27,7 @@ type AuthContextValue = {
   recentProfiles: UserProfile[];
   refresh: () => void;
   signInWithName: (name: string) => { ok: boolean; error?: string };
-  switchToGuest: () => void;
+  switchToGuest: () => UserProfile;
   selectProfile: (profile: UserProfile) => void;
 };
 
@@ -61,8 +61,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const switchToGuest = useCallback(() => {
-    continueAsGuest();
+    const guest = continueAsGuest();
     bump();
+    return guest;
   }, [bump]);
 
   const selectProfile = useCallback(
