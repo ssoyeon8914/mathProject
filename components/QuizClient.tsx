@@ -11,6 +11,7 @@ import { FractionDisplay, type FractionPart } from "@/components/FractionDisplay
 import { getTopicById, isSecondary } from "@/lib/curriculum/topics";
 import { ProblemVisual } from "@/components/ProblemVisual";
 import { canSpeak, speak, stopSpeaking, toSpeechText } from "@/lib/speech";
+import { getCurrentUser } from "@/lib/auth";
 import { awardSet } from "@/lib/growth";
 import { rovingIndex } from "@/lib/roving";
 import { applyTheme } from "@/lib/theme";
@@ -47,10 +48,16 @@ type QuizInit = {
   progress: QuizProgress | null;
 };
 
+/** 지금 고른 아이가 시작한 세트인지. 아이를 바꾼 뒤 뒤로 가기로 돌아와도 기록이 섞이지 않게 한다 */
+function isOwnRun(config: QuizConfig): boolean {
+  // userId를 저장하기 전 버전에서 시작한 세트는 그대로 연다
+  return !config.userId || config.userId === getCurrentUser()?.id;
+}
+
 /** sessionStorage의 설정으로 문제 세트를 준비한다. 이미 저장된 세트가 있으면 그대로 쓴다. */
 function loadQuizInit(): QuizInit | null {
   const cfg = loadQuizConfig();
-  if (!cfg) return null;
+  if (!cfg || !isOwnRun(cfg)) return null;
 
   let loaded = loadQuizProblems();
   if (!loaded || loaded.length === 0) {
@@ -95,7 +102,8 @@ export function QuizClient() {
 
   useEffect(() => {
     if (hydrated && !init) {
-      router.replace(loadQuizConfig()?.mode === "wrong-notes" ? "/notes" : "/");
+      const cfg = loadQuizConfig();
+      router.replace(cfg?.mode === "wrong-notes" && isOwnRun(cfg) ? "/notes" : "/");
     }
   }, [hydrated, init, router]);
 
