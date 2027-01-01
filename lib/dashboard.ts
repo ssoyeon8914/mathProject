@@ -1,4 +1,4 @@
-import { TOPICS, getTopicById } from "@/lib/curriculum/topics";
+import { TOPICS, getTopicById, getTopicsForGrade } from "@/lib/curriculum/topics";
 import type {
   Difficulty,
   Grade,
@@ -89,29 +89,38 @@ export function buildTopicProgress(
   });
 }
 
+/**
+ * grade를 주면 "유형별 진도"와 유형 진도(n/전체)를 그 학년 유형으로만 센다.
+ * 약한 유형·잘하는 유형은 학년과 관계없이 실제로 푼 기록으로 고른다.
+ */
 export function buildDashboardSummary(
   scores: ScoreRecord[],
   wrongNotes: WrongNoteItem[],
+  grade: Grade | null = null,
 ): DashboardSummary {
-  const allTopics = buildTopicProgress(scores, wrongNotes);
+  const progress = buildTopicProgress(scores, wrongNotes);
+  const gradeTopicIds = grade ? new Set(getTopicsForGrade(grade).map((t) => t.id)) : null;
+  const allTopics = gradeTopicIds
+    ? progress.filter((t) => gradeTopicIds.has(t.topicId))
+    : progress;
   const sessionCount = scores.length;
   const problemCount = scores.reduce((sum, s) => sum + s.total, 0);
   const correctCount = scores.reduce((sum, s) => sum + s.correct, 0);
   const overallPercent =
     problemCount === 0 ? 0 : Math.round((correctCount / problemCount) * 100);
   const topicsTried = allTopics.filter((t) => t.sessions > 0).length;
-  const topicsTotal = TOPICS.length;
+  const topicsTotal = allTopics.length;
   const coveragePercent =
     topicsTotal === 0 ? 0 : Math.round((topicsTried / topicsTotal) * 100);
 
   const days = new Set(scores.map((s) => dayKey(s.finishedAt)));
   const practiceDays = days.size;
 
-  const weakTopics = allTopics
+  const weakTopics = progress
     .filter((t) => t.level === "weak")
     .sort((a, b) => a.percent - b.percent || b.wrongNotes - a.wrongNotes);
 
-  const strongTopics = allTopics
+  const strongTopics = progress
     .filter((t) => t.level === "strong")
     .sort((a, b) => b.percent - a.percent);
 
@@ -131,9 +140,11 @@ export function buildDashboardSummary(
   };
 }
 
-export function suggestPracticeGrade(topic: TopicProgress): Grade {
+/** 마지막으로 푼 학년 → 아이의 학년(그 유형에 있으면) → 그 유형의 첫 학년 순으로 고른다. */
+export function suggestPracticeGrade(topic: TopicProgress, learnerGrade: Grade | null = null): Grade {
   if (topic.lastGrade) return topic.lastGrade;
   const def = getTopicById(topic.topicId);
+  if (learnerGrade && def?.grades.includes(learnerGrade)) return learnerGrade;
   return def?.grades[0] ?? 1;
 }
 

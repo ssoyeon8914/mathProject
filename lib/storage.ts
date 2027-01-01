@@ -1,5 +1,7 @@
 import type {
   Attempt,
+  Difficulty,
+  Grade,
   QuizSession,
   ScoreRecord,
   WrongNoteItem,
@@ -59,6 +61,10 @@ function wrongNotesKey(userId = activeUserId()): string {
 
 function lastSessionKey(userId = activeUserId()): string {
   return `math-kids:${userId}:last-session`;
+}
+
+function practicePrefsKey(userId = activeUserId()): string {
+  return `math-kids:${userId}:practice-prefs`;
 }
 
 /** Move pre-auth global data into the first user's scoped keys once. */
@@ -195,4 +201,26 @@ export function buildScoreFromSession(session: QuizSession): ScoreRecord {
     finishedAt: session.finishedAt ?? Date.now(),
     userId: user?.id,
   };
+}
+
+/** 홈 화면에서 마지막으로 고른 연습 설정. 다음에 들어왔을 때 그대로 보여 준다. */
+export type PracticePrefs = {
+  grade: Grade;
+  topicId: string;
+  difficulty: Difficulty;
+  problemCount: number;
+  timed: boolean;
+};
+
+export function getPracticePrefs(): PracticePrefs | null {
+  return readJson<PracticePrefs | null>(practicePrefsKey(), null);
+}
+
+export function savePracticePrefs(prefs: PracticePrefs): void {
+  writeJson(practicePrefsKey(), prefs);
+}
+
+/** 아이의 학년: 홈에서 마지막으로 고른 학년, 없으면 가장 최근에 푼 세트의 학년 */
+export function getLearnerGrade(): Grade | null {
+  return getPracticePrefs()?.grade ?? getScoreHistory()[0]?.grade ?? null;
 }
