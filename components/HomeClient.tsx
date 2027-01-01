@@ -58,9 +58,9 @@ export function HomeClient() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-400 via-teal-400 to-emerald-500 p-8 text-white shadow-lg">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand to-brand-strong p-8 text-white shadow-[0_6px_0_var(--color-brand-shadow)]">
         <div className="pointer-events-none absolute -right-8 -top-8 h-40 w-40 rounded-full bg-white/20 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-10 left-10 h-32 w-32 rounded-full bg-emerald-200/30 blur-2xl" />
+        <div className="pointer-events-none absolute -bottom-10 left-10 h-32 w-32 rounded-full bg-mint/30 blur-2xl" />
         <p className="text-sm font-semibold uppercase tracking-widest text-white/80">
           Math Adventure
         </p>
@@ -83,8 +83,8 @@ export function HomeClient() {
               onClick={() => onGradeChange(g)}
               className={`rounded-xl px-3 py-3 text-sm font-bold transition ${
                 grade === g
-                  ? "bg-teal-600 text-white shadow-md"
-                  : "bg-teal-50 text-teal-900 hover:bg-teal-100"
+                  ? "bg-brand text-white shadow-md"
+                  : "bg-brand-soft text-ink hover:bg-brand-line"
               }`}
             >
               {gradeLabel(g)}
@@ -102,10 +102,10 @@ export function HomeClient() {
             return (
               <div key={area.id}>
                 <div className="mb-2 flex items-baseline gap-2">
-                  <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-teal-900">
+                  <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-ink">
                     {area.name}
                   </h3>
-                  <span className="text-xs text-teal-800/60">{area.description}</span>
+                  <span className="text-xs text-ink/60">{area.description}</span>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {areaTopics.map((topic) => (
@@ -115,14 +115,14 @@ export function HomeClient() {
                       onClick={() => pick({ topicId: topic.id })}
                       className={`rounded-2xl border-2 p-4 text-left transition ${
                         activeTopic?.id === topic.id
-                          ? "border-teal-500 bg-teal-50 shadow-sm"
-                          : "border-transparent bg-sky-50/80 hover:border-teal-200"
+                          ? "border-brand bg-brand-soft shadow-sm"
+                          : "border-transparent bg-surface/80 hover:border-brand-line"
                       }`}
                     >
-                      <p className="font-[family-name:var(--font-display)] text-lg font-bold text-teal-950">
+                      <p className="font-[family-name:var(--font-display)] text-lg font-bold text-ink">
                         {topic.name}
                       </p>
-                      <p className="mt-1 text-sm text-teal-800/70">{topic.description}</p>
+                      <p className="mt-1 text-sm text-ink/70">{topic.description}</p>
                     </button>
                   ))}
                 </div>
@@ -142,8 +142,8 @@ export function HomeClient() {
               onClick={() => pick({ difficulty: d.id })}
               className={`rounded-xl px-3 py-3 transition ${
                 difficulty === d.id
-                  ? "bg-emerald-600 text-white"
-                  : "bg-emerald-50 text-emerald-950 hover:bg-emerald-100"
+                  ? "bg-ink text-white"
+                  : "bg-mint-soft text-mint-strong hover:bg-mint-soft"
               }`}
             >
               <span className="block text-sm font-bold">{d.label}</span>
@@ -153,12 +153,12 @@ export function HomeClient() {
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-4">
-          <label className="flex items-center gap-2 text-sm font-semibold text-teal-900">
+          <label className="flex items-center gap-2 text-sm font-semibold text-ink">
             문제 수
             <select
               value={problemCount}
               onChange={(e) => pick({ problemCount: Number(e.target.value) })}
-              className="rounded-lg border border-teal-200 bg-white px-3 py-2"
+              className="rounded-lg border border-brand-line bg-white px-3 py-2"
             >
               {[5, 10, 15, 20].map((n) => (
                 <option key={n} value={n}>
@@ -168,12 +168,12 @@ export function HomeClient() {
             </select>
           </label>
 
-          <label className="flex items-center gap-2 text-sm font-semibold text-teal-900">
+          <label className="flex items-center gap-2 text-sm font-semibold text-ink">
             <input
               type="checkbox"
               checked={timed}
               onChange={(e) => pick({ timed: e.target.checked })}
-              className="h-4 w-4 accent-teal-600"
+              className="h-4 w-4 accent-brand"
             />
             제한 시간 모드
           </label>

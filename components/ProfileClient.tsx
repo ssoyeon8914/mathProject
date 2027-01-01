@@ -29,7 +29,7 @@ export function ProfileClient() {
 
   if (!ready || !user) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center text-teal-900/70">
+      <div className="mx-auto max-w-lg px-4 py-16 text-center text-ink/70">
         프로필을 준비하고 있어요…
       </div>
     );
@@ -38,11 +38,11 @@ export function ProfileClient() {
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8">
       <section className="card-panel">
-        <p className="text-sm font-semibold text-teal-700">내 프로필</p>
-        <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-extrabold text-teal-950">
+        <p className="text-sm font-semibold text-brand-strong">내 프로필</p>
+        <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-extrabold text-ink">
           {user.displayName}
         </h1>
-        <dl className="mt-4 space-y-2 text-sm text-teal-900/80">
+        <dl className="mt-4 space-y-2 text-sm text-ink/80">
           <div className="flex justify-between gap-4">
             <dt className="font-semibold">모드</dt>
             <dd>{user.mode === "guest" ? "게스트" : "이름 로그인"}</dd>
@@ -52,7 +52,7 @@ export function ProfileClient() {
             <dd className="font-mono tabular-nums">{shortUserId(user.id)}</dd>
           </div>
         </dl>
-        <p className="mt-4 rounded-xl bg-sky-50 px-3 py-2 text-xs leading-relaxed text-teal-800/80">
+        <p className="mt-4 rounded-xl bg-surface px-3 py-2 text-xs leading-relaxed text-ink/80">
           비밀번호 없이 이 기기에만 저장돼요. 같은 이름으로 다시 들어오면 이전
           성적·오답 노트를 이어서 볼 수 있어요.
         </p>
@@ -60,18 +60,18 @@ export function ProfileClient() {
 
       <section className="card-panel">
         <h2 className="section-title">이름으로 시작하기</h2>
-        <p className="mt-1 text-sm text-teal-800/70">
+        <p className="mt-1 text-sm text-ink/70">
           초등학생용 간단 로그인이에요. 이름만 입력하면 됩니다.
         </p>
         <form onSubmit={onSubmit} className="mt-4 flex flex-col gap-3">
-          <label className="text-sm font-semibold text-teal-900">
+          <label className="text-sm font-semibold text-ink">
             이름
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={DISPLAY_NAME_MAX}
               placeholder="예: 민수"
-              className="mt-1 w-full rounded-xl border border-teal-200 bg-white px-4 py-3 text-base font-semibold text-teal-950 outline-none ring-teal-300 focus:ring-2"
+              className="mt-1 w-full rounded-xl border border-brand-line bg-white px-4 py-3 text-base font-semibold text-ink outline-none ring-brand-line focus:ring-2"
               autoComplete="nickname"
             />
           </label>
@@ -81,7 +81,7 @@ export function ProfileClient() {
             </p>
           )}
           {message && (
-            <p className="text-sm font-semibold text-emerald-700" role="status">
+            <p className="text-sm font-semibold text-mint-strong" role="status">
               {message}
             </p>
           )}
@@ -94,7 +94,7 @@ export function ProfileClient() {
       {recentProfiles.length > 1 && (
         <section className="card-panel">
           <h2 className="section-title">최근 프로필</h2>
-          <p className="mt-1 text-sm text-teal-800/70">
+          <p className="mt-1 text-sm text-ink/70">
             눌러서 바꾸면 그 프로필의 성적·오답 노트를 이어서 볼 수 있어요.
           </p>
           <ul className="mt-3 flex flex-wrap gap-2">
@@ -109,8 +109,8 @@ export function ProfileClient() {
                   }}
                   className={`rounded-full px-4 py-2 text-sm font-bold transition ${
                     profile.id === user.id
-                      ? "bg-teal-600 text-white"
-                      : "bg-teal-50 text-teal-900 hover:bg-teal-100"
+                      ? "bg-brand text-white"
+                      : "bg-brand-soft text-ink hover:bg-brand-line"
                   }`}
                 >
                   {profileLabel(profile)}
@@ -123,7 +123,7 @@ export function ProfileClient() {
 
       <section className="card-panel flex flex-col gap-3">
         <h2 className="section-title">게스트로 연습</h2>
-        <p className="text-sm text-teal-800/70">
+        <p className="text-sm text-ink/70">
           이름 없이 바로 풀고 싶다면 게스트 ID로 이어갈 수 있어요. 새 게스트는
           기록이 따로 쌓이고, 이전 게스트는 위 &ldquo;최근 프로필&rdquo;에서 다시 고를 수 있어요.
           아직 기록이 없는 게스트가 있으면 새로 만들지 않고 그 게스트를 써요.

@@ -27,7 +27,7 @@ export function FeedbackBanner({
     <div
       className={`animate-pop rounded-2xl border p-4 ${
         isCorrect
-          ? "border-emerald-200 bg-emerald-50 text-emerald-950"
+          ? "border-mint/30 bg-mint-soft text-mint-strong"
           : "border-amber-200 bg-amber-50 text-amber-950"
       }`}
       role="status"

@@ -26,10 +26,10 @@ export function HistoryClient() {
       <section className="card-panel">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="font-[family-name:var(--font-display)] text-3xl font-extrabold text-teal-950">
+            <h1 className="font-[family-name:var(--font-display)] text-3xl font-extrabold text-ink">
               최근 성적
             </h1>
-            <p className="mt-2 text-sm text-teal-800/70">
+            <p className="mt-2 text-sm text-ink/70">
               이 프로필에 저장된 최근 연습 기록이에요. (최대 {MAX_SCORE_RECORDS}개)
             </p>
           </div>
@@ -40,9 +40,9 @@ export function HistoryClient() {
       </section>
 
       {!ready ? (
-        <p className="py-12 text-center text-sm text-teal-800/60">불러오는 중…</p>
+        <p className="py-12 text-center text-sm text-ink/60">불러오는 중…</p>
       ) : scores.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-teal-200 bg-white/60 px-6 py-12 text-center text-teal-800/70">
+        <div className="rounded-2xl border border-dashed border-brand-line bg-white/60 px-6 py-12 text-center text-ink/70">
           아직 기록이 없어요. 한 세트 풀어보면 여기에 쌓여요.
         </div>
       ) : (
@@ -56,19 +56,19 @@ export function HistoryClient() {
                 className="card-panel flex items-center justify-between gap-4"
               >
                 <div>
-                  <p className="font-[family-name:var(--font-display)] text-lg font-bold text-teal-950">
+                  <p className="font-[family-name:var(--font-display)] text-lg font-bold text-ink">
                     {topic?.name ?? score.topicId}
                   </p>
-                  <p className="mt-1 text-sm text-teal-800/70">
+                  <p className="mt-1 text-sm text-ink/70">
                     {gradeLabel(score.grade)} · {DIFFICULTY_LABEL[score.difficulty]} ·{" "}
                     {date.toLocaleString("ko-KR")}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-2xl font-extrabold tabular-nums text-teal-600">
+                  <p className="text-2xl font-extrabold tabular-nums text-brand-strong">
                     {score.percent}%
                   </p>
-                  <p className="text-xs font-semibold text-teal-800/60">
+                  <p className="text-xs font-semibold text-ink/60">
                     {score.correct}/{score.total}
                   </p>
                 </div>

@@ -87,7 +87,7 @@ export function QuizClient() {
 
   if (!init) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center text-teal-900/70">
+      <div className="mx-auto max-w-lg px-4 py-16 text-center text-ink/70">
         문제를 준비하고 있어요…
       </div>
     );
@@ -336,7 +336,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
 
   if (!current) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center text-teal-900/70">
+      <div className="mx-auto max-w-lg px-4 py-16 text-center text-ink/70">
         문제를 준비하고 있어요…
       </div>
     );
@@ -350,7 +350,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
         currentLabel={index + 1}
       />
 
-      <div className="flex items-center justify-between text-sm font-semibold text-teal-900/60">
+      <div className="flex items-center justify-between text-sm font-semibold text-ink/60">
         <span>
           {streak > 1 ? `연속 정답 ${streak}개!` : "차근차근 풀어봐요"}
         </span>
@@ -359,7 +359,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
             className={`rounded-full px-3 py-1 ${
               secondsLeft <= 10
                 ? "bg-amber-100 text-amber-800"
-                : "bg-teal-50 text-teal-800"
+                : "bg-brand-soft text-ink"
             }`}
             aria-live="polite"
           >
@@ -370,9 +370,9 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
       </div>
 
       <section className="card-panel animate-fade-in">
-        <p className="mb-2 text-sm font-semibold text-teal-700">문제 {index + 1}</p>
+        <p className="mb-2 text-sm font-semibold text-brand-strong">문제 {index + 1}</p>
         <p
-          className={`font-[family-name:var(--font-display)] text-center font-bold tracking-tight text-teal-950 ${
+          className={`font-[family-name:var(--font-display)] text-center font-bold tracking-tight text-ink ${
             current.promptLayout === "story"
               ? "text-xl leading-relaxed sm:text-2xl"
               : "text-4xl sm:text-5xl"
@@ -390,13 +390,13 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
                 activePart={fracPart}
                 onSelectPart={setFracPart}
               />
-              <p className="text-xs text-teal-800/60">
+              <p className="text-xs text-ink/60">
                 답이 자연수이면 분자 칸에만 쓰세요.
               </p>
             </>
           ) : (
             <div
-              className="min-w-[8rem] rounded-2xl bg-sky-50 px-6 py-4 text-center text-4xl font-bold tabular-nums text-teal-950 ring-2 ring-teal-100"
+              className="min-w-[8rem] rounded-2xl bg-surface px-6 py-4 text-center text-4xl font-bold tabular-nums text-ink ring-2 ring-surface-line"
               aria-live="polite"
             >
               {displayValue || "?"}

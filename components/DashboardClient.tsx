@@ -30,9 +30,9 @@ const LEVEL_LABEL: Record<TopicProgress["level"], string> = {
 
 const LEVEL_STYLE: Record<TopicProgress["level"], string> = {
   weak: "bg-amber-100 text-amber-900",
-  ok: "bg-sky-100 text-sky-900",
-  strong: "bg-emerald-100 text-emerald-900",
-  untried: "bg-teal-50 text-teal-800/70",
+  ok: "bg-surface text-ink",
+  strong: "bg-mint-soft text-mint-strong",
+  untried: "bg-brand-soft text-ink/70",
 };
 
 export function DashboardClient() {
@@ -69,7 +69,7 @@ export function DashboardClient() {
 
   if (!ready) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16 text-center text-teal-900/70">
+      <div className="mx-auto max-w-3xl px-4 py-16 text-center text-ink/70">
         대시보드를 준비하고 있어요…
       </div>
     );
@@ -77,7 +77,7 @@ export function DashboardClient() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-500 via-emerald-500 to-sky-500 p-6 text-white shadow-lg sm:p-8">
+      <section className="relative overflow-hidden rounded-3xl bg-ink p-6 text-white shadow-[0_6px_0_#11121c] sm:p-8">
         <div className="pointer-events-none absolute -right-6 -top-8 h-36 w-36 rounded-full bg-white/15 blur-2xl" />
         <p className="text-sm font-semibold text-white/85">
           {user?.displayName ?? "게스트"}의 학습 현황
@@ -99,7 +99,7 @@ export function DashboardClient() {
           hint={`${summary.coveragePercent}%`}
         />
         <StatCard label="연습한 날" value={`${summary.practiceDays}일`} />
-        <p className="col-span-2 text-xs text-teal-800/60 sm:col-span-4">
+        <p className="col-span-2 text-xs text-ink/60 sm:col-span-4">
           최근 {MAX_SCORE_RECORDS}세트 기록으로 계산해요.
         </p>
       </section>
@@ -108,18 +108,18 @@ export function DashboardClient() {
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="section-title">약한 유형</h2>
-            <p className="mt-1 text-sm text-teal-800/70">
+            <p className="mt-1 text-sm text-ink/70">
               정답률이 낮거나 오답이 많은 유형이에요. 쉬운 난이도로 다시 연습해
               봐요.
             </p>
           </div>
-          <Link href="/notes" className="text-sm font-bold text-teal-700 hover:underline">
+          <Link href="/notes" className="text-sm font-bold text-brand-strong hover:underline">
             오답 노트 →
           </Link>
         </div>
 
         {summary.weakTopics.length === 0 ? (
-          <p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">
+          <p className="mt-4 rounded-xl bg-mint-soft px-4 py-3 text-sm font-semibold text-mint-strong">
             {summary.sessionCount === 0
               ? "아직 연습 기록이 없어요. 한 세트 풀어보면 여기에 나타나요."
               : "지금은 특별히 약한 유형이 없어요. 잘하고 있어요!"}
@@ -136,7 +136,7 @@ export function DashboardClient() {
       {summary.strongTopics.length > 0 && (
         <section className="card-panel">
           <h2 className="section-title">잘하는 유형</h2>
-          <p className="mt-1 text-sm text-teal-800/70">정답률이 높은 유형이에요.</p>
+          <p className="mt-1 text-sm text-ink/70">정답률이 높은 유형이에요.</p>
           <ul className="mt-4 space-y-3">
             {summary.strongTopics.map((topic) => (
               <TopicRow key={topic.topicId} topic={topic} onPractice={startTopic} />
@@ -148,7 +148,7 @@ export function DashboardClient() {
       <section className="card-panel">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="section-title">유형별 진도</h2>
-          <label className="flex items-center gap-2 text-sm font-semibold text-teal-900">
+          <label className="flex items-center gap-2 text-sm font-semibold text-ink">
             학년
             <select
               value={viewGrade ?? "all"}
@@ -158,7 +158,7 @@ export function DashboardClient() {
                   grade: e.target.value === "all" ? null : (Number(e.target.value) as Grade),
                 })
               }
-              className="rounded-lg border border-teal-200 bg-white px-2 py-1"
+              className="rounded-lg border border-brand-line bg-white px-2 py-1"
             >
               <option value="all">전체</option>
               {GRADES.map((g) => (
@@ -169,7 +169,7 @@ export function DashboardClient() {
             </select>
           </label>
         </div>
-        <p className="mt-1 text-sm text-teal-800/70">
+        <p className="mt-1 text-sm text-ink/70">
           {viewGrade
             ? `${gradeLabel(viewGrade)} 유형의 연습 현황이에요.`
             : "모든 학년 유형의 연습 현황이에요."}
@@ -184,12 +184,12 @@ export function DashboardClient() {
       <section className="card-panel">
         <div className="flex items-center justify-between gap-2">
           <h2 className="section-title">최근 연습</h2>
-          <Link href="/history" className="text-sm font-bold text-teal-700 hover:underline">
+          <Link href="/history" className="text-sm font-bold text-brand-strong hover:underline">
             전체 성적 →
           </Link>
         </div>
         {summary.recentScores.length === 0 ? (
-          <p className="mt-4 text-sm text-teal-800/70">최근 기록이 없어요.</p>
+          <p className="mt-4 text-sm text-ink/70">최근 기록이 없어요.</p>
         ) : (
           <ul className="mt-4 space-y-2">
             {summary.recentScores.map((score) => {
@@ -197,12 +197,12 @@ export function DashboardClient() {
               return (
                 <li
                   key={score.id}
-                  className="flex items-center justify-between rounded-xl bg-sky-50/80 px-3 py-2 text-sm"
+                  className="flex items-center justify-between rounded-xl bg-surface/80 px-3 py-2 text-sm"
                 >
-                  <span className="font-semibold text-teal-950">
+                  <span className="font-semibold text-ink">
                     {topic?.topicName ?? score.topicId} · {gradeLabel(score.grade)}
                   </span>
-                  <span className="font-extrabold tabular-nums text-teal-700">
+                  <span className="font-extrabold tabular-nums text-brand-strong">
                     {score.percent}%
                   </span>
                 </li>
@@ -230,11 +230,11 @@ function StatCard({
 }) {
   return (
     <div className="card-panel !p-4">
-      <p className="text-xs font-semibold text-teal-800/65">{label}</p>
-      <p className="mt-1 font-[family-name:var(--font-display)] text-2xl font-extrabold tabular-nums text-teal-950">
+      <p className="text-xs font-semibold text-ink/65">{label}</p>
+      <p className="mt-1 font-[family-name:var(--font-display)] text-2xl font-extrabold tabular-nums text-ink">
         {value}
       </p>
-      {hint && <p className="text-xs font-semibold text-teal-700/70">{hint}</p>}
+      {hint && <p className="text-xs font-semibold text-brand-strong/70">{hint}</p>}
     </div>
   );
 }
@@ -249,11 +249,11 @@ function TopicRow({
   const barWidth = topic.total === 0 ? 0 : topic.percent;
 
   return (
-    <li className="rounded-2xl border border-teal-900/5 bg-white/70 p-3 sm:p-4">
+    <li className="rounded-2xl border border-ink/5 bg-white/70 p-3 sm:p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-[family-name:var(--font-display)] text-lg font-bold text-teal-950">
+            <p className="font-[family-name:var(--font-display)] text-lg font-bold text-ink">
               {topic.topicName}
             </p>
             <span
@@ -262,27 +262,27 @@ function TopicRow({
               {LEVEL_LABEL[topic.level]}
             </span>
           </div>
-          <p className="mt-1 text-sm text-teal-800/70">
+          <p className="mt-1 text-sm text-ink/70">
             {topic.total === 0
               ? "아직 연습 전"
               : `${topic.correct}/${topic.total} 정답 · ${topic.sessions}회 연습`}
             {topic.wrongNotes > 0 ? ` · 오답 ${topic.wrongNotes}개` : ""}
           </p>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-teal-100">
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-brand-line">
             <div
               className={`h-full rounded-full transition-all ${
                 topic.level === "weak"
                   ? "bg-amber-400"
                   : topic.level === "strong"
-                    ? "bg-emerald-500"
-                    : "bg-teal-500"
+                    ? "bg-mint"
+                    : "bg-brand"
               }`}
               style={{ width: `${barWidth}%` }}
             />
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <p className="text-right text-xl font-extrabold tabular-nums text-teal-700">
+          <p className="text-right text-xl font-extrabold tabular-nums text-brand-strong">
             {topic.total === 0 ? "—" : `${topic.percent}%`}
           </p>
           <button
