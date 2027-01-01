@@ -12,6 +12,7 @@ import { getTopicById, isSecondary } from "@/lib/curriculum/topics";
 import { ProblemVisual } from "@/components/ProblemVisual";
 import { canSpeak, speak, stopSpeaking, toSpeechText } from "@/lib/speech";
 import { awardSet } from "@/lib/growth";
+import { rovingIndex } from "@/lib/roving";
 import { applyTheme } from "@/lib/theme";
 import { ExpressionKeypad } from "@/components/ExpressionKeypad";
 import { parseExpression, prettyExpression } from "@/lib/problems/expression";
@@ -489,8 +490,10 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
         <div className="mt-7 flex min-h-[7rem] flex-col items-center justify-center gap-3">
           {current.choices ? (
             <div className="grid w-full grid-cols-3 gap-3" role="radiogroup" aria-label="보기">
-              {current.choices.map((choice) => {
+              {current.choices.map((choice, i, all) => {
                 const chosen = answer === choice;
+                // 고른 보기(없으면 첫 보기)만 Tab 키로 들어오고, 보기끼리는 화살표 키로 옮겨 고른다
+                const focusable = chosen || (!all.includes(answer) && i === 0);
                 return (
                   <button
                     key={choice}
@@ -498,7 +501,18 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
                     role="radio"
                     aria-checked={chosen}
                     disabled={!!feedback}
+                    tabIndex={focusable ? 0 : -1}
+                    data-choice={choice}
                     onClick={() => setAnswer(choice)}
+                    onKeyDown={(event) => {
+                      const next = rovingIndex(event.key, i, all.length);
+                      if (next === null) return;
+                      event.preventDefault();
+                      setAnswer(all[next]);
+                      event.currentTarget.parentElement
+                        ?.querySelector<HTMLButtonElement>(`[data-choice="${all[next]}"]`)
+                        ?.focus();
+                    }}
                     className={`h-24 rounded-3xl font-[family-name:var(--font-display)] text-4xl transition active:translate-y-1 ${
                       chosen
                         ? "bg-brand-soft text-brand-strong shadow-[0_5px_0_var(--color-brand)] ring-4 ring-brand"
