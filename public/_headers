@@ -1,0 +1,13 @@
+# Cloudflare Pages 응답 헤더 (정적 배포라 next.config의 headers는 적용되지 않는다)
+
+# 서비스 워커는 브라우저가 저장해 두지 않게 해서, 고친 내용이 바로 반영되게 한다
+/sw.js
+  Content-Type: application/javascript; charset=utf-8
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+
+# 파일 이름에 내용 해시가 붙은 빌드 파일은 오래 저장해도 된다
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
