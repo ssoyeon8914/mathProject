@@ -126,6 +126,10 @@ function finalSound(word: string): { has: boolean; rieul: boolean } | null {
     return { has: true, rieul: false }; // 천·만
   }
 
+  // 글자 뒤에 수가 붙은 말(중1, 고3, Lv.5)은 끝의 수로 읽는다: 중일 → "로", 레벨오 → "가"
+  const trailing = text.match(/[^\d](\d+)$/);
+  if (trailing) return finalSound(trailing[1]);
+
   const code = text.charCodeAt(text.length - 1);
   if (code >= 0xac00 && code <= 0xd7a3) {
     const jong = (code - 0xac00) % 28;

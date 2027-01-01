@@ -23,8 +23,8 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("옷장", () => {
-  it("레벨·간식을 보여 주고, 열린 아이템만 입히고 벗길 수 있다", () => {
-    renderWithAuth(<ClosetClient />);
+  it("레벨·간식을 보여 주고, 열린 아이템만 입히고 벗길 수 있다", async () => {
+    await renderWithAuth(<ClosetClient />);
     expect(screen.getByText("콩이 Lv.3")).toBeTruthy();
     expect(screen.getByText("다음 레벨까지 간식 26개")).toBeTruthy();
 
@@ -39,9 +39,9 @@ describe("옷장", () => {
     expect(getGrowth().equipped).toBeNull();
   });
 
-  it("중고등 화면에서는 캐릭터·아이템 대신 레벨 배지와 XP만 보여 준다", () => {
+  it("중고등 화면에서는 캐릭터·아이템 대신 레벨 배지와 XP만 보여 준다", async () => {
     document.documentElement.dataset.theme = "secondary";
-    renderWithAuth(<ClosetClient />);
+    await renderWithAuth(<ClosetClient />);
     expect(screen.getByRole("heading", { name: "레벨" })).toBeTruthy();
     expect(screen.getByText("LEVEL")).toBeTruthy();
     expect(screen.getByText(/XP 34/)).toBeTruthy();

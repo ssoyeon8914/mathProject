@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 로컬 개발 서버의 가짜 D1 데이터(scripts/dev-server.mjs)
+/.dev/

@@ -28,10 +28,10 @@ afterEach(() => cleanup());
 const progressSection = () => screen.getByRole("heading", { name: "유형별 진도" }).closest("section") as HTMLElement;
 
 describe("진도 대시보드", () => {
-  it("아이의 학년 유형으로 진도를 세고, 학년 선택으로 전체도 볼 수 있다", () => {
+  it("아이의 학년 유형으로 진도를 세고, 학년 선택으로 전체도 볼 수 있다", async () => {
     seed("practice-prefs", { grade: 3, topicId: "addition", difficulty: "easy", problemCount: 10, timed: false });
     seed("scores", [score("addition", 3, 9)]);
-    renderWithAuth(<DashboardClient />);
+    await renderWithAuth(<DashboardClient />);
 
     const total3 = getTopicsForGrade(3).length;
     expect(screen.getByText("3학년 유형 진도")).toBeTruthy();
@@ -41,10 +41,10 @@ describe("진도 대시보드", () => {
     expect(screen.getByText(`1/${TOPICS.length}`)).toBeTruthy();
   });
 
-  it("약한 유형을 보여 주고, '연습'은 쉬움·그 학년으로 시작한다", () => {
+  it("약한 유형을 보여 주고, '연습'은 쉬움·그 학년으로 시작한다", async () => {
     seed("practice-prefs", { grade: 3, topicId: "addition", difficulty: "medium", problemCount: 10, timed: false });
     seed("scores", [score("division", 3, 2), score("division", 3, 3)]);
-    renderWithAuth(<DashboardClient />);
+    await renderWithAuth(<DashboardClient />);
 
     const weak = screen.getByRole("heading", { name: "약한 유형" }).closest("section") as HTMLElement;
     const row = within(weak).getByText("나눗셈").closest("li") as HTMLElement;
@@ -53,9 +53,9 @@ describe("진도 대시보드", () => {
     expect(router.push).toHaveBeenCalledWith("/quiz");
   });
 
-  it("중고등 앞 단원을 안 했으면 홈 트리와 같이 잠가서 시작할 수 없다", () => {
+  it("중고등 앞 단원을 안 했으면 홈 트리와 같이 잠가서 시작할 수 없다", async () => {
     seed("practice-prefs", { grade: 8, topicId: "simultaneous", difficulty: "medium", problemCount: 10, timed: false });
-    renderWithAuth(<DashboardClient />);
+    await renderWithAuth(<DashboardClient />);
 
     expect(screen.getByText("중2 유형 진도")).toBeTruthy();
     const rows = within(progressSection()).getAllByRole("listitem");
