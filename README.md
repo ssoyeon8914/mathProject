@@ -26,10 +26,17 @@ npm run dev
 | 명령 | 설명 |
 |------|------|
 | `npm run dev` | 개발 서버 |
-| `npm run build` | 프로덕션 빌드 |
-| `npm run start` | 프로덕션 서버 |
+| `npm run build` | 정적 빌드 (`out/` 폴더 생성) |
 | `npm test` | 문제 생성·채점·성적·인증 단위 테스트 |
 | `npm run lint` | ESLint 검사 |
+
+## 배포
+
+- **방식**: Cloudflare Pages 정적 배포. `next.config.ts`의 `output: "export"`로 `next build` 결과가 `out/` 폴더에 정적 파일로 생성되며, 운영 환경에 Next 서버가 없습니다. 그래서 `npm run start`는 쓰지 않습니다.
+- **Cloudflare Pages 설정**: 빌드 명령 `npm run build`, 출력 폴더 `out`, Node 버전은 `.node-version`(22)을 따릅니다.
+- **흐름**: PR을 올리면 미리보기 배포가, master에 머지하면 운영 배포가 자동으로 실행됩니다.
+- **CI**: PR과 master 푸시 때 GitHub Actions(`.github/workflows/ci.yml`)가 린트(경고 0), 타입 검사, 테스트, 빌드를 실행합니다.
+- **데이터**: 서버·DB 없이 브라우저 저장소(localStorage·sessionStorage)에만 저장합니다. 기기나 브라우저를 바꾸면 기록이 이어지지 않습니다.
 
 ## 구조
 

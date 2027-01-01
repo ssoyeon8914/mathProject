@@ -11,6 +11,10 @@ const LEGACY_WRONG_NOTES_KEY = "math-kids:wrong-notes";
 const LEGACY_LAST_SESSION_KEY = "math-kids:last-session";
 const MIGRATION_FLAG = "math-kids:migrated-v1";
 
+/** 프로필별로 남기는 최근 성적 세트 수. 대시보드 통계도 이 범위로 계산된다. */
+export const MAX_SCORE_RECORDS = 50;
+const MAX_WRONG_NOTES = 100;
+
 function canUseStorage(): boolean {
   // 저장이 막힌 브라우저에서는 localStorage에 접근만 해도 예외가 난다.
   try {
@@ -90,7 +94,7 @@ export function saveScoreRecord(record: ScoreRecord): void {
   const user = ensureCurrentUser();
   const existing = getScoreHistory();
   const withUser: ScoreRecord = { ...record, userId: user.id };
-  writeJson(scoresKey(), [withUser, ...existing].slice(0, 50));
+  writeJson(scoresKey(), [withUser, ...existing].slice(0, MAX_SCORE_RECORDS));
 }
 
 export function getWrongNotes(): WrongNoteItem[] {
@@ -124,7 +128,7 @@ export function addWrongNotesFromAttempts(attempts: Attempt[]): void {
     resolved: false,
   }));
 
-  writeJson(wrongNotesKey(), [...additions, ...existing].slice(0, 100));
+  writeJson(wrongNotesKey(), [...additions, ...existing].slice(0, MAX_WRONG_NOTES));
 }
 
 export function markWrongNoteResolved(id: string): void {

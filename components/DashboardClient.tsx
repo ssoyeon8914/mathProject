@@ -13,7 +13,7 @@ import {
 } from "@/lib/dashboard";
 import { DEFAULT_PROBLEM_COUNT } from "@/lib/session";
 import { saveQuizConfig, saveQuizProblems } from "@/lib/quiz-state";
-import { getScoreHistory, getWrongNotes } from "@/lib/storage";
+import { getScoreHistory, getWrongNotes, MAX_SCORE_RECORDS } from "@/lib/storage";
 
 const LEVEL_LABEL: Record<TopicProgress["level"], string> = {
   weak: "약한 유형",
@@ -84,6 +84,9 @@ export function DashboardClient() {
           hint={`${summary.coveragePercent}%`}
         />
         <StatCard label="연습한 날" value={`${summary.practiceDays}일`} />
+        <p className="col-span-2 text-xs text-teal-800/60 sm:col-span-4">
+          최근 {MAX_SCORE_RECORDS}세트 기록으로 계산해요.
+        </p>
       </section>
 
       <section className="card-panel">

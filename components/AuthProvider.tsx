@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -16,6 +17,7 @@ import {
   getRecentNamedUsers,
   loginWithName,
   setCurrentUser,
+  touchCurrentUser,
 } from "@/lib/auth";
 import { migrateLegacyStorageIfNeeded } from "@/lib/storage";
 
@@ -43,6 +45,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     migrateLegacyStorageIfNeeded();
     return { user: ensureCurrentUser(), recentNamed: getRecentNamedUsers() };
   }, [ready, version]);
+
+  // 접속 시각 갱신은 화면에 바로 쓰이지 않으므로 렌더링 밖에서 한 번만 한다.
+  useEffect(() => {
+    if (ready) touchCurrentUser();
+  }, [ready]);
 
   const signInWithName = useCallback(
     (name: string) => {
