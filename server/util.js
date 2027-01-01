@@ -6,6 +6,8 @@ export const now = () => Math.floor(Date.now() / 1000);
 export const ID_RULE = /^[a-z0-9._-]{3,32}$/;
 export const RESERVED_IDS = new Set(["admin", "root", "system", "visitor", "superadmin", "local"]);
 export const HANGUL = /[ㄱ-ㆎ가-힣]/;
+/** 계정 수 상한(관리자 포함) */
+export const MAX_USERS = 5;
 const PBKDF2_ITER = 20000; // 무료 플랜 CPU 한도(요청당 10ms) 안
 const DUMMY_HASH = "pbkdf2_sha256$20000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 

@@ -1,4 +1,5 @@
-// 수학탐험 계정 관리 (Cloudflare Secret USERS, 5명 이내) — duoringo tools/users.py 방식
+// 수학탐험 관리자(비상) 계정 관리 (Cloudflare Secret USERS) — duoringo tools/users.py 방식
+// 여기 넣은 계정은 모두 관리자다. 일반 사용자는 앱의 프로필 › 사용자 관리에서 만든다(배포 불필요).
 // 비밀번호 원문은 저장하지 않는다. 해시만 scripts/users.local.json(git 제외)에 두고, push로 Cloudflare에 올린다.
 //
 //   node scripts/users.mjs add 아이디          비밀번호를 두 번 입력해 추가·변경
@@ -13,13 +14,12 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 import { spawnSync } from "node:child_process";
-import { ID_RULE, RESERVED_IDS, hashPassword, passwordProblem, tempPassword } from "../server/util.js";
+import { ID_RULE, MAX_USERS, RESERVED_IDS, hashPassword, passwordProblem, tempPassword } from "../server/util.js";
 
 const DIR = path.dirname(new URL(import.meta.url).pathname);
 const FILE = path.join(DIR, "users.local.json");
 const SECRET_FLAG = path.join(DIR, ".session_secret_set");
 const PROJECT = "math-project";
-const MAX_USERS = 5;
 
 const load = () => (fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")) : {});
 function save(users) {
@@ -80,7 +80,7 @@ if (cmd === "add" || cmd === "remove") {
     }
     users[id] = await hashPassword(pw);
     save(users);
-    console.log(`저장: ${id}. 이제 push 하세요.`);
+    console.log(`저장: ${id}. 이 계정은 관리자예요. 이제 push 하세요.`);
   }
 } else if (cmd === "list") {
   console.log(Object.keys(users).join("\n") || "(계정 없음)");

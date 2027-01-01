@@ -3,10 +3,10 @@
 // 여기를 거치지 않는다(공개 저장소의 코드와 같은 내용이라 숨길 것이 없고, 무료 요청 한도를 아낀다).
 //
 // Cloudflare Secret (운영 환경, node scripts/users.mjs push 로 넣는다)
-//   USERS           {"아이디":"pbkdf2_sha256$..."} 계정 목록. 빼거나 비밀번호를 바꾸면 그 사람의 로그인은 바로 끊긴다
+//   USERS           {"아이디":"pbkdf2_sha256$..."} 관리자(비상) 계정. 일반 계정은 앱의 사용자 관리에서 KV에 만든다
 //   SESSION_SECRET  세션 쿠키 서명값. 바꾸면 모두 다시 로그인
 // KV 바인딩 (Cloudflare 화면 Settings → Bindings)
-//   PROGRESS        계정마다 아이 프로필·학습 기록(server/progress.js). 없으면 동기화만 꺼지고 앱은 기기 저장으로 쓴다
+//   PROGRESS        계정마다 아이 프로필·학습 기록(server/progress.js)과 일반 계정(server/accounts.js). 없으면 관리자 계정만 로그인되고 동기화는 꺼진다
 import { handleApi } from "../server/api.js";
 import { currentAccount, handleLogin, sessionCookie } from "../server/auth.js";
 import { loginPage, notConfiguredPage } from "../server/pages.js";
@@ -38,6 +38,6 @@ export async function onRequest(context) {
     if ((res.headers.get("Content-Type") || "").includes("text/html")) res.headers.set("Cache-Control", "private, no-store");
   }
   // 로그인 기간이 절반 넘게 지났으면 늘려 준다(자주 쓰는 사람은 다시 로그인할 일이 없게)
-  if (account.exp - now() < (SESSION_DAYS / 2) * 86400) res.headers.append("Set-Cookie", await sessionCookie(env, account.id));
+  if (account.exp - now() < (SESSION_DAYS / 2) * 86400) res.headers.append("Set-Cookie", await sessionCookie(env, account.id, account.hash));
   return res;
 }
