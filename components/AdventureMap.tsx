@@ -19,7 +19,7 @@ export function StarRow({ stars, className = "" }: { stars: Stars; className?: s
 /** 정거장 가로 위치(%). 지그재그로 내려가며 길을 만든다. */
 const X_PATTERN = [24, 72, 48, 20, 70, 44];
 const ROW = 104; // 정거장 사이 세로 간격(px)
-const TOP = 56;
+const TOP = 74; // 첫 정거장 위 "지금 여기!" 깃발이 지도 밖으로 잘리지 않게
 
 type Props = {
   nodes: MapNode[];
@@ -79,7 +79,8 @@ export function AdventureMap({ nodes, selectedId, onSelect, companion, variant =
           return (
             <li key={node.topic.id} className="absolute w-28 -translate-x-1/2 text-center" style={{ left: `${x}%`, top: y - 34 }}>
               {node.isCurrent && (
-                <span className="absolute -top-5 left-1/2 -translate-x-1/2 rounded-lg bg-ink px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-white">
+                // 고른 정거장 테두리(4px + 간격 2px)와 떠 있는 움직임(5px)이 닿지 않게 위로 띄우고, 항상 위에 그린다
+                <span className="absolute -top-9 left-1/2 z-10 -translate-x-1/2 rounded-lg bg-ink px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-white">
                   지금 여기!
                 </span>
               )}
