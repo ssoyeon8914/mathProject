@@ -155,3 +155,18 @@ export function josa(word: string | number, pair: keyof typeof JOSA_FORMS): stri
   if (pair === "으로/로") return text + (sound.has && !sound.rieul ? withFinal : withoutFinal);
   return text + (sound.has ? withFinal : withoutFinal);
 }
+
+/** 가분수 "8/3"을 대분수 "2와 2/3"으로 읽어 준다. 가분수가 아니면 null */
+export function mixedNumberLabel(fraction: string): string | null {
+  const m = fraction.match(/^(\d+)\/(\d+)$/);
+  if (!m) return null;
+  const [num, den] = [Number(m[1]), Number(m[2])];
+  if (den === 0 || num <= den || num % den === 0) return null;
+  return `${josa(Math.floor(num / den), "과/와")} ${num % den}/${den}`;
+}
+
+/** 아이가 입력한 답을 보여 줄 때: 대분수 "2 1/3" → "2와 1/3" */
+export function formatUserAnswer(answer: string): string {
+  const m = answer.trim().match(/^(\d+)\s+(\d+\/\d+)$/);
+  return m ? `${josa(Number(m[1]), "과/와")} ${m[2]}` : answer;
+}

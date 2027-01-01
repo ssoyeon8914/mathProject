@@ -20,6 +20,10 @@ export interface Problem {
   promptLayout?: PromptLayout;
   /** 숫자 입력 시 소수점 키를 노출할지 여부 */
   allowDecimalInput?: boolean;
+  /** 숫자 입력 시 음수(−) 키를 노출할지 여부 (중등 문제용) */
+  allowNegativeInput?: boolean;
+  /** 풀이를 한 단계씩 나눈 것. 있으면 피드백에서 번호 목록으로, 없으면 explanation을 보여 준다. */
+  steps?: string[];
 }
 
 export interface Attempt {
@@ -35,6 +39,8 @@ export interface Attempt {
   inputType: InputType;
   promptLayout?: PromptLayout;
   allowDecimalInput?: boolean;
+  allowNegativeInput?: boolean;
+  steps?: string[];
 }
 
 export interface QuizSession {
@@ -87,6 +93,8 @@ export interface WrongNoteItem {
   inputType: InputType;
   promptLayout?: PromptLayout;
   allowDecimalInput?: boolean;
+  allowNegativeInput?: boolean;
+  steps?: string[];
   savedAt: number;
   resolved: boolean;
 }

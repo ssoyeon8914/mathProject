@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { checkAnswer, normalizeRawAnswer } from "@/lib/problems/checker";
+import { checkAnswer, normalizeAnswerForDisplay, normalizeRawAnswer } from "@/lib/problems/checker";
 import { generateProblem, generateProblemSet } from "@/lib/problems/generators";
 import { AREAS, TOPICS } from "@/lib/curriculum/topics";
-import { josa } from "@/lib/problems/utils";
+import { formatUserAnswer, josa, mixedNumberLabel } from "@/lib/problems/utils";
 import type { Difficulty } from "@/types/problem";
 
 const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
@@ -426,6 +426,46 @@ describe("josa", () => {
                 : "이에요/예요";
             expect(m[0], p.prompt).toBe(josa(m[1], pair));
           }
+        }
+      }
+    }
+  });
+});
+
+describe("mixed numbers and steps", () => {
+  it("grades mixed-number answers", () => {
+    expect(checkAnswer("2 2/3", "8/3", "fraction")).toBe(true);
+    expect(checkAnswer("２ ２/３", "8/3", "fraction")).toBe(true);
+    expect(checkAnswer("2 1/3", "8/3", "fraction")).toBe(false);
+    expect(checkAnswer("1 2/4", "3/2", "fraction")).toBe(true);
+    expect(checkAnswer("1 / 2", "1/2", "fraction")).toBe(true); // 띄어 쓴 일반 분수는 그대로
+    expect(normalizeAnswerForDisplay("2 2/3", "fraction")).toBe("8/3");
+  });
+
+  it("labels improper fractions and mixed user answers", () => {
+    expect(mixedNumberLabel("8/3")).toBe("2와 2/3");
+    expect(mixedNumberLabel("7/2")).toBe("3과 1/2");
+    expect(mixedNumberLabel("2/3")).toBeNull();
+    expect(mixedNumberLabel("6/3")).toBeNull();
+    expect(formatUserAnswer("1 2/5")).toBe("1과 2/5");
+    expect(formatUserAnswer("12")).toBe("12");
+  });
+
+  it("gives numbered steps that end at the answer", () => {
+    const topics = [
+      "fraction-add", "fraction-sub", "fraction-add-unlike", "fraction-sub-unlike",
+      "fraction-mul", "fraction-div", "mixed-calc", "equality",
+    ];
+    for (const topicId of topics) {
+      for (let i = 0; i < 100; i++) {
+        const p = generateProblem(topicId, 6, "medium");
+        expect(p.steps?.length, topicId).toBeGreaterThanOrEqual(2);
+        const last = p.steps![p.steps!.length - 1];
+        const tail = last.split(/[ =→]+/).pop();
+        if (p.inputType === "fraction") {
+          expect(checkAnswer(tail!, p.answer, "fraction"), `${topicId}: ${last}`).toBe(true);
+        } else {
+          expect(tail, `${topicId}: ${last}`).toBe(p.answer);
         }
       }
     }

@@ -104,6 +104,12 @@ function makeUnlikeDenominators(difficulty: Difficulty): [number, number] {
   return [d1, d2];
 }
 
+/** 약분할 게 있으면 마지막 단계로 "약분하면 c/d"를 붙인다 */
+function reduceStep(raw: string, simplified: { num: number; den: number }): string[] {
+  const reduced = formatFraction(simplified.num, simplified.den);
+  return raw === reduced ? [] : [`약분하면 ${reduced}`];
+}
+
 function generateFractionAddUnlike(_grade: Grade, difficulty: Difficulty): Problem {
   const [d1, d2] = makeUnlikeDenominators(difficulty);
   const n1 = randomInt(1, d1 - 1);
@@ -122,6 +128,12 @@ function generateFractionAddUnlike(_grade: Grade, difficulty: Difficulty): Probl
     answer: formatFraction(simplified.num, simplified.den),
     displayAnswer: formatFraction(simplified.num, simplified.den),
     explanation: `통분하면 ${n1 * (commonDen / d1)}/${commonDen} + ${n2 * (commonDen / d2)}/${commonDen} = ${reduceExplanation(`${sumNum}/${commonDen}`, simplified)}.`,
+    steps: [
+      `분모를 ${josa(commonDen, "으로/로")} 통분해요.`,
+      `${n1}/${d1} + ${n2}/${d2} = ${n1 * (commonDen / d1)}/${commonDen} + ${n2 * (commonDen / d2)}/${commonDen}`,
+      `분자끼리 더하면 ${sumNum}/${commonDen}`,
+      ...reduceStep(`${sumNum}/${commonDen}`, simplified),
+    ],
     inputType: "fraction",
   };
 }
@@ -148,6 +160,12 @@ function generateFractionSubUnlike(_grade: Grade, difficulty: Difficulty): Probl
     answer: formatFraction(simplified.num, simplified.den),
     displayAnswer: formatFraction(simplified.num, simplified.den),
     explanation: `통분하면 ${num1}/${commonDen} − ${num2}/${commonDen} = ${reduceExplanation(`${diff}/${commonDen}`, simplified)}.`,
+    steps: [
+      `분모를 ${josa(commonDen, "으로/로")} 통분해요.`,
+      `${n1}/${d1} − ${n2}/${d2} = ${num1}/${commonDen} − ${num2}/${commonDen}`,
+      `분자끼리 빼면 ${diff}/${commonDen}`,
+      ...reduceStep(`${diff}/${commonDen}`, simplified),
+    ],
     inputType: "fraction",
   };
 }
@@ -170,6 +188,11 @@ function generateFractionMul(_grade: Grade, difficulty: Difficulty): Problem {
     answer: formatFraction(simplified.num, simplified.den),
     displayAnswer: formatFraction(simplified.num, simplified.den),
     explanation: `분자는 분자끼리, 분모는 분모끼리 곱하면 ${reduceExplanation(`${n1 * n2}/${d1 * d2}`, simplified)}.`,
+    steps: [
+      "분자는 분자끼리, 분모는 분모끼리 곱해요.",
+      `분자 ${n1} × ${n2} = ${n1 * n2}, 분모 ${d1} × ${d2} = ${d1 * d2} → ${n1 * n2}/${d1 * d2}`,
+      ...reduceStep(`${n1 * n2}/${d1 * d2}`, simplified),
+    ],
     inputType: "fraction",
   };
 }
@@ -193,6 +216,11 @@ function generateFractionDiv(_grade: Grade, difficulty: Difficulty): Problem {
     answer: formatFraction(simplified.num, simplified.den),
     displayAnswer: formatFraction(simplified.num, simplified.den),
     explanation: `나눗셈은 뒤 분수를 뒤집어 곱해요. ${n1}/${d1} × ${d2}/${n2} = ${reduceExplanation(`${n1 * d2}/${d1 * n2}`, simplified)}.`,
+    steps: [
+      `뒤 분수 ${josa(`${n2}/${d2}`, "을/를")} 뒤집으면 ${d2}/${n2}`,
+      `${n1}/${d1} × ${d2}/${n2} = ${n1 * d2}/${d1 * n2}`,
+      ...reduceStep(`${n1 * d2}/${d1 * n2}`, simplified),
+    ],
     inputType: "fraction",
   };
 }
@@ -246,6 +274,7 @@ function generateMixedCalc(_grade: Grade, difficulty: Difficulty): Problem {
     answer: String(t.answer),
     displayAnswer: String(t.answer),
     explanation: `${t.rule} ${t.steps.join(", ")} = ${josa(t.answer, "이에요/예요")}.`,
+    steps: [t.rule, ...t.steps.slice(0, -1), `${t.steps[t.steps.length - 1]} = ${t.answer}`],
     inputType: "number",
   };
 }
