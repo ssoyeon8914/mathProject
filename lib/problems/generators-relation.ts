@@ -103,9 +103,20 @@ function generateCorrespondence(_grade: Grade, difficulty: Difficulty): Problem 
 }
 
 // ── 비와 비율 ─────────────────────────────────────────────────
-function generateRatio(): Problem {
-  const base = pickFrom([2, 4, 5, 10, 20, 25, 50]);
-  const compare = randomInt(1, base);
+/**
+ * 난이도별 기준량. 비율이 소수 셋째 자리, 백분율이 소수 둘째 자리 안에서 끝나도록
+ * 1000을 나누어떨어지게 하는 수만 쓴다.
+ */
+const RATIO_BASES: Record<Difficulty, number[]> = {
+  easy: [2, 4, 5, 10],
+  medium: [10, 20, 25, 50],
+  hard: [8, 40, 125, 200, 250, 500],
+};
+
+function generateRatio(_grade: Grade, difficulty: Difficulty): Problem {
+  const base = pickFrom(RATIO_BASES[difficulty]);
+  // 비교하는 양 = 기준량이면 답이 1(100%)이라 너무 쉬우므로 뺀다
+  const compare = randomInt(1, base - 1);
   if (Math.random() < 0.5) {
     // 백분율
     // (compare / base) * 100 은 부동소수점 오차(예: 56.00000000000001)가 생기므로 정수 연산으로 구한다.
@@ -118,6 +129,8 @@ function generateRatio(): Problem {
       displayAnswer: `${percent}%`,
       explanation: `비율 = 비교하는 양 ÷ 기준량 = ${compare} ÷ ${base} = ${formatDecimal(compare / base, 3)}, 백분율로 나타내면 ${percent}%예요.`,
       inputType: "number",
+      // 어려움 기준량(8, 40, 125…)은 12.5%처럼 소수 백분율이 나오므로 소수점 키를 보여 준다
+      allowDecimalInput: percent.includes("."),
       promptLayout: "story",
     };
   }

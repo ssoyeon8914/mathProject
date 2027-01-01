@@ -3,7 +3,7 @@ import { checkAnswer, normalizeAnswerForDisplay, normalizeRawAnswer } from "@/li
 import { generateProblem, generateProblemSet } from "@/lib/problems/generators";
 import { AREAS, TOPICS } from "@/lib/curriculum/topics";
 import { formatUserAnswer, josa, makeChoices, mixedNumberLabel } from "@/lib/problems/utils";
-import type { Difficulty } from "@/types/problem";
+import type { Difficulty, Grade } from "@/types/problem";
 
 const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
 
@@ -522,3 +522,54 @@ describe("pictures and choices", () => {
     expect(generateProblem("addition", 3, "hard").visual).toBeUndefined();
   });
 });
+
+describe("난이도가 실제로 반영되는지", () => {
+  const nums = (text: string) => (text.match(/\d+/g) ?? []).map(Number);
+  const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+  const sample = (topicId: string, grade: Grade, d: Difficulty, n = 300) =>
+    Array.from({ length: n }, () => generateProblem(topicId, grade, d));
+
+  it("각도: 쉬움 10°, 보통 5° 단위, 어려움은 1° 단위까지 쓰고 나머지 각은 30° 이상", () => {
+    const degrees = (d: Difficulty) => sample("angle", 4, d).flatMap((p) => [...nums(p.prompt), Number(p.answer)]);
+    expect(degrees("easy").every((v) => v % 10 === 0)).toBe(true);
+    expect(degrees("medium").every((v) => v % 5 === 0)).toBe(true);
+    expect(degrees("hard").some((v) => v % 5 !== 0)).toBe(true);
+    for (const d of ["easy", "medium", "hard"] as const) {
+      expect(sample("angle", 4, d).every((p) => Number(p.answer) >= 30)).toBe(true);
+    }
+  });
+
+  it("비와 비율: 난이도마다 기준량이 달라지고, 답이 1(100%)인 문제는 없다", () => {
+    const bases = (d: Difficulty) =>
+      new Set(sample("ratio", 6, d).map((p) => Number(p.prompt.match(/(?:전체|기준량이) (\d+)/)![1])));
+    expect([...bases("easy")].every((b) => [2, 4, 5, 10].includes(b))).toBe(true);
+    expect([...bases("hard")].some((b) => b >= 125)).toBe(true);
+    for (const d of ["easy", "medium", "hard"] as const) {
+      expect(sample("ratio", 6, d).every((p) => p.answer !== "1" && p.answer !== "100")).toBe(true);
+    }
+    // 소수 답(12.5% 등)이면 소수점 키가 있어야 답을 낼 수 있다
+    for (const p of sample("ratio", 6, "hard")) {
+      if (p.answer.includes(".")) expect(p.allowDecimalInput, p.prompt).toBe(true);
+    }
+  });
+
+  it("시각과 시간: 어려움의 수가 쉬움보다 크고, 어려움 덧셈은 60분을 넘겨 받아올림이 생긴다", () => {
+    const top = (d: Difficulty) => median(sample("time", 4, d).map((p) => Number(p.answer)));
+    expect(top("hard")).toBeGreaterThan(top("medium"));
+    expect(top("medium")).toBeGreaterThan(top("easy"));
+    const carry = sample("time", 4, "hard").filter((p) => p.prompt.includes("모두 몇 분"));
+    expect(carry.length).toBeGreaterThan(0);
+    for (const p of carry) {
+      const [h, m1, m2] = nums(p.prompt);
+      expect(m1 + m2).toBeGreaterThanOrEqual(60);
+      expect(Number(p.answer)).toBe(h * 60 + m1 + m2);
+    }
+  });
+
+  it("뺄셈: 보통·어려움에서 빼는 수가 같아 답이 0인 문제를 내지 않는다", () => {
+    for (const d of ["medium", "hard"] as const) {
+      expect(sample("subtraction", 3, d).every((p) => Number(p.answer) >= 5)).toBe(true);
+    }
+  });
+});
+

@@ -52,6 +52,11 @@ function generateSubtraction(grade: Grade, difficulty: Difficulty): Problem {
   const range = wholeNumberRange(difficulty, grade);
   let a = randomInt(range.min, range.max);
   let b = randomInt(range.min, a);
+  // 보통·어려움은 "10 − 10 = 0"처럼 빼는 수가 같아 너무 쉬운 문제를 내지 않는다 (답도 최솟값 이상)
+  if (difficulty !== "easy") {
+    a = randomInt(range.min * 2, range.max);
+    b = randomInt(range.min, a - range.min);
+  }
 
   if (grade === 1 && difficulty === "easy") {
     a = randomInt(2, 10);
