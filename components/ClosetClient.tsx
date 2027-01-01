@@ -53,7 +53,7 @@ export function ClosetClient() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-8">
+    <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-8 md:max-w-2xl lg:grid lg:max-w-5xl lg:grid-cols-2">
       <section className="card-panel flex flex-col items-center gap-3 bg-gradient-to-b from-brand-soft to-white pt-10 text-center">
         <Kongi size={140} equipped={growth.equipped} mood="happy" />
         <div>
@@ -105,7 +105,7 @@ export function ClosetClient() {
         </ul>
       </section>
 
-      <Link href="/" className="btn-primary text-center text-lg">
+      <Link href="/" className="btn-primary text-center text-lg lg:col-span-2 lg:w-96 lg:justify-self-center">
         간식 모으러 가기
       </Link>
     </div>
