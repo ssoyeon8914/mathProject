@@ -53,7 +53,7 @@ export function HomeClient() {
   const [gradeOpen, setGradeOpen] = useState(false);
   const growth = useMemo(() => (ready && user ? getGrowth() : null), [ready, user]);
   // 풀다가 나간 세트 (있으면 맨 위에 이어 풀기)
-  const unfinished = useMemo(() => (ready && user ? loadUnfinishedRun(user.id) : null), [ready, user]);
+  const unfinished = useMemo(() => (ready && user ? loadUnfinishedRun() : null), [ready, user]);
   const panelRef = useRef<HTMLElement>(null);
 
   // 기본 학년(아이 프로필)이 늘 우선. 홈에서 다른 학년을 고르면 그때만 적용된다
