@@ -31,5 +31,10 @@ describe("expression grading", () => {
     expect(prettyExpression("5x-4")).toBe("5x − 4");
     expect(prettyExpression("-x+3")).toBe("−x + 3");
     expect(prettyExpression("x^2-1")).toBe("x² − 1");
+    expect(prettyExpression("(-3)(x-2)")).toBe("(−3)(x − 2)");
+    expect(prettyExpression("x+-3")).toBe("x + −3");
+    expect(prettyExpression("x^2-2x+1")).toBe("x² − 2x + 1");
+    expect(prettyExpression("3*x/2")).toBe("3 × x ÷ 2");
+    expect(prettyExpression("2x*-1")).toBe("2x × −1");
   });
 });

@@ -186,16 +186,23 @@ export function expressionsEquivalent(a: string, b: string): boolean {
   });
 }
 
-/** 화면에 보여 줄 때: 계산용 기호를 보기 좋은 기호로 (2x-1 → 2x − 1, x^2 → x²) */
+/**
+ * 화면에 보여 줄 때: 계산용 기호를 보기 좋은 기호로 바꾼다.
+ * 두 수 사이의 +·−·×·÷는 앞뒤를 띄우고, 음수 부호(맨 앞·여는 괄호·다른 연산 기호 바로 뒤의 −)는 붙여 쓴다.
+ * 예: 2x-1 → 2x − 1, (-3)(x-2) → (−3)(x − 2), x+-3 → x + −3, x^2 → x²
+ */
 export function prettyExpression(raw: string): string {
-  return raw
-    .replace(/\^2/g, "²")
-    .replace(/\^3/g, "³")
-    .replace(/\*/g, "×")
-    .replace(/(\S)-/g, "$1 − ")
-    .replace(/^-/, "−")
-    .replace(/\(-/g, "(−")
-    .replace(/(\S)\+/g, "$1 + ")
-    .replace(/\+(\S)/g, "+ $1")
-    .replace(/ {2,}/g, " ");
+  const src = raw.replace(/\s+/g, "").replace(/[−–—]/g, "-").replace(/\^2/g, "²").replace(/\^3/g, "³");
+  let out = "";
+  let prev = ""; // 바로 앞 글자 (음수 부호인지 판단용)
+  for (const ch of src) {
+    const unary = ch === "-" && (prev === "" || prev === "(" || "+-*/^".includes(prev));
+    if (unary) out += "−";
+    else if (ch === "+" || ch === "-") out += ch === "+" ? " + " : " − ";
+    else if (ch === "*") out += " × ";
+    else if (ch === "/") out += " ÷ ";
+    else out += ch;
+    prev = ch;
+  }
+  return out;
 }

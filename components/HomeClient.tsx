@@ -218,7 +218,7 @@ export function HomeClient() {
         </div>
         <p className="mt-2 text-sm font-bold text-ink/60">
           {selected.progress.total === 0
-            ? "아직 안 풀어 본 정거장이에요."
+            ? `아직 안 풀어 본 ${secondary ? "단원" : "정거장"}이에요.`
             : `${gradeLabel(grade)} 정답률 ${selected.progress.percent}% · ${selected.progress.sessions}번 풀었어요`}
         </p>
         {prereqs.length > 0 && (

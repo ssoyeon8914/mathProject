@@ -1,4 +1,5 @@
 import { ITEMS } from "@/lib/growth";
+import { josa } from "@/lib/problems/utils";
 
 type Mood = "happy" | "cheer" | "oops";
 
@@ -23,7 +24,7 @@ export function Kongi({ size = 64, mood = "happy", equipped = null, className = 
       className={`relative inline-block shrink-0 ${className}`}
       style={{ width: size, height: size * 0.92 }}
       role="img"
-      aria-label={item ? `${item.name}을 쓴 콩이` : "콩이"}
+      aria-label={item ? `${josa(item.name, "을/를")} 쓴 콩이` : "콩이"}
     >
       <span
         className="absolute inset-0 rounded-[50%_50%_46%_46%] bg-[radial-gradient(circle_at_35%_30%,#a8f0c8,#56d39a_70%)] shadow-[inset_-6px_-8px_0_rgba(0,0,0,0.06)]"
