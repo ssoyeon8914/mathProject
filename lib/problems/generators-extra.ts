@@ -218,7 +218,7 @@ const CONVERSIONS: ConversionTemplate[] = [
 ];
 
 function conversionAmount(difficulty: Difficulty): number {
-  if (difficulty === "easy") return randomInt(1, 5);
+  if (difficulty === "easy") return randomInt(1, 9);
   if (difficulty === "medium") return randomInt(2, 12);
   return randomInt(3, 15);
 }

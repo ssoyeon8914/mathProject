@@ -110,8 +110,8 @@ function finalSound(word: string): { has: boolean; rieul: boolean } | null {
   const unit = text.match(UNIT_SUFFIX);
   if (unit) return UNIT_FINAL[unit[1]];
 
-  // 분수 a/b 는 "b분의 a"로 읽으므로 분자 기준
-  const fraction = text.match(/^(\d+)\/\d+$/);
+  // 분수 a/b 는 "b분의 a"로 읽으므로 분자 기준 (대분수 "1과 1/2"도 끝의 분수로 읽는다)
+  const fraction = text.match(/(?:^|\s)(\d+)\/\d+$/);
   if (fraction) return finalSound(fraction[1]);
 
   if (/^\d+(\.\d+)?$/.test(text)) {

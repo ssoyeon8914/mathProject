@@ -340,15 +340,20 @@ function generateFractionDecimal(_grade: Grade, difficulty: Difficulty): Problem
   const dens = difficulty === "easy" ? [2, 4, 5, 10] : [2, 4, 5, 8, 20, 25];
   const den = pickFrom(dens);
   const num = randomInt(1, den - 1);
-  const value = num / den;
   // 2/4, 6/10처럼 약분되지 않은 분수도 그대로 낸다 (문제 종류를 늘리고, 같은 값이 되는 것도 익힌다)
+  // 세 문제 중 하나는 대분수(1과 1/2)로 낸다
+  const whole = Math.random() < 1 / 3 ? randomInt(1, 3) : 0;
+  const fracValue = formatDecimal(num / den, 3);
+  const value = formatDecimal(whole + num / den, 3);
+  const fraction = whole > 0 ? `${josa(whole, "과/와")} ${num}/${den}` : `${num}/${den}`;
+  const steps = whole > 0 ? `${whole} + ${num} ÷ ${den} = ${whole} + ${fracValue}` : `${num} ÷ ${den}`;
   return {
     id: createProblemId("fd"),
     topicId: "fraction-decimal",
-    prompt: `${josa(`${num}/${den}`, "을/를")} 소수로 나타내면 얼마일까요?`,
-    answer: formatDecimal(value, 3),
-    displayAnswer: formatDecimal(value, 3),
-    explanation: `${num} ÷ ${den} = ${josa(formatDecimal(value, 3), "이에요/예요")}.`,
+    prompt: `${josa(fraction, "을/를")} 소수로 나타내면 얼마일까요?`,
+    answer: value,
+    displayAnswer: value,
+    explanation: `${steps} = ${josa(value, "이에요/예요")}.`,
     inputType: "number",
     allowDecimalInput: true,
     promptLayout: "story",

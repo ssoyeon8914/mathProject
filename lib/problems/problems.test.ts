@@ -53,14 +53,14 @@ describe("generateProblem", () => {
     expect(set).toHaveLength(5);
   });
 
-  it("does not repeat a problem within a 10-problem set", () => {
+  it("does not repeat a problem within a 20-problem set", () => {
     for (const topic of TOPICS) {
       for (const grade of topic.grades) {
         for (const difficulty of DIFFICULTIES) {
           for (let i = 0; i < 5; i++) {
-            const set = generateProblemSet(topic.id, grade, difficulty, 10);
+            const set = generateProblemSet(topic.id, grade, difficulty, 20);
             const prompts = set.map((p) => p.prompt);
-            expect(new Set(prompts).size, `${topic.id} ${grade}학년 ${difficulty}`).toBe(10);
+            expect(new Set(prompts).size, `${topic.id} ${grade}학년 ${difficulty}`).toBe(20);
           }
         }
       }
@@ -302,6 +302,21 @@ describe("checkAnswer strict parsing", () => {
   });
 });
 
+describe("fraction-decimal mixed numbers", () => {
+  it("converts mixed numbers with the right particle and value", () => {
+    let seen = 0;
+    for (let i = 0; i < 300; i++) {
+      const p = generateProblem("fraction-decimal", 5, "easy");
+      const m = p.prompt.match(/^(\d+)(과|와) (\d+)\/(\d+)/);
+      if (!m) continue;
+      seen++;
+      expect(m[2]).toBe(josa(m[1], "과/와").slice(m[1].length));
+      expect(Number(p.answer)).toBeCloseTo(Number(m[1]) + Number(m[3]) / Number(m[4]));
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});
+
 describe("josa", () => {
   it("picks particles from the reading of numbers", () => {
     expect(josa(14, "은/는")).toBe("14는"); // 십사
@@ -312,6 +327,7 @@ describe("josa", () => {
     expect(josa(8, "으로/로")).toBe("8로"); // 팔 (ㄹ 받침)
     expect(josa(12, "과/와")).toBe("12와"); // 십이
     expect(josa("3/4", "을/를")).toBe("3/4을"); // 사분의 삼
+    expect(josa("2와 1/2", "을/를")).toBe("2와 1/2을"); // 이와 이분의 일
     expect(josa("0.25", "은/는")).toBe("0.25는"); // 영점이오
     expect(josa(24, "이에요/예요")).toBe("24예요"); // 이십사
     expect(josa(30, "이에요/예요")).toBe("30이에요"); // 삼십
