@@ -15,7 +15,7 @@ import {
   saveQuizProblems,
   saveQuizProgress,
 } from "@/lib/quiz-state";
-import type { Attempt, QuizSession } from "@/types/problem";
+import type { Attempt, Problem, QuizSession } from "@/types/problem";
 
 function memoryStorage(): Storage & { writes: number } {
   const data = new Map<string, string>();
@@ -60,6 +60,13 @@ describe("quiz progress", () => {
   it("restores saved progress", () => {
     saveQuizProgress({ session, streak: 2, secondsLeft: 40 });
     expect(loadQuizProgress()).toMatchObject({ streak: 2, secondsLeft: 40 });
+  });
+
+  it("ignores progress that does not match the saved problems", () => {
+    const attempts = [{ problemId: "other" } as Attempt];
+    saveQuizProblems([{ id: "p1" } as Problem]);
+    saveQuizProgress({ session: { ...session, attempts }, streak: 1, secondsLeft: null });
+    expect(loadQuizProgress()).toBeNull();
   });
 
   it("drops progress when a new problem set starts", () => {

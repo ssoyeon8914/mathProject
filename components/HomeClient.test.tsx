@@ -75,6 +75,13 @@ describe("홈 — 이어 풀기", () => {
     expect(screen.getByText("3문제 중 2문제 풀었어요")).toBeTruthy();
   });
 
+  it("앱을 닫았다 열어도(탭 저장소가 비어도) 이어 풀기가 남아 있다", async () => {
+    leaveQuiz(2);
+    sessionStorage.clear();
+    await renderWithAuth(<HomeClient />);
+    expect(resume()).toBeTruthy();
+  });
+
   it("오답 노트 세트는 오답 노트라고 보여 준다", async () => {
     leaveQuiz(1, "wrong-notes");
     await renderWithAuth(<HomeClient />);

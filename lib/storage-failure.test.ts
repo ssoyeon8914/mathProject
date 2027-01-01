@@ -79,11 +79,20 @@ describe("storage write failures", () => {
     expect(loadQuizSession()?.id).toBe("s");
   });
 
-  it("keeps the quiz config in memory when sessionStorage is blocked", () => {
-    blockStorage("sessionStorage");
+  it("keeps the quiz config in memory when localStorage is blocked", () => {
+    blockStorage("localStorage");
     saveQuizConfig({ topicId: "addition", grade: 1, difficulty: "easy", problemCount: 5, timed: false });
     expect(loadQuizConfig()?.topicId).toBe("addition");
     clearQuizRun();
     expect(loadQuizConfig()).toBeNull();
+  });
+
+  it("does not read a stale stored config after a write fails", () => {
+    const storage = fullStorage();
+    vi.stubGlobal("localStorage", { ...storage, getItem: (k: string) => (k === "math-kids:guest:quiz-config" && !removed ? '{"topicId":"old"}' : null), removeItem: () => void (removed = true) });
+    let removed = false;
+    saveQuizConfig({ topicId: "addition", grade: 1, difficulty: "easy", problemCount: 5, timed: false });
+    expect(loadQuizConfig()?.topicId).toBe("addition");
+    clearQuizRun();
   });
 });
