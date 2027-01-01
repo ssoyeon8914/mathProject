@@ -164,7 +164,7 @@ function SkillTree({ nodes, selectedId, onSelect }: Pick<Props, "nodes" | "selec
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-ink">{node.topic.name}</span>
-                <span className="block text-xs text-ink/60">{status}</span>
+                <span className="block text-xs text-ink/70">{status}</span>
               </span>
               <StarRow stars={node.stars} className="shrink-0 text-sm" />
             </button>

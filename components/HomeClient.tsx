@@ -126,7 +126,7 @@ export function HomeClient() {
             {gradeLabel(grade)}
           </span>
           학년 바꾸기
-          <span className="text-ink/50">{gradeOpen ? "▴" : "▾"}</span>
+          <span className="text-ink/65">{gradeOpen ? "▴" : "▾"}</span>
         </button>
         {growth && (
           <Link
@@ -164,7 +164,7 @@ export function HomeClient() {
       {/* 오늘의 탐험: 지금 여기 정거장을 바로 시작 */}
       <section className="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-brand to-brand-strong p-4 text-white shadow-[0_5px_0_var(--color-brand-shadow)]">
         <div className="min-w-0">
-          <p className="text-xs font-bold text-white/85">오늘의 탐험</p>
+          <p className="text-xs font-bold text-white">오늘의 탐험</p>
           <p className="truncate font-[family-name:var(--font-display)] text-2xl">
             {todayTopic.name} {problemCount}문제
             {todayGrade !== grade && <span className="ml-1 text-base">({gradeLabel(todayGrade)})</span>}
@@ -216,13 +216,13 @@ export function HomeClient() {
           </div>
           <StarRow stars={selected.stars} className="shrink-0 text-xl" />
         </div>
-        <p className="mt-2 text-sm font-bold text-ink/60">
+        <p className="mt-2 text-sm font-bold text-ink/70">
           {selected.progress.total === 0
             ? `아직 안 풀어 본 ${secondary ? "단원" : "정거장"}이에요.`
             : `${gradeLabel(grade)} 정답률 ${selected.progress.percent}% · ${selected.progress.sessions}번 풀었어요`}
         </p>
         {prereqs.length > 0 && (
-          <p className="mt-1 text-sm text-ink/60">
+          <p className="mt-1 text-sm text-ink/70">
             먼저 해 두면 좋아요:{" "}
             {prereqs.map((t, i) => (
               <span key={t.id}>
@@ -242,7 +242,7 @@ export function HomeClient() {
               onClick={() => pick({ difficulty: d.id })}
               aria-pressed={difficulty === d.id}
               className={`rounded-xl py-2 text-sm font-bold ${
-                difficulty === d.id ? "bg-white text-ink shadow-[0_2px_0_var(--color-surface-line)]" : "text-ink/60"
+                difficulty === d.id ? "bg-white text-ink shadow-[0_2px_0_var(--color-surface-line)]" : "text-ink/70"
               }`}
             >
               {d.label}

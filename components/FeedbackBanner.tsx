@@ -78,21 +78,21 @@ export function FeedbackBanner({
       {!isCorrect && (
         <div className="mt-4 grid grid-cols-2 gap-2">
           <div className="rounded-2xl bg-oops-soft px-4 py-3">
-            <p className="text-xs font-bold text-ink/60">내 답</p>
+            <p className="text-xs font-bold text-ink/70">내 답</p>
             <p className="mt-0.5 font-[family-name:var(--font-display)] text-2xl text-oops line-through decoration-2">
               {formatUserAnswer(userAnswer)}
             </p>
           </div>
           <div className="rounded-2xl bg-surface px-4 py-3">
-            <p className="text-xs font-bold text-ink/60">정답</p>
+            <p className="text-xs font-bold text-ink/70">정답</p>
             <p className="mt-0.5 font-[family-name:var(--font-display)] text-2xl text-ink">{displayAnswer}</p>
-            {mixed && <p className="text-xs font-bold text-ink/60">= {mixed}</p>}
+            {mixed && <p className="text-xs font-bold text-ink/70">= {mixed}</p>}
           </div>
         </div>
       )}
 
       <div className={`mt-4 rounded-2xl px-4 py-3 ${isCorrect ? "bg-white/70" : "bg-surface/60"}`}>
-        <p className="text-xs font-bold text-ink/60">이렇게 풀어요</p>
+        <p className="text-xs font-bold text-ink/70">이렇게 풀어요</p>
         {steps && steps.length > 0 ? (
           <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-[15px] leading-relaxed text-ink">
             {steps.map((step, i) => (
