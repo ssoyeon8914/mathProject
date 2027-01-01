@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { NumberKeypad } from "@/components/NumberKeypad";
+import { NumberKeypad, type ExtraKey } from "@/components/NumberKeypad";
 import { ProgressBar } from "@/components/ProgressBar";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
-import { FractionDisplay } from "@/components/FractionDisplay";
+import { FractionDisplay, type FractionPart } from "@/components/FractionDisplay";
+import { getTopicById } from "@/lib/curriculum/topics";
 import { checkAnswer } from "@/lib/problems";
 import { generateProblemSet } from "@/lib/problems/generators";
 import {
@@ -58,6 +60,8 @@ function loadQuizInit(): QuizInit | null {
         inputType: n.inputType,
         promptLayout: n.promptLayout ?? "story",
         allowDecimalInput: n.allowDecimalInput,
+        allowNegativeInput: n.allowNegativeInput,
+        steps: n.steps,
       }));
     } else {
       loaded = generateProblemSet(
@@ -119,14 +123,13 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
     mode: config.mode ?? "practice",
   });
   const [answer, setAnswer] = useState("");
+  // 분수 입력: 대분수 칸(mixed)을 켜면 자연수 칸이 생긴다.
+  const [mixed, setMixed] = useState(false);
+  const [fracWhole, setFracWhole] = useState("");
   const [fracNum, setFracNum] = useState("");
   const [fracDen, setFracDen] = useState("");
-  const [fracPart, setFracPart] = useState<"num" | "den">("num");
-  const [feedback, setFeedback] = useState<{
-    isCorrect: boolean;
-    explanation: string;
-    displayAnswer: string;
-  } | null>(null);
+  const [fracPart, setFracPart] = useState<FractionPart>("num");
+  const [feedback, setFeedback] = useState<{ isCorrect: boolean; userAnswer: string } | null>(null);
   const [streak, setStreak] = useState(() => progress?.streak ?? 0);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(() =>
     progress
@@ -139,6 +142,8 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
   const current = problems[index];
   const isFraction = current?.inputType === "fraction";
   const showDecimal = !!current?.allowDecimalInput;
+  const showNegative = !!current?.allowNegativeInput;
+  const topicName = current ? getTopicById(current.topicId)?.name : undefined;
 
   // 성적이 두 번 저장되지 않도록 세트 마무리는 한 번만 한다.
   const finishedRef = useRef(false);
@@ -195,49 +200,60 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
     saveQuizProgress({ session, streak, secondsLeft });
   }, [secondsLeft, session, streak]);
 
+  const fracOrder: FractionPart[] = mixed ? ["whole", "num", "den"] : ["num", "den"];
+
+  function moveFracPart(step: 1 | -1) {
+    const i = fracOrder.indexOf(fracPart);
+    const next = fracOrder[i + step];
+    if (next) setFracPart(next);
+  }
+
+  function setFracValue(part: FractionPart, update: (v: string) => string) {
+    if (part === "whole") setFracWhole(update);
+    else if (part === "num") setFracNum(update);
+    else setFracDen(update);
+  }
+
+  const fracValue = { whole: fracWhole, num: fracNum, den: fracDen };
+
   useEffect(() => {
     if (feedback) return;
 
     function onKeyDown(event: KeyboardEvent) {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key >= "0" && event.key <= "9") {
         event.preventDefault();
         appendDigit(event.key);
-        return;
-      }
-      if (event.key === "." && showDecimal) {
+      } else if (event.key === "." && showDecimal) {
         event.preventDefault();
         addDecimal();
-        return;
-      }
-      if (event.key === "Backspace") {
+      } else if (event.key === "-" && showNegative) {
+        event.preventDefault();
+        toggleNegative();
+      } else if (event.key === "Backspace") {
         event.preventDefault();
         backspace();
-        return;
-      }
-      if (event.key === "Enter") {
+      } else if (event.key === "Enter") {
         event.preventDefault();
         submit();
-        return;
-      }
-      if (event.key === "/" && isFraction) {
+      } else if (isFraction && event.key === "/") {
         event.preventDefault();
         setFracPart("den");
+      } else if (isFraction && event.key === " ") {
+        event.preventDefault();
+        moveFracPart(1);
       }
     }
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keypad helpers close over latest input state
-  }, [feedback, isFraction, showDecimal, answer, fracNum, fracDen, fracPart]);
-
-  const displayValue = useMemo(() => {
-    if (!current) return "";
-    if (isFraction) return "";
-    return answer;
-  }, [answer, current, isFraction]);
+  }, [feedback, isFraction, showDecimal, showNegative, answer, mixed, fracWhole, fracNum, fracDen, fracPart]);
 
   function resetInputs() {
     setAnswer("");
+    setMixed(false);
+    setFracWhole("");
     setFracNum("");
     setFracDen("");
     setFracPart("num");
@@ -247,8 +263,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
   function appendDigit(digit: string) {
     if (feedback) return;
     if (isFraction) {
-      if (fracPart === "num") setFracNum((v) => (v + digit).slice(0, 4));
-      else setFracDen((v) => (v + digit).slice(0, 4));
+      setFracValue(fracPart, (v) => (v + digit).slice(0, 4));
       return;
     }
     setAnswer((v) => (v + digit).slice(0, 8));
@@ -257,10 +272,9 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
   function backspace() {
     if (feedback) return;
     if (isFraction) {
-      if (fracPart === "num") setFracNum((v) => v.slice(0, -1));
-      // 분모가 비어 있으면 분자로 돌아간다 (키보드로 분자에 돌아갈 방법)
-      else if (!fracDen) setFracPart("num");
-      else setFracDen((v) => v.slice(0, -1));
+      // 지금 칸이 비어 있으면 앞 칸으로 돌아간다 (키보드로 앞 칸에 돌아갈 방법)
+      if (!fracValue[fracPart]) moveFracPart(-1);
+      else setFracValue(fracPart, (v) => v.slice(0, -1));
       return;
     }
     setAnswer((v) => v.slice(0, -1));
@@ -269,8 +283,10 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
   function clearAll() {
     if (feedback) return;
     if (isFraction) {
+      setFracWhole("");
       setFracNum("");
       setFracDen("");
+      setFracPart(mixed ? "whole" : "num");
       return;
     }
     setAnswer("");
@@ -278,20 +294,45 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
 
   function addDecimal() {
     if (feedback || isFraction) return;
-    setAnswer((v) => (v.includes(".") ? v : `${v || "0"}.`));
+    setAnswer((v) => {
+      if (v.includes(".")) return v;
+      if (v === "" || v === "-") return `${v}0.`;
+      return `${v}.`;
+    });
+  }
+
+  function toggleNegative() {
+    if (feedback || isFraction) return;
+    setAnswer((v) => (v.startsWith("-") ? v.slice(1) : `-${v}`));
+  }
+
+  function toggleMixed() {
+    if (feedback) return;
+    const next = !mixed;
+    setMixed(next);
+    setFracWhole("");
+    setFracPart(next ? "whole" : "num");
+  }
+
+  /** 지금 입력으로 만든 답. 아직 낼 수 없으면 null */
+  function buildAnswer(): string | null {
+    if (!isFraction) return answer && answer !== "-" ? answer : null;
+    if (mixed) {
+      // 대분수: 자연수는 꼭, 분자·분모는 둘 다 쓰거나 둘 다 비운다
+      if (!fracWhole) return null;
+      if (!fracNum && !fracDen) return fracWhole;
+      if (!fracNum || !fracDen) return null;
+      return `${fracWhole} ${fracNum}/${fracDen}`;
+    }
+    // 분모를 비워 두면 자연수 답으로 본다 (예: 3/4 + 1/4 = 1)
+    if (!fracNum) return null;
+    return fracDen ? `${fracNum}/${fracDen}` : fracNum;
   }
 
   function submit() {
     if (!current || feedback) return;
-
-    // 분수 입력에서 분모를 비워 두면 자연수 답으로 본다 (예: 3/4 + 1/4 = 1)
-    const userAnswer = isFraction
-      ? fracDen
-        ? `${fracNum}/${fracDen}`
-        : fracNum
-      : answer;
-
-    if (!userAnswer || (isFraction && !fracNum)) return;
+    const userAnswer = buildAnswer();
+    if (!userAnswer) return;
 
     const isCorrect = checkAnswer(userAnswer, current.answer, current.inputType);
     const attempt: Attempt = {
@@ -307,6 +348,8 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
       inputType: current.inputType,
       promptLayout: current.promptLayout,
       allowDecimalInput: current.allowDecimalInput,
+      allowNegativeInput: current.allowNegativeInput,
+      steps: current.steps,
     };
 
     const nextSession: QuizSession = {
@@ -317,11 +360,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
     setSession(nextSession);
     setStreak(nextStreak);
     saveQuizProgress({ session: nextSession, streak: nextStreak, secondsLeft });
-    setFeedback({
-      isCorrect,
-      explanation: current.explanation,
-      displayAnswer: current.displayAnswer,
-    });
+    setFeedback({ isCorrect, userAnswer });
   }
 
   function goNext() {
@@ -342,64 +381,85 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
     );
   }
 
-  return (
-    <div className="mx-auto flex w-full max-w-lg flex-col gap-5 px-4 py-6">
-      <ProgressBar
-        completed={session.attempts.length}
-        total={problems.length}
-        currentLabel={index + 1}
-      />
+  const extraKeys: ExtraKey[] = isFraction
+    ? [{ label: "다음 칸", ariaLabel: "다음 칸으로", onPress: () => moveFracPart(1) }]
+    : [
+        ...(showDecimal ? [{ label: ".", ariaLabel: "소수점", onPress: addDecimal }] : []),
+        ...(showNegative ? [{ label: "−", ariaLabel: "음수 부호", onPress: toggleNegative }] : []),
+      ];
 
-      <div className="flex items-center justify-between text-sm font-semibold text-ink/60">
-        <span>
-          {streak > 1 ? `연속 정답 ${streak}개!` : "차근차근 풀어봐요"}
-        </span>
-        {secondsLeft !== null && (
-          <span
-            className={`rounded-full px-3 py-1 ${
-              secondsLeft <= 10
-                ? "bg-amber-100 text-amber-800"
-                : "bg-brand-soft text-ink"
-            }`}
-            aria-live="polite"
-          >
-            {Math.floor(secondsLeft / 60)}:
-            {String(secondsLeft % 60).padStart(2, "0")}
+  return (
+    <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-8">
+      <div className="flex items-center justify-between gap-2 text-sm font-bold text-ink/60">
+        <Link href="/" className="rounded-lg px-1 py-1 hover:text-ink" title="나가도 이어서 풀 수 있어요">
+          ← 나가기
+        </Link>
+        <div className="flex items-center gap-2">
+          {streak > 1 && !feedback && (
+            <span className="rounded-full bg-mint-soft px-2.5 py-1 text-mint-strong">{streak}개 연속</span>
+          )}
+          <span className="tabular-nums">
+            {index + 1} / {problems.length}
           </span>
-        )}
+          {secondsLeft !== null && (
+            <span
+              className={`rounded-full px-2.5 py-1 tabular-nums ${
+                secondsLeft <= 10 ? "bg-oops-soft text-oops" : "bg-white text-ink"
+              }`}
+              aria-live="polite"
+            >
+              ⏱ {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}
+            </span>
+          )}
+        </div>
       </div>
 
-      <section className="card-panel animate-fade-in">
-        <p className="mb-2 text-sm font-semibold text-brand-strong">문제 {index + 1}</p>
+      <ProgressBar results={session.attempts.map((a) => a.isCorrect)} total={problems.length} current={index} />
+
+      <section className="animate-fade-in px-1 pt-4 pb-2 text-center" key={current.id}>
+        {topicName && <p className="text-sm font-bold text-ink/50">{topicName}</p>}
         <p
-          className={`font-[family-name:var(--font-display)] text-center font-bold tracking-tight text-ink ${
-            current.promptLayout === "story"
-              ? "text-xl leading-relaxed sm:text-2xl"
-              : "text-4xl sm:text-5xl"
+          className={`mt-2 font-[family-name:var(--font-display)] text-ink ${
+            current.promptLayout === "story" ? "text-2xl leading-relaxed sm:text-[1.7rem]" : "text-5xl sm:text-6xl"
           }`}
         >
           {current.prompt}
         </p>
 
-        <div className="mt-8 flex min-h-[6rem] flex-col items-center justify-center gap-2">
+        <div className="mt-7 flex min-h-[7rem] flex-col items-center justify-center gap-3">
           {isFraction ? (
             <>
               <FractionDisplay
+                whole={mixed ? fracWhole : undefined}
                 numerator={fracNum}
                 denominator={fracDen}
                 activePart={fracPart}
                 onSelectPart={setFracPart}
               />
-              <p className="text-xs text-ink/60">
-                답이 자연수이면 분자 칸에만 쓰세요.
-              </p>
+              {!feedback && (
+                <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-ink/60">
+                  <button
+                    type="button"
+                    onClick={toggleMixed}
+                    aria-pressed={mixed}
+                    className={`rounded-full px-3 py-1.5 font-bold ring-2 ${
+                      mixed ? "bg-ink text-white ring-ink" : "bg-white text-ink ring-surface-line"
+                    }`}
+                  >
+                    대분수 {mixed ? "켜짐" : "쓰기"}
+                  </button>
+                  <span>답이 자연수이면 {mixed ? "자연수" : "분자"} 칸에만 쓰세요.</span>
+                </div>
+              )}
             </>
           ) : (
             <div
-              className="min-w-[8rem] rounded-2xl bg-surface px-6 py-4 text-center text-4xl font-bold tabular-nums text-ink ring-2 ring-surface-line"
+              className="min-w-[10rem] border-b-4 border-brand px-4 pb-1 font-[family-name:var(--font-display)] text-5xl tabular-nums text-brand-strong"
               aria-live="polite"
+              aria-label={answer ? `입력한 답 ${answer}` : "답을 입력하세요"}
             >
-              {displayValue || "?"}
+              {answer}
+              {!feedback && <span className="answer-caret" aria-hidden />}
             </div>
           )}
         </div>
@@ -408,31 +468,27 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
       {feedback ? (
         <FeedbackBanner
           isCorrect={feedback.isCorrect}
-          explanation={feedback.explanation}
-          displayAnswer={feedback.displayAnswer}
+          userAnswer={feedback.userAnswer}
+          displayAnswer={current.displayAnswer}
+          explanation={current.explanation}
+          steps={current.steps}
+          streak={streak}
+          noteStatus={config.mode === "wrong-notes" ? "kept" : "added"}
           onNext={goNext}
           isLast={index >= problems.length - 1}
         />
       ) : (
-        <>
-          <NumberKeypad
-            onDigit={appendDigit}
-            onBackspace={backspace}
-            onClear={clearAll}
-            onDecimal={addDecimal}
-            showDecimal={showDecimal}
-          />
+        <div className="rounded-3xl bg-white p-3 shadow-[0_4px_0_var(--color-surface-line)]">
+          <NumberKeypad onDigit={appendDigit} onBackspace={backspace} onClear={clearAll} extraKeys={extraKeys} />
           <button
             type="button"
             onClick={submit}
-            className="btn-primary w-full text-lg"
-            disabled={
-              isFraction ? !fracNum : answer.length === 0
-            }
+            className="btn-primary mt-3 w-full text-lg"
+            disabled={buildAnswer() === null}
           >
-            정답 확인
+            확인
           </button>
-        </>
+        </div>
       )}
     </div>
   );

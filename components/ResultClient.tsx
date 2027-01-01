@@ -7,6 +7,7 @@ import { getTopicById } from "@/lib/curriculum/topics";
 import { loadQuizSession } from "@/lib/quiz-state";
 import { saveQuizConfig, saveQuizProblems } from "@/lib/quiz-state";
 import { getSessionTotal } from "@/lib/storage";
+import { formatUserAnswer } from "@/lib/problems/utils";
 import { useHydrated } from "@/lib/use-hydrated";
 import type { QuizSession } from "@/types/problem";
 
@@ -118,7 +119,7 @@ export function ResultClient() {
               </div>
               {!a.isCorrect && (
                 <p className="mt-1 text-ink/70">
-                  내 답 {a.userAnswer} → 정답 {a.displayAnswer}
+                  내 답 {formatUserAnswer(a.userAnswer)} → 정답 {a.displayAnswer}
                 </p>
               )}
             </li>

@@ -1,21 +1,35 @@
 import type { InputType } from "@/types/problem";
 import { simplifyFraction } from "./utils";
 
-/** Strip spaces and full-width digits; normalize commas */
-export function normalizeRawAnswer(raw: string): string {
+/** 전각 숫자·쉼표·마침표를 반각으로 바꾼다 */
+function toHalfWidth(raw: string): string {
   return raw
-    .trim()
-    .replace(/\s+/g, "")
     .replace(/，/g, ",")
     .replace(/．/g, ".")
     .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xff10 + 0x30));
+}
+
+/** Strip spaces and full-width digits; normalize commas */
+export function normalizeRawAnswer(raw: string): string {
+  return toHalfWidth(raw).trim().replace(/\s+/g, "");
 }
 
 /** 10진수만 허용한다. Number()가 받아 주는 "0x10", "1e3", "Infinity" 등은 거부. "5." 과 ".5"는 허용. */
 const DECIMAL_PATTERN = /^-?(\d+\.?\d*|\.\d+)$/;
 const INTEGER_PATTERN = /^-?\d+$/;
 
+/** 대분수 "2 1/3" (자연수와 분수 사이 띄어쓰기) */
+const MIXED_PATTERN = /^(\d+)\s+(\d+)\s*\/\s*(\d+)$/;
+
 function parseFraction(value: string): { num: number; den: number } | null {
+  // 띄어쓰기를 지우기 전에 대분수인지 먼저 본다
+  const mixed = toHalfWidth(value).trim().match(MIXED_PATTERN);
+  if (mixed) {
+    const [whole, num, den] = mixed.slice(1).map(Number);
+    if (den === 0) return null;
+    return simplifyFraction(whole * den + num, den);
+  }
+
   const normalized = normalizeRawAnswer(value);
   if (!normalized) return null;
 
@@ -73,7 +87,7 @@ export function normalizeAnswerForDisplay(
 ): string {
   const normalized = normalizeRawAnswer(userAnswer);
   if (inputType === "fraction") {
-    const frac = parseFraction(normalized);
+    const frac = parseFraction(userAnswer); // 대분수 띄어쓰기를 살려서 읽는다
     if (!frac) return normalized;
     if (frac.den === 1) return String(frac.num);
     return `${frac.num}/${frac.den}`;

@@ -17,6 +17,8 @@
   --color-mint: #0ca678; /* 정답·잘함 장식 */
   --color-mint-strong: #087f5b; /* 정답 글자·채움 (흰 글자 5.0:1) */
   --color-mint-soft: #e6fcf5;
+  --color-oops: #e03131; /* 틀림 (흰 글자 4.6:1) */
+  --color-oops-soft: #fff0f0;
   --color-surface: #eef7ff; /* 하늘색 바탕 칸 */
   --color-surface-line: #d0ebff;
 }
@@ -139,6 +141,24 @@ body {
   color: rgb(38 40 59 / 0.7);
 }
 
+/* 답 칸의 깜빡이는 커서 */
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.answer-caret {
+  display: inline-block;
+  width: 3px;
+  height: 0.9em;
+  margin-left: 2px;
+  vertical-align: -0.08em;
+  border-radius: 2px;
+  background: var(--color-brand);
+  animation: caret 1s steps(1) infinite;
+}
+
 @keyframes pop {
   0% {
     opacity: 0;
@@ -174,7 +194,8 @@ body {
   .animate-fade-in,
   .btn-primary,
   .btn-secondary,
-  .keypad-btn {
+  .keypad-btn,
+  .answer-caret {
     animation: none;
     transition: none;
   }

@@ -60,6 +60,7 @@ function generateEquality(_grade: Grade, difficulty: Difficulty): Problem {
     answer: String(answer),
     displayAnswer: String(answer),
     explanation: `등호 양쪽의 값은 같아요. 왼쪽은 ${total}이므로 □ = ${total} − ${c} = ${josa(answer, "이에요/예요")}.`,
+    steps: ["등호 양쪽의 값은 같아요.", `왼쪽: ${a} + ${b} = ${total}`, `□ = ${total} − ${c} = ${answer}`],
     inputType: "number",
     promptLayout: "story",
   };
