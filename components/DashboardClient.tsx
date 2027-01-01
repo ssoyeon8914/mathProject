@@ -13,13 +13,14 @@ import {
 } from "@/lib/dashboard";
 import { DEFAULT_PROBLEM_COUNT } from "@/lib/session";
 import { saveQuizConfig, saveQuizProblems } from "@/lib/quiz-state";
+import { lockChecker } from "@/lib/adventure";
 import {
   getLearnerGrade,
   getScoreHistory,
   getWrongNotes,
   MAX_SCORE_RECORDS,
 } from "@/lib/storage";
-import type { Grade } from "@/types/problem";
+import type { Grade, TopicDefinition } from "@/types/problem";
 
 const LEVEL_LABEL: Record<TopicProgress["level"], string> = {
   weak: "약한 유형",
@@ -49,12 +50,20 @@ export function DashboardClient() {
   const viewGrade = picked && picked.userId === user?.id ? picked.grade : learnerGrade;
 
   // user가 바뀌면(프로필 전환) 해당 사용자 저장소를 다시 읽는다.
-  const summary = useMemo(() => {
-    if (!ready || !user) return buildDashboardSummary([], []);
-    return buildDashboardSummary(getScoreHistory(), getWrongNotes(), viewGrade);
-  }, [ready, user, viewGrade]);
+  const records = useMemo(
+    () => (ready && user ? { scores: getScoreHistory(), notes: getWrongNotes() } : { scores: [], notes: [] }),
+    [ready, user],
+  );
+  const summary = useMemo(
+    () => buildDashboardSummary(records.scores, records.notes, viewGrade),
+    [records, viewGrade],
+  );
+  // 홈 기술 트리와 같은 잠금 규칙: 중고등 앞 단원을 안 했으면 여기서도 시작할 수 없다
+  const isLocked = useMemo(() => lockChecker(records.scores, records.notes), [records]);
+  const lockedByOf = (topic: TopicProgress) => isLocked(topic.topicId, suggestPracticeGrade(topic, viewGrade));
 
   function startTopic(topic: TopicProgress) {
+    if (lockedByOf(topic).length > 0) return;
     saveQuizProblems([]);
     saveQuizConfig({
       topicId: topic.topicId,
@@ -127,7 +136,7 @@ export function DashboardClient() {
         ) : (
           <ul className="mt-4 space-y-3">
             {summary.weakTopics.map((topic) => (
-              <TopicRow key={topic.topicId} topic={topic} onPractice={startTopic} />
+              <TopicRow key={topic.topicId} topic={topic} onPractice={startTopic} lockedBy={lockedByOf(topic)} />
             ))}
           </ul>
         )}
@@ -139,7 +148,7 @@ export function DashboardClient() {
           <p className="mt-1 text-sm text-ink/70">정답률이 높은 유형이에요.</p>
           <ul className="mt-4 space-y-3">
             {summary.strongTopics.map((topic) => (
-              <TopicRow key={topic.topicId} topic={topic} onPractice={startTopic} />
+              <TopicRow key={topic.topicId} topic={topic} onPractice={startTopic} lockedBy={lockedByOf(topic)} />
             ))}
           </ul>
         </section>
@@ -176,7 +185,7 @@ export function DashboardClient() {
         </p>
         <ul className="mt-4 space-y-3">
           {summary.allTopics.map((topic) => (
-            <TopicRow key={topic.topicId} topic={topic} onPractice={startTopic} />
+            <TopicRow key={topic.topicId} topic={topic} onPractice={startTopic} lockedBy={lockedByOf(topic)} />
           ))}
         </ul>
       </section>
@@ -242,9 +251,12 @@ function StatCard({
 function TopicRow({
   topic,
   onPractice,
+  lockedBy,
 }: {
   topic: TopicProgress;
   onPractice: (topic: TopicProgress) => void;
+  /** 잠근 이유가 된 앞 단원 (비어 있으면 열림) */
+  lockedBy: TopicDefinition[];
 }) {
   const barWidth = topic.total === 0 ? 0 : topic.percent;
 
@@ -267,6 +279,7 @@ function TopicRow({
               ? "아직 연습 전"
               : `${topic.correct}/${topic.total} 정답 · ${topic.sessions}회 연습`}
             {topic.wrongNotes > 0 ? ` · 오답 ${topic.wrongNotes}개` : ""}
+            {lockedBy.length > 0 && ` · 🔒 ${lockedBy.map((t) => t.name).join(", ")} 먼저`}
           </p>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-brand-line">
             <div
@@ -288,9 +301,11 @@ function TopicRow({
           <button
             type="button"
             onClick={() => onPractice(topic)}
+            disabled={lockedBy.length > 0}
+            title={lockedBy.length > 0 ? `${lockedBy.map((t) => t.name).join(", ")}에서 별 2개를 받으면 열려요` : undefined}
             className="btn-primary px-3 py-2 text-sm"
           >
-            연습
+            {lockedBy.length > 0 ? "🔒" : "연습"}
           </button>
         </div>
       </div>

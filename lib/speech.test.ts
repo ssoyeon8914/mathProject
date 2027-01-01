@@ -12,6 +12,18 @@ describe("toSpeechText", () => {
     expect(toSpeechText("13 + 11 = □ + 22 — □에 알맞은 수는?")).toBe("13 더하기 11 는 네모 더하기 22, 네모 에 알맞은 수는?");
   });
 
+  it("reads negative signs as 마이너스 and subtraction as 빼기", () => {
+    expect(toSpeechText("(−3) + 5 = ?")).toBe("(마이너스 3) 더하기 5, 답은 얼마일까요");
+    expect(toSpeechText("(−4) − (−6) = ?")).toBe("(마이너스 4) 빼기 (마이너스 6), 답은 얼마일까요");
+    expect(toSpeechText("−3x + 5 = −7 일 때, x의 값은?")).toBe("마이너스 3x 더하기 5 는 마이너스 7 일 때, x의 값은?");
+    expect(toSpeechText("연립방정식 x + y = 9, x − y = 1 에서 x의 값은?")).toBe(
+      "연립방정식 x 더하기 y 는 9, x 빼기 y 는 1 에서 x의 값은?",
+    );
+    expect(toSpeechText("두 점 (−1, 3), (2, −3)을 지나는 직선의 기울기는?")).toBe(
+      "두 점 (마이너스 1, 3), (2, 마이너스 3)을 지나는 직선의 기울기는?",
+    );
+  });
+
   it("keeps story prompts readable", () => {
     expect(toSpeechText("사과가 12개 있어요. 5개를 먹었어요.")).toBe("사과가 12개 있어요. 5개를 먹었어요.");
   });

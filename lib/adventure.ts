@@ -53,24 +53,38 @@ export function buildAdventurePath(
       wrongNotes,
     ).map((p) => [p.topicId, p]),
   );
-  // 앞 단원은 다른 학년(예: 중1 일차방정식 → 중2 연립방정식)일 수 있어 모든 학년 기록으로 본다
-  const anyGradeStars = new Map(buildTopicProgress(scores, wrongNotes).map((p) => [p.topicId, topicStars(p)]));
+  const isLocked = lockChecker(scores, wrongNotes);
   const nodes: MapNode[] = getTopicsForGrade(grade)
     .filter((t) => t.area === area)
     .map((topic) => {
       const progress = progressById.get(topic.id)!;
-      // 초등은 잠그지 않는다(안내만). 중고등은 중고등 앞 단원을 먼저 하게 한다.
-      const lockedBy = isSecondary(grade)
-        ? prerequisitesOf(topic.id).filter(
-            (t) => t.grades.every((g) => isSecondary(g)) && (anyGradeStars.get(t.id) ?? 0) < 2,
-          )
-        : [];
+      const lockedBy = isLocked(topic.id, grade);
       return { topic, progress, stars: topicStars(progress), isCurrent: false, locked: lockedBy.length > 0, lockedBy };
     });
   const open = nodes.filter((n) => !n.locked);
   const current = open.find((n) => n.stars < 2) ?? open[open.length - 1];
   if (current) current.isCurrent = true;
   return nodes;
+}
+
+/**
+ * 잠금 판단기. 홈 기술 트리와 진도 대시보드가 같은 규칙을 쓴다.
+ * - 초등은 잠그지 않는다(안내만).
+ * - 중고등은 중고등 앞 단원의 별이 2개가 안 되면 잠근다.
+ *   앞 단원은 다른 학년(예: 중1 일차방정식 → 중2 연립방정식)일 수 있어 모든 학년 기록으로 본다.
+ * 돌려주는 함수는 잠근 이유가 된 앞 단원 목록을 준다(비어 있으면 열림).
+ */
+export function lockChecker(
+  scores: ScoreRecord[],
+  wrongNotes: WrongNoteItem[],
+): (topicId: string, grade: Grade) => TopicDefinition[] {
+  const anyGradeStars = new Map(buildTopicProgress(scores, wrongNotes).map((p) => [p.topicId, topicStars(p)]));
+  return (topicId, grade) =>
+    isSecondary(grade)
+      ? prerequisitesOf(topicId).filter(
+          (t) => t.grades.every((g) => isSecondary(g)) && (anyGradeStars.get(t.id) ?? 0) < 2,
+        )
+      : [];
 }
 
 /** 먼저 해 두면 좋은 유형(앞 단원) */
