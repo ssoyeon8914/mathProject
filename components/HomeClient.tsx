@@ -1,7 +1,10 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Kongi } from "@/components/Kongi";
+import { getGrowth, levelOf } from "@/lib/growth";
 import { useAuth } from "@/components/AuthProvider";
 import { AdventureMap, StarRow } from "@/components/AdventureMap";
 import { areasForGrade, buildAdventurePath, prerequisitesOf, topicStars } from "@/lib/adventure";
@@ -45,6 +48,7 @@ export function HomeClient() {
   );
   const [picked, setPicked] = useState<Partial<PracticePrefs> & { area?: Area }>({});
   const [gradeOpen, setGradeOpen] = useState(false);
+  const growth = useMemo(() => (ready && user ? getGrowth() : null), [ready, user]);
   const panelRef = useRef<HTMLElement>(null);
 
   const grade: Grade = picked.grade ?? saved?.grade ?? 2;
@@ -114,7 +118,16 @@ export function HomeClient() {
           학년 바꾸기
           <span className="text-ink/50">{gradeOpen ? "▴" : "▾"}</span>
         </button>
-        {user && <p className="text-xs font-bold text-ink/50">{user.displayName}의 탐험 지도</p>}
+        {growth && (
+          <Link
+            href="/closet"
+            className="flex items-center gap-1.5 rounded-full bg-white py-1 pr-3 pl-2 text-sm font-bold shadow-[0_3px_0_var(--color-surface-line)]"
+            aria-label={`콩이 레벨 ${levelOf(growth.snacks)}, 간식 ${growth.snacks}개. 옷장으로 가기`}
+          >
+            <Kongi size={26} equipped={growth.equipped} />
+            Lv.{levelOf(growth.snacks)} · 🍪 {growth.snacks}
+          </Link>
+        )}
       </div>
 
       {gradeOpen && (
@@ -175,7 +188,12 @@ export function HomeClient() {
         })}
       </div>
 
-      <AdventureMap nodes={nodes} selectedId={selected.topic.id} onSelect={selectTopic} />
+      <AdventureMap
+        nodes={nodes}
+        selectedId={selected.topic.id}
+        onSelect={selectTopic}
+        companion={growth ? <Kongi size={46} equipped={growth.equipped} mood="cheer" /> : null}
+      />
 
       {/* 고른 정거장: 설정하고 시작 */}
       <section ref={panelRef} className="card-panel scroll-mb-24" aria-label={`${selected.topic.name} 설정`}>

@@ -1,3 +1,5 @@
+import type { Reward } from "@/types/growth";
+
 export type Difficulty = "easy" | "medium" | "hard";
 export type Grade = 1 | 2 | 3 | 4 | 5 | 6;
 export type InputType = "number" | "fraction";
@@ -71,6 +73,8 @@ export interface QuizSession {
   timeLimitSeconds?: number;
   /** 오답 노트 재도전 세션이면 "wrong-notes" (성적 기록에서 제외) */
   mode?: "practice" | "wrong-notes";
+  /** 세트를 끝내고 받은 간식 보상 (결과 화면에서 보여 준다) */
+  reward?: Reward;
 }
 
 export interface TopicDefinition {

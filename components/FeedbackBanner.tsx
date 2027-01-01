@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { Kongi } from "@/components/Kongi";
+import { getGrowth } from "@/lib/growth";
 import { formatUserAnswer, mixedNumberLabel } from "@/lib/problems/utils";
 
 type Props = {
@@ -36,6 +38,8 @@ export function FeedbackBanner({
   }, []);
 
   const mixed = mixedNumberLabel(displayAnswer);
+  // 풀이 화면은 브라우저에서만 그려지므로 바로 읽어도 된다
+  const equipped = useMemo(() => getGrowth().equipped, []);
 
   return (
     <div
@@ -46,14 +50,7 @@ export function FeedbackBanner({
       aria-live="polite"
     >
       <div className="flex items-center gap-3">
-        <span
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xl font-black text-white ${
-            isCorrect ? "bg-mint-strong" : "bg-oops"
-          }`}
-          aria-hidden
-        >
-          {isCorrect ? "✓" : "!"}
-        </span>
+        <Kongi size={44} mood={isCorrect ? "cheer" : "oops"} equipped={equipped} />
         <p className="font-[family-name:var(--font-display)] text-2xl text-ink">
           {isCorrect ? "정답이에요! 잘했어요" : "아깝다! 한 번 더 보자"}
         </p>
