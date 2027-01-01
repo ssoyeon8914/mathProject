@@ -1,3 +1,4 @@
+import { getCurrentUser } from "@/lib/auth";
 import type { Difficulty, Grade, Problem, QuizSession } from "@/types/problem";
 
 const QUIZ_CONFIG_KEY = "math-kids:quiz-config";
@@ -22,6 +23,8 @@ export type QuizConfig = {
   /** When replaying wrong notes */
   mode?: "practice" | "wrong-notes";
   wrongNoteIds?: string[];
+  /** 이 세트를 시작한 아이 프로필 (저장할 때 채운다) */
+  userId?: string;
 };
 
 /**
@@ -69,7 +72,7 @@ function removeItem(key: string): void {
 }
 
 export function saveQuizConfig(config: QuizConfig): void {
-  writeItem(QUIZ_CONFIG_KEY, config);
+  writeItem(QUIZ_CONFIG_KEY, { ...config, userId: getCurrentUser()?.id });
 }
 
 export function loadQuizConfig(): QuizConfig | null {
@@ -100,6 +103,18 @@ export function saveQuizProgress(progress: QuizProgress): void {
 
 export function loadQuizProgress(): QuizProgress | null {
   return readItem<QuizProgress>(QUIZ_PROGRESS_KEY);
+}
+
+/**
+ * 이 아이가 풀다가 나간 세트 (한 문제 이상 답한 것만). 없으면 null.
+ * 형제가 이어 풀어 기록이 섞이지 않게, 시작한 아이가 다르면 돌려주지 않는다.
+ */
+export function loadUnfinishedRun(userId: string): { config: QuizConfig; answered: number; total: number } | null {
+  const config = loadQuizConfig();
+  const total = loadQuizProblems()?.length ?? 0;
+  const answered = loadQuizProgress()?.session.attempts.length ?? 0;
+  if (!config || config.userId !== userId || total === 0 || answered === 0) return null;
+  return { config, answered, total };
 }
 
 /**
