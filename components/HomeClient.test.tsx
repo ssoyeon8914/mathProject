@@ -54,6 +54,27 @@ describe("홈 — 탐험 지도", () => {
   });
 });
 
+describe("홈 — 키보드", () => {
+  it("영역 탭은 고른 탭만 Tab으로 들어오고, 화살표 키로 옮기면 지도도 바뀐다", () => {
+    renderWithAuth(<HomeClient />);
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((t) => t.tabIndex)).toEqual([0, -1, -1]);
+    expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(tabs[0].id);
+
+    tabs[0].focus();
+    fireEvent.keyDown(tabs[0], { key: "ArrowRight" });
+    const selected = screen.getByRole("tab", { selected: true });
+    expect(selected.textContent).toBe("규칙·관계");
+    expect(document.activeElement).toBe(selected);
+    expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(selected.id);
+
+    fireEvent.keyDown(selected, { key: "End" });
+    expect(screen.getByRole("tab", { selected: true }).textContent).toBe("도형·측정");
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" }); // 끝에서 처음으로
+    expect(screen.getByRole("tab", { selected: true }).textContent).toBe("수와 연산");
+  });
+});
+
 describe("홈 — 중고등 기술 트리", () => {
   it("중1을 고르면 트리·남색 화면·XP 표시로 바뀌고, 앞 단원을 안 한 단원은 시작할 수 없다", () => {
     seed("growth", { snacks: 12, lastDay: null, streak: 0, equipped: null });

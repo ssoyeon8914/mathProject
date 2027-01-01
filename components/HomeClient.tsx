@@ -10,6 +10,7 @@ import { AdventureMap, StarRow } from "@/components/AdventureMap";
 import { areasForGrade, buildAdventurePath, prerequisitesOf, topicStars } from "@/lib/adventure";
 import { GRADES, getTopicsForGrade, gradeLabel, isSecondary } from "@/lib/curriculum/topics";
 import { applyTheme } from "@/lib/theme";
+import { rovingIndex } from "@/lib/roving";
 import { buildTopicProgress } from "@/lib/dashboard";
 import { DEFAULT_PROBLEM_COUNT } from "@/lib/session";
 import { saveQuizConfig, saveQuizProblems } from "@/lib/quiz-state";
@@ -185,10 +186,21 @@ export function HomeClient() {
           return (
             <button
               key={id}
+              id={`area-tab-${id}`}
               type="button"
               role="tab"
               aria-selected={area === id}
+              aria-controls="area-panel"
+              // 고른 탭만 Tab 키로 들어오고, 탭끼리는 화살표 키로 옮긴다
+              tabIndex={area === id ? 0 : -1}
               onClick={() => pick({ area: id, topicId: undefined })}
+              onKeyDown={(event) => {
+                const next = rovingIndex(event.key, areas.indexOf(id), areas.length);
+                if (next === null) return;
+                event.preventDefault();
+                pick({ area: areas[next], topicId: undefined });
+                document.getElementById(`area-tab-${areas[next]}`)?.focus();
+              }}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-bold ${
                 area === id ? "bg-ink text-white" : "bg-white/80 text-ink/70"
               }`}
@@ -199,13 +211,15 @@ export function HomeClient() {
         })}
       </div>
 
-      <AdventureMap
-        nodes={nodes}
-        selectedId={selected.topic.id}
-        onSelect={selectTopic}
-        variant={secondary ? "tree" : "map"}
-        companion={growth && !secondary ? <Kongi size={46} equipped={growth.equipped} mood="cheer" /> : null}
-      />
+      <div role="tabpanel" id="area-panel" aria-labelledby={`area-tab-${area}`}>
+        <AdventureMap
+          nodes={nodes}
+          selectedId={selected.topic.id}
+          onSelect={selectTopic}
+          variant={secondary ? "tree" : "map"}
+          companion={growth && !secondary ? <Kongi size={46} equipped={growth.equipped} mood="cheer" /> : null}
+        />
+      </div>
 
       {/* 고른 정거장: 설정하고 시작 */}
       <section ref={panelRef} className="card-panel scroll-mb-24" aria-label={`${selected.topic.name} 설정`}>

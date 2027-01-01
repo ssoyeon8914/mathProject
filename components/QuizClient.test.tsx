@@ -114,6 +114,22 @@ describe("풀이 화면", () => {
     expect(screen.getByText("정답이에요! 잘했어요")).toBeTruthy();
   });
 
+  it("보기는 화살표 키로 옮겨 고르고, 고른 보기만 Tab으로 들어온다", () => {
+    start([problem({ id: "c2", prompt: "2 + 2 = ?", answer: "4", choices: ["3", "4", "5"] })], config({ grade: 1, problemCount: 1 }));
+    const radios = screen.getAllByRole("radio") as HTMLButtonElement[];
+    expect(radios.map((r) => r.tabIndex)).toEqual([0, -1, -1]); // 아직 안 골랐으면 첫 보기
+
+    radios[0].focus();
+    fireEvent.keyDown(radios[0], { key: "ArrowRight" });
+    expect(screen.getByRole("radio", { checked: true }).textContent).toBe("4");
+    expect(document.activeElement?.textContent).toBe("4");
+    expect((screen.getAllByRole("radio") as HTMLButtonElement[]).map((r) => r.tabIndex)).toEqual([-1, 0, -1]);
+
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowLeft" });
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowLeft" }); // 처음에서 끝으로
+    expect(screen.getByRole("radio", { checked: true }).textContent).toBe("5");
+  });
+
   it("식 입력: 끝나지 않은 식은 낼 수 없고, 순서가 달라도 같은 식이면 정답", () => {
     start([
       problem({ id: "e1", topicId: "algebra-simplify", prompt: "다음 식을 간단히 하세요.\n2x − 1", answer: "2x-1", inputType: "expression" }),
