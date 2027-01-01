@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useRouter } from "next/navigation";
 import { NumberKeypad } from "@/components/NumberKeypad";
@@ -12,10 +12,13 @@ import { generateProblemSet } from "@/lib/problems/generators";
 import {
   loadQuizConfig,
   loadQuizProblems,
+  loadQuizProgress,
   saveQuizProblems,
+  saveQuizProgress,
   saveQuizSession,
   clearQuizRun,
   type QuizConfig,
+  type QuizProgress,
 } from "@/lib/quiz-state";
 import {
   addWrongNotesFromAttempts,
@@ -27,7 +30,12 @@ import {
 } from "@/lib/storage";
 import type { Attempt, Problem, QuizSession } from "@/types/problem";
 
-type QuizInit = { config: QuizConfig; problems: Problem[] };
+type QuizInit = {
+  config: QuizConfig;
+  problems: Problem[];
+  /** 새로고침 전에 풀던 진행 상황 (없으면 처음부터) */
+  progress: QuizProgress | null;
+};
 
 /** sessionStorage의 설정으로 문제 세트를 준비한다. 이미 저장된 세트가 있으면 그대로 쓴다. */
 function loadQuizInit(): QuizInit | null {
@@ -62,7 +70,7 @@ function loadQuizInit(): QuizInit | null {
     if (!loaded.length) return null;
     saveQuizProblems(loaded);
   }
-  return { config: cfg, problems: loaded };
+  return { config: cfg, problems: loaded, progress: loadQuizProgress() };
 }
 
 export function QuizClient() {
@@ -85,13 +93,20 @@ export function QuizClient() {
     );
   }
 
-  return <QuizRunner config={init.config} problems={init.problems} />;
+  return (
+    <QuizRunner
+      config={init.config}
+      problems={init.problems}
+      progress={init.progress}
+    />
+  );
 }
 
-function QuizRunner({ config, problems }: QuizInit) {
+function QuizRunner({ config, problems, progress }: QuizInit) {
   const router = useRouter();
-  const [index, setIndex] = useState(0);
-  const [session, setSession] = useState<QuizSession>(() => ({
+  // 새로고침했으면 다음에 풀 문제부터 이어 간다.
+  const [index, setIndex] = useState(() => progress?.session.attempts.length ?? 0);
+  const [session, setSession] = useState<QuizSession>(() => progress?.session ?? {
     id: `session-${Date.now().toString(36)}`,
     topicId: config.topicId,
     grade: config.grade,
@@ -102,7 +117,7 @@ function QuizRunner({ config, problems }: QuizInit) {
     timed: config.timed,
     timeLimitSeconds: config.timeLimitSeconds,
     mode: config.mode ?? "practice",
-  }));
+  });
   const [answer, setAnswer] = useState("");
   const [fracNum, setFracNum] = useState("");
   const [fracDen, setFracDen] = useState("");
@@ -112,17 +127,25 @@ function QuizRunner({ config, problems }: QuizInit) {
     explanation: string;
     displayAnswer: string;
   } | null>(null);
-  const [streak, setStreak] = useState(0);
+  const [streak, setStreak] = useState(() => progress?.streak ?? 0);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(() =>
-    config.timed && config.timeLimitSeconds ? config.timeLimitSeconds : null,
+    progress
+      ? progress.secondsLeft
+      : config.timed && config.timeLimitSeconds
+        ? config.timeLimitSeconds
+        : null,
   );
 
   const current = problems[index];
   const isFraction = current?.inputType === "fraction";
   const showDecimal = !!current?.allowDecimalInput;
 
+  // 성적이 두 번 저장되지 않도록 세트 마무리는 한 번만 한다.
+  const finishedRef = useRef(false);
   const finishQuiz = useCallback(
     (finalSession: QuizSession) => {
+      if (finishedRef.current) return;
+      finishedRef.current = true;
       const finished: QuizSession = {
         ...finalSession,
         finishedAt: Date.now(),
@@ -147,6 +170,12 @@ function QuizRunner({ config, problems }: QuizInit) {
     },
     [config.mode, router],
   );
+
+  // 마지막 문제를 답한 뒤 결과 화면으로 가기 전에 새로고침한 경우
+  useEffect(() => {
+    if (index >= problems.length) finishQuiz(session);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 한 번만 확인한다
+  }, []);
 
   useEffect(() => {
     if (secondsLeft === null || feedback) return;
@@ -278,8 +307,10 @@ function QuizRunner({ config, problems }: QuizInit) {
       ...session,
       attempts: [...session.attempts, attempt],
     };
+    const nextStreak = isCorrect ? streak + 1 : 0;
     setSession(nextSession);
-    setStreak(isCorrect ? streak + 1 : 0);
+    setStreak(nextStreak);
+    saveQuizProgress({ session: nextSession, streak: nextStreak, secondsLeft });
     setFeedback({
       isCorrect,
       explanation: current.explanation,

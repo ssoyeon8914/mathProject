@@ -70,7 +70,9 @@ export function NotesClient() {
         )}
       </section>
 
-      {notes.length === 0 ? (
+      {!ready ? (
+        <p className="py-12 text-center text-sm text-teal-800/60">불러오는 중…</p>
+      ) : notes.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-teal-200 bg-white/60 px-6 py-12 text-center text-teal-800/70">
           아직 오답이 없어요. 연습을 시작해 볼까요?
         </div>

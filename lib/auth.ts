@@ -106,17 +106,20 @@ export function createGuestProfile(): UserProfile {
 /**
  * Ensure a current user exists. First visit → create guest.
  * Returns the active profile.
+ * 렌더링 중에도 불리므로, 이미 사용자가 있으면 저장소에 쓰지 않는다(여러 번 불러도 같은 결과).
  */
 export function ensureCurrentUser(): UserProfile {
   const existing = getCurrentUser();
-  if (existing) {
-    const touched = { ...existing, lastSeenAt: Date.now() };
-    setCurrentUser(touched);
-    return touched;
-  }
+  if (existing) return existing;
   const guest = createGuestProfile();
   setCurrentUser(guest);
   return guest;
+}
+
+/** 현재 사용자의 마지막 접속 시각을 갱신한다. 렌더링이 아니라 effect에서 부른다. */
+export function touchCurrentUser(): void {
+  const existing = getCurrentUser();
+  if (existing) setCurrentUser(existing);
 }
 
 /** Switch to a fresh guest identity (keeps previous users in registry). */

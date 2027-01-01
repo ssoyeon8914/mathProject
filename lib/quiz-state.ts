@@ -3,6 +3,14 @@ import type { Difficulty, Grade, Problem, QuizSession } from "@/types/problem";
 const QUIZ_CONFIG_KEY = "math-kids:quiz-config";
 const QUIZ_PROBLEMS_KEY = "math-kids:quiz-problems";
 const QUIZ_SESSION_KEY = "math-kids:quiz-session";
+const QUIZ_PROGRESS_KEY = "math-kids:quiz-progress";
+
+/** 풀이 도중 새로고침해도 이어 풀 수 있게 남기는 진행 상황 */
+export type QuizProgress = {
+  session: QuizSession;
+  streak: number;
+  secondsLeft: number | null;
+};
 
 export type QuizConfig = {
   topicId: string;
@@ -70,6 +78,8 @@ export function loadQuizConfig(): QuizConfig | null {
 
 export function saveQuizProblems(problems: Problem[]): void {
   writeItem(QUIZ_PROBLEMS_KEY, problems);
+  // 문제 세트가 바뀌면 이전 진행 상황은 맞지 않으므로 지운다.
+  removeItem(QUIZ_PROGRESS_KEY);
 }
 
 export function loadQuizProblems(): Problem[] | null {
@@ -84,6 +94,14 @@ export function loadQuizSession(): QuizSession | null {
   return readItem<QuizSession>(QUIZ_SESSION_KEY);
 }
 
+export function saveQuizProgress(progress: QuizProgress): void {
+  writeItem(QUIZ_PROGRESS_KEY, progress);
+}
+
+export function loadQuizProgress(): QuizProgress | null {
+  return readItem<QuizProgress>(QUIZ_PROGRESS_KEY);
+}
+
 /**
  * 세트를 마치면 설정·문제를 지운다. 결과 화면에서 뒤로 가기로 /quiz에 돌아와도
  * 같은 세트가 다시 시작돼 성적이 중복 저장되지 않게 한다. (결과 화면용 세션은 남긴다)
@@ -91,4 +109,5 @@ export function loadQuizSession(): QuizSession | null {
 export function clearQuizRun(): void {
   removeItem(QUIZ_CONFIG_KEY);
   removeItem(QUIZ_PROBLEMS_KEY);
+  removeItem(QUIZ_PROGRESS_KEY);
 }

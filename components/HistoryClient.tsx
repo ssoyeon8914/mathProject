@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import { getTopicById, gradeLabel } from "@/lib/curriculum/topics";
-import { getScoreHistory } from "@/lib/storage";
+import { getScoreHistory, MAX_SCORE_RECORDS } from "@/lib/storage";
 import type { ScoreRecord } from "@/types/problem";
 
 const DIFFICULTY_LABEL: Record<string, string> = {
@@ -30,7 +30,7 @@ export function HistoryClient() {
               최근 성적
             </h1>
             <p className="mt-2 text-sm text-teal-800/70">
-              이 프로필에 저장된 최근 연습 기록이에요. (최대 50개)
+              이 프로필에 저장된 최근 연습 기록이에요. (최대 {MAX_SCORE_RECORDS}개)
             </p>
           </div>
           <Link href="/dashboard" className="btn-secondary px-4 py-2 text-sm">
@@ -39,7 +39,9 @@ export function HistoryClient() {
         </div>
       </section>
 
-      {scores.length === 0 ? (
+      {!ready ? (
+        <p className="py-12 text-center text-sm text-teal-800/60">불러오는 중…</p>
+      ) : scores.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-teal-200 bg-white/60 px-6 py-12 text-center text-teal-800/70">
           아직 기록이 없어요. 한 세트 풀어보면 여기에 쌓여요.
         </div>
