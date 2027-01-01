@@ -11,6 +11,8 @@ import {
   type Growth,
 } from "@/lib/growth";
 import { loginWithName } from "@/lib/auth";
+import { josa } from "@/lib/problems/utils";
+import { ITEMS } from "@/lib/growth";
 
 const EMPTY: Growth = { snacks: 0, lastDay: null, streak: 0, equipped: null };
 const at = (y: number, m: number, d: number, h = 10) => new Date(y, m - 1, d, h).getTime();
@@ -23,6 +25,12 @@ describe("levels", () => {
     expect(levelOf(10)).toBe(2);
     expect(levelOf(100)).toBe(5);
     expect(levelProgress(20)).toEqual({ level: 2, toNext: 10, ratio: 0.5 });
+  });
+
+  it("reads item names with the right particle (screen reader label)", () => {
+    expect(ITEMS.map((i) => josa(i.name, "을/를"))).toEqual([
+      "리본을", "모자를", "안경을", "왕관을", "꽃을", "신사 모자를", "별을", "로켓을",
+    ]);
   });
 
   it("unlocks items by level", () => {
