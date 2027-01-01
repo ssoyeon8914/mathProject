@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import type { ProblemVisual as Visual } from "@/types/problem";
+import type { LabeledValue, ProblemVisual as Visual } from "@/types/problem";
+import { Clock, Isosceles, Parallel, Plane, RightTriangle, Zigzag } from "@/components/FigureVisuals";
+
+/** 그림이 있어야 풀 수 있는 문제인지 (나머지 그림은 풀이를 돕는 것) */
+export function needsPicture(visual: Visual): boolean {
+  return ["clock", "lengths", "ruler", "chart", "plane"].includes(visual.kind);
+}
 
 /** 사과 하나. 누르면 몇 번째로 셌는지 숫자가 뜬다. */
 function Apple({ label, crossed = false, onTap }: { label?: number; crossed?: boolean; onTap?: () => void }) {
@@ -144,12 +150,151 @@ function Balance({ xCount, ones, right }: { xCount: number; ones: number; right:
   );
 }
 
+/** 수 모형: 백 모형(10×10 판)·십 모형(10칸 막대)·낱개 */
+function Blocks({ hundreds, tens, ones }: { hundreds: number; tens: number; ones: number }) {
+  const cell = "border border-white bg-brand-bright";
+  return (
+    <div className="flex flex-wrap items-end justify-center gap-4">
+      {hundreds > 0 && (
+        <div className="grid grid-cols-3 gap-1.5">
+          {Array.from({ length: hundreds }, (_, i) => (
+            <span
+              key={i}
+              className="h-12 w-12 bg-brand-bright bg-[linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] bg-[size:10%_10%] ring-1 ring-brand"
+            />
+          ))}
+        </div>
+      )}
+      {tens > 0 && (
+        <div className="flex gap-1.5">
+          {Array.from({ length: tens }, (_, i) => (
+            <span key={i} className="flex flex-col ring-1 ring-brand">
+              {Array.from({ length: 10 }, (_, j) => (
+                <span key={j} className={`h-2.5 w-2.5 ${cell}`} />
+              ))}
+            </span>
+          ))}
+        </div>
+      )}
+      {ones > 0 && (
+        <div className="grid grid-cols-3 gap-1">
+          {Array.from({ length: ones }, (_, i) => (
+            <span key={i} className={`h-3 w-3 ring-1 ring-brand ${cell}`} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const BAR_COLORS = ["bg-[#4dabf7]", "bg-[#ffd43b]", "bg-[#63e6be]"];
+
+/** 길이 비교: 왼쪽 끝을 맞춘 칸 띠 */
+function Lengths({ items }: { items: LabeledValue[] }) {
+  return (
+    <div className="flex flex-col gap-2.5">
+      {items.map((item, i) => (
+        <div key={item.label} className="flex items-center gap-2">
+          <span className="w-6 font-[family-name:var(--font-display)] text-xl text-ink">{item.label}</span>
+          <div className="grid h-8 flex-1 grid-cols-12">
+            {Array.from({ length: item.value }, (_, j) => (
+              <span key={j} className={`border border-ink/60 ${BAR_COLORS[i % BAR_COLORS.length]}`} />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** 자(0~15cm) 위에 놓인 연필 */
+function Ruler({ from, to }: { from: number; to: number }) {
+  const x = (cm: number) => 10 + cm * 20;
+  return (
+    <svg viewBox="0 0 320 80" className="w-full" role="img" aria-label="자 위에 놓인 연필">
+      <path d={`M${x(from)} 8 H${x(to) - 14} L${x(to)} 17 L${x(to) - 14} 26 H${x(from)} Z`} fill="#ffd43b" stroke="#26283b" strokeWidth="1.5" />
+      <path d={`M${x(to) - 5} 13.8 L${x(to)} 17 L${x(to) - 5} 20.2 Z`} fill="#26283b" />
+      {[from, to].map((cm) => (
+        <line key={cm} x1={x(cm)} x2={x(cm)} y1={8} y2={36} stroke="#e03131" strokeDasharray="3 2" />
+      ))}
+      <rect x="2" y="36" width="316" height="40" rx="4" fill="#e7f5ff" stroke="#26283b" strokeWidth="1.5" />
+      {Array.from({ length: 16 }, (_, cm) => (
+        <g key={cm}>
+          <line x1={x(cm)} x2={x(cm)} y1={36} y2={50} stroke="#26283b" strokeWidth="1.5" />
+          <text x={x(cm)} y={65} textAnchor="middle" fontSize="12" fontWeight="700" fill="#26283b">
+            {cm}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** ○ 그래프: 항목마다 ○를 한 줄로 */
+function DotChart({ items }: { items: LabeledValue[] }) {
+  return (
+    <div className="flex flex-col divide-y divide-surface-line">
+      {items.map((item) => (
+        <div key={item.label} className="flex items-center gap-2 py-1.5">
+          <span className="w-16 shrink-0 text-right text-sm font-bold text-ink">{item.label}</span>
+          <div className="flex gap-1.5">
+            {Array.from({ length: item.value }, (_, i) => (
+              <span key={i} className="h-5 w-5 rounded-full border-[3px] border-brand" />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** 히스토그램: label은 계급의 시작 값, 계급의 크기는 모두 같다 */
+function Histogram({ items }: { items: LabeledValue[] }) {
+  const top = Math.max(...items.map((i) => i.value));
+  const width = Number(items[1].label) - Number(items[0].label);
+  const edges = [...items.map((i) => Number(i.label)), Number(items[items.length - 1].label) + width];
+  const x = (i: number) => 34 + i * 52;
+  const y = (v: number) => 20 + (1 - v / top) * 140;
+  return (
+    <svg viewBox="0 0 320 190" className="w-full" role="img" aria-label="히스토그램">
+      {Array.from({ length: top + 1 }, (_, v) => (
+        <g key={v}>
+          <line x1={x(0)} x2={x(items.length)} y1={y(v)} y2={y(v)} stroke="#dde2ee" />
+          <text x={x(0) - 6} y={y(v) + 4} textAnchor="end" fontSize="10" fill="#26283b">
+            {v}
+          </text>
+        </g>
+      ))}
+      {items.map((item, i) => (
+        <rect key={item.label} x={x(i)} y={y(item.value)} width={52} height={y(0) - y(item.value)} className="fill-brand-bright stroke-ink" fillOpacity="0.75" />
+      ))}
+      {edges.map((edge, i) => (
+        <text key={edge} x={x(i)} y={175} textAnchor="middle" fontSize="11" fontWeight="700" fill="#26283b">
+          {edge}
+        </text>
+      ))}
+      <text x="4" y="12" fontSize="10" fill="#26283b">(명)</text>
+      <text x="316" y="188" textAnchor="end" fontSize="10" fill="#26283b">(점)</text>
+    </svg>
+  );
+}
+
 export function ProblemVisual({ visual }: { visual: Visual }) {
   return (
     <div className="rounded-3xl bg-white p-4 shadow-[0_3px_0_var(--color-surface-line)]" aria-label="그림으로 보기">
       {visual.kind === "objects" && <Objects op={visual.op} a={visual.a} b={visual.b} />}
       {visual.kind === "array" && <ArrayGroups each={visual.each} groups={visual.groups} />}
       {visual.kind === "balance" && <Balance xCount={visual.xCount} ones={visual.ones} right={visual.right} />}
+      {visual.kind === "clock" && <Clock hour={visual.hour} minute={visual.minute} />}
+      {visual.kind === "blocks" && <Blocks hundreds={visual.hundreds} tens={visual.tens} ones={visual.ones} />}
+      {visual.kind === "lengths" && <Lengths items={visual.items} />}
+      {visual.kind === "ruler" && <Ruler from={visual.from} to={visual.to} />}
+      {visual.kind === "chart" && (visual.style === "dots" ? <DotChart items={visual.items} /> : <Histogram items={visual.items} />)}
+      {visual.kind === "plane" && <Plane x={visual.x} y={visual.y} label={visual.label} slope={visual.slope} />}
+      {visual.kind === "parallel" && <Parallel given={visual.given} x={visual.x} />}
+      {visual.kind === "zigzag" && <Zigzag a={visual.a} b={visual.b} />}
+      {visual.kind === "isosceles" && <Isosceles apexAngle={visual.apexAngle} apex={visual.apex} base={visual.base} />}
+      {visual.kind === "rightTriangle" && <RightTriangle width={visual.width} height={visual.height} labels={visual.labels} />}
       {visual.kind === "fractionBars" && (
         <FractionBars op={visual.op} den={visual.den} a={visual.a} b={visual.b} />
       )}

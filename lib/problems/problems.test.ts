@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkAnswer, normalizeAnswerForDisplay, normalizeRawAnswer } from "@/lib/problems/checker";
 import { generateProblem, generateProblemSet } from "@/lib/problems/generators";
+import { problemKey } from "@/lib/merge";
 import { AREAS, TOPICS } from "@/lib/curriculum/topics";
 import { formatUserAnswer, josa, makeChoices, mixedNumberLabel } from "@/lib/problems/utils";
 import type { Difficulty, Grade } from "@/types/problem";
@@ -59,7 +60,7 @@ describe("generateProblem", () => {
         for (const difficulty of DIFFICULTIES) {
           for (let i = 0; i < 5; i++) {
             const set = generateProblemSet(topic.id, grade, difficulty, 20);
-            const prompts = set.map((p) => p.prompt);
+            const prompts = set.map(problemKey); // 시계처럼 글은 같고 그림만 다른 문제도 있다
             expect(new Set(prompts).size, `${topic.id} ${grade}학년 ${difficulty}`).toBe(20);
           }
         }
@@ -492,12 +493,12 @@ describe("pictures and choices", () => {
     }
   });
 
-  it("offers choices only to grades 1-2 with whole-number answers", () => {
+  it("offers choices only to grades 1-2 with whole-number answers and to text answers", () => {
     for (const topic of TOPICS) {
       for (const grade of topic.grades) {
         for (let i = 0; i < 10; i++) {
           const p = generateProblem(topic.id, grade, "medium");
-          if (grade <= 2 && p.inputType === "number" && /^\d+$/.test(p.answer)) {
+          if (p.inputType === "choice" || (grade <= 2 && p.inputType === "number" && /^\d+$/.test(p.answer))) {
             expect(p.choices, `${topic.id} g${grade}`).toContain(p.answer);
           } else {
             expect(p.choices, `${topic.id} g${grade}`).toBeUndefined();

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
+import { ProblemVisual, needsPicture } from "@/components/ProblemVisual";
 import { getTopicById } from "@/lib/curriculum/topics";
 import { saveQuizConfig, saveQuizProblems } from "@/lib/quiz-state";
 import {
@@ -88,9 +89,14 @@ export function NotesClient() {
                     <p className="text-xs font-semibold text-brand-strong">
                       {topic?.name ?? note.topicId}
                     </p>
-                    <p className="mt-1 font-[family-name:var(--font-display)] text-2xl font-bold text-ink">
+                    <p className="mt-1 font-[family-name:var(--font-display)] text-2xl font-bold whitespace-pre-line text-ink">
                       {note.prompt}
                     </p>
+                    {note.visual && needsPicture(note.visual) && (
+                      <div className="mt-2 max-w-xs">
+                        <ProblemVisual visual={note.visual} />
+                      </div>
+                    )}
                     <p className="mt-2 text-sm text-ink/80">
                       그때 답: {displayUserAnswer(note.userAnswer, note.inputType)} · 정답: {note.displayAnswer}
                     </p>

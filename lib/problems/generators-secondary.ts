@@ -7,50 +7,50 @@ type Generator = (grade: Grade, difficulty: Difficulty) => Problem;
 const MINUS = "−";
 
 /** 화면용 수: 음수는 − 기호 */
-function num(n: number): string {
+export function num(n: number): string {
   return n < 0 ? `${MINUS}${-n}` : String(n);
 }
 
 /** 식 안의 수: 음수는 괄호로 (−3) */
-function paren(n: number): string {
+export function paren(n: number): string {
   return n < 0 ? `(${MINUS}${-n})` : String(n);
 }
 
 /** 수 뒤에 붙는 조사만 (괄호로 감싼 음수에도 쓰려고): p(-3, "으로/로") → "으로" */
-function p(n: number, pair: Parameters<typeof josa>[1]): string {
+export function p(n: number, pair: Parameters<typeof josa>[1]): string {
   const w = String(Math.abs(n));
   return josa(w, pair).slice(w.length);
 }
 
 /** 0이 아닌 정수 */
-function nonZero(min: number, max: number): number {
+export function nonZero(min: number, max: number): number {
   let n = 0;
   while (n === 0) n = randomInt(min, max);
   return n;
 }
 
 /** 계수가 붙은 항: 1x → x, −1x → −x */
-function coef(n: number, v: string): string {
+export function coef(n: number, v: string): string {
   if (n === 1) return v;
   if (n === -1) return `${MINUS}${v}`;
   return `${num(n)}${v}`;
 }
 
 /** 앞 항 뒤에 이어 붙이는 항: + 3x / − 3x / + 5 / − 5 */
-function joinTerm(n: number, v = ""): string {
+export function joinTerm(n: number, v = ""): string {
   const body = v ? coef(Math.abs(n), v) : String(Math.abs(n));
   return n < 0 ? ` ${MINUS} ${body}` : ` + ${body}`;
 }
 
 /** ax + b 를 계산용 문자열로 (채점용 정답) */
-function linearAnswer(a: number, b: number): string {
+export function linearAnswer(a: number, b: number): string {
   const x = a === 0 ? "" : a === 1 ? "x" : a === -1 ? "-x" : `${a}x`;
   if (b === 0) return x || "0";
   return x ? `${x}${b < 0 ? "-" : "+"}${Math.abs(b)}` : String(b);
 }
 
 /** ax + b 를 화면용으로 */
-function linearDisplay(a: number, b: number): string {
+export function linearDisplay(a: number, b: number): string {
   if (a === 0) return num(b);
   return `${coef(a, "x")}${b === 0 ? "" : joinTerm(b)}`;
 }

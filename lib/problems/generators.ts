@@ -1,3 +1,4 @@
+import { problemKey } from "@/lib/merge";
 import type { Difficulty, Grade, Problem } from "@/types/problem";
 import {
   createProblemId,
@@ -14,6 +15,8 @@ import { RELATION_GENERATORS } from "./generators-relation";
 import { MEASURE_GENERATORS } from "./generators-measure";
 import { DATA_GENERATORS } from "./generators-data";
 import { SECONDARY_GENERATORS } from "./generators-secondary";
+import { EARLY_GENERATORS } from "./generators-early";
+import { MIDDLE_GENERATORS } from "./generators-middle";
 
 type Generator = (grade: Grade, difficulty: Difficulty) => Problem;
 
@@ -222,6 +225,8 @@ const GENERATORS: Record<string, Generator> = {
   ...MEASURE_GENERATORS,
   ...DATA_GENERATORS,
   ...SECONDARY_GENERATORS,
+  ...EARLY_GENERATORS,
+  ...MIDDLE_GENERATORS,
 };
 
 export function generateProblem(
@@ -234,8 +239,8 @@ export function generateProblem(
     throw new Error(`Unknown topic: ${topicId}`);
   }
   const problem = generator(grade, difficulty);
-  // 1~2학년 자연수 답은 보기 3개 중에서 고르게 한다
-  if (grade <= CHOICE_MAX_GRADE && problem.inputType === "number" && /^\d+$/.test(problem.answer)) {
+  // 1~2학년 자연수 답은 보기 3개 중에서 고르게 한다 (유형이 직접 만든 보기가 있으면 그대로 쓴다)
+  if (!problem.choices && grade <= CHOICE_MAX_GRADE && problem.inputType === "number" && /^\d+$/.test(problem.answer)) {
     problem.choices = makeChoices(Number(problem.answer));
   }
   return problem;
@@ -254,10 +259,10 @@ export function generateProblemSet(
   const problems: Problem[] = [];
   for (let i = 0; i < count; i++) {
     let problem = generateProblem(topicId, grade, difficulty);
-    for (let tries = 0; seen.has(problem.prompt) && tries < MAX_REDRAWS; tries++) {
+    for (let tries = 0; seen.has(problemKey(problem)) && tries < MAX_REDRAWS; tries++) {
       problem = generateProblem(topicId, grade, difficulty);
     }
-    seen.add(problem.prompt);
+    seen.add(problemKey(problem));
     problems.push(problem);
   }
   return problems;

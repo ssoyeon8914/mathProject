@@ -67,6 +67,8 @@ export function checkAnswer(
   correctAnswer: string,
   inputType: InputType,
 ): boolean {
+  if (inputType === "choice") return userAnswer === correctAnswer;
+
   if (inputType === "expression") {
     return expressionsEquivalent(userAnswer, correctAnswer);
   }
@@ -90,6 +92,7 @@ export function normalizeAnswerForDisplay(
   userAnswer: string,
   inputType: InputType,
 ): string {
+  if (inputType === "choice") return userAnswer;
   if (inputType === "expression") return prettyExpression(userAnswer);
   const normalized = normalizeRawAnswer(userAnswer);
   if (inputType === "fraction") {

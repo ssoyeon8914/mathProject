@@ -79,21 +79,29 @@ describe("secondary grades", () => {
     expect(GRADES).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(isSecondary(7)).toBe(true);
     expect(isSecondary(6)).toBe(false);
-    expect(areasForGrade(7)).toEqual(["number", "relation"]);
+    expect(areasForGrade(7)).toEqual(["number", "relation", "geometry", "data"]);
+    expect(areasForGrade(8)).toEqual(["number", "relation", "geometry", "data"]);
   });
 
   it("locks tree stops until the middle-school prerequisite has two stars", () => {
-    const locked = buildAdventurePath(8, "relation", [], []);
-    expect(locked.every((n) => n.locked)).toBe(true);
-    expect(locked[0].lockedBy.map((t) => t.id)).toEqual(["linear-equation"]);
+    const needsEquation = ["inequality", "simultaneous", "linear-function"];
+    const locked = buildAdventurePath(8, "relation", [], []).filter((n) => needsEquation.includes(n.topic.id));
+    expect(locked).toHaveLength(3);
+    for (const n of locked) expect(n.lockedBy.map((t) => t.id)).toEqual(["linear-equation"]);
 
     const score = (correct: number): ScoreRecord => ({
       id: `s${Math.random()}`, topicId: "linear-equation", grade: 7, difficulty: "medium",
       correct, total: 10, percent: correct * 10, finishedAt: 1,
     });
     const open = buildAdventurePath(8, "relation", [score(9)], []);
-    expect(open.every((n) => !n.locked)).toBe(true);
-    expect(open.find((n) => n.isCurrent)?.topic.id).toBe("simultaneous");
+    expect(open.filter((n) => needsEquation.includes(n.topic.id)).every((n) => !n.locked)).toBe(true);
+  });
+
+  it("leaves something to start with in every area of 중2, and in 중1 once integers are done", () => {
+    for (const area of areasForGrade(8)) {
+      expect(buildAdventurePath(8, area, [], []).some((n) => !n.locked), area).toBe(true);
+    }
+    expect(buildAdventurePath(7, "relation", [], [])[0].lockedBy.map((t) => t.id)).toEqual(["integer-ops"]);
   });
 
   it("shares one lock rule between the tree and the dashboard", () => {

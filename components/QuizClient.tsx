@@ -152,6 +152,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
   const current = problems[index];
   const isFraction = current?.inputType === "fraction";
   const isExpression = current?.inputType === "expression";
+  const isTextChoice = current?.inputType === "choice";
   const showDecimal = !!current?.allowDecimalInput;
   const showNegative = !!current?.allowNegativeInput;
   const topicName = current ? getTopicById(current.topicId)?.name : undefined;
@@ -248,6 +249,8 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
         insertToken(event.key === "*" ? "" : event.key.toLowerCase());
         return;
       }
+      // 글자 보기(3시 30분 등)는 숫자 키로 답을 만들 수 없다
+      if (isTextChoice && event.key !== "Enter") return;
       if (event.key >= "0" && event.key <= "9") {
         event.preventDefault();
         appendDigit(event.key);
@@ -275,7 +278,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keypad helpers close over latest input state
-  }, [feedback, isFraction, isExpression, showDecimal, showNegative, answer, mixed, fracWhole, fracNum, fracDen, fracPart]);
+  }, [feedback, isFraction, isExpression, isTextChoice, showDecimal, showNegative, answer, mixed, fracWhole, fracNum, fracDen, fracPart]);
 
   function resetInputs() {
     stopSpeaking();
@@ -496,7 +499,11 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
 
         <div className="mt-7 flex min-h-[7rem] flex-col items-center justify-center gap-3">
           {current.choices ? (
-            <div className="grid w-full grid-cols-3 gap-3" role="radiogroup" aria-label="보기">
+            <div
+              className={`grid w-full gap-3 ${current.choices.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
+              role="radiogroup"
+              aria-label="보기"
+            >
               {current.choices.map((choice, i, all) => {
                 const chosen = answer === choice;
                 // 고른 보기(없으면 첫 보기)만 Tab 키로 들어오고, 보기끼리는 화살표 키로 옮겨 고른다
@@ -520,7 +527,9 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
                         ?.querySelector<HTMLButtonElement>(`[data-choice="${all[next]}"]`)
                         ?.focus();
                     }}
-                    className={`h-24 rounded-3xl font-[family-name:var(--font-display)] text-4xl transition active:translate-y-1 ${
+                    className={`h-24 rounded-3xl font-[family-name:var(--font-display)] transition active:translate-y-1 ${
+                      choice.length > 4 ? "text-xl break-keep" : isTextChoice && choice.length > 2 ? "text-2xl" : "text-4xl"
+                    } ${
                       chosen
                         ? "bg-brand-soft text-brand-strong shadow-[0_5px_0_var(--color-brand)] ring-4 ring-brand"
                         : "bg-white text-ink shadow-[0_5px_0_var(--color-surface-line)]"
