@@ -143,27 +143,57 @@ function generateCircle(_grade: Grade, difficulty: Difficulty): Problem {
 
 // ── 합동과 대칭 ───────────────────────────────────────────────
 function generateSymmetry(_grade: Grade, difficulty: Difficulty): Problem {
-  if (Math.random() < 0.5) {
-    const len = randomInt(3, difficulty === "hard" ? 30 : 15);
+  const kind = pickFrom(["congruent", "line", "point"] as const);
+
+  if (kind === "congruent") {
+    // 합동: 대응변의 길이가 같으므로 다른 삼각형의 둘레 = 세 변의 합
+    const hi = difficulty === "hard" ? 20 : 12;
+    const x = randomInt(3, hi);
+    const y = randomInt(3, hi);
+    const z = randomInt(Math.abs(x - y) + 1, x + y - 1); // 삼각형이 되는 길이
+    const answer = x + y + z;
     return {
       id: createProblemId("sym"),
       topicId: "symmetry",
-      prompt: `합동인 두 도형이 있어요. 한 도형의 어떤 변의 길이가 ${len}cm이면, 다른 도형에서 대응하는 변의 길이는 몇 cm일까요?`,
-      answer: String(len),
-      displayAnswer: `${len}cm`,
-      explanation: `합동인 도형에서 대응변의 길이는 서로 같아요. 그래서 ${len}cm예요.`,
+      prompt: `합동인 두 삼각형이 있어요. 한 삼각형의 세 변이 ${x}cm, ${y}cm, ${z}cm일 때 다른 삼각형의 둘레는 몇 cm일까요?`,
+      answer: String(answer),
+      displayAnswer: `${answer}cm`,
+      explanation: `합동인 도형은 대응변의 길이가 같아요. 그래서 다른 삼각형의 세 변도 ${x}cm, ${y}cm, ${z}cm이고, 둘레는 ${x} + ${y} + ${z} = ${answer}cm예요.`,
       inputType: "number",
       promptLayout: "story",
     };
   }
-  const angle = randomInt(20, 150);
+
+  if (kind === "line") {
+    // 선대칭인 이등변삼각형: 대칭축 양쪽의 밑각이 같으므로 꼭지각 = 180 − 밑각 × 2
+    let base = 60;
+    // 60°이면 꼭지각도 60°(정삼각형)라 주어진 수가 곧 답이 되므로 뺀다.
+    while (base === 60) {
+      base = randomInt(difficulty === "easy" ? 4 : 2, difficulty === "easy" ? 8 : 17) * 5;
+    }
+    const answer = 180 - base * 2;
+    return {
+      id: createProblemId("sym"),
+      topicId: "symmetry",
+      prompt: `선대칭도형인 이등변삼각형에서 대칭축 양쪽의 두 각 중 한 각이 ${base}°예요. 대칭축이 지나는 나머지 한 각은 몇 도일까요?`,
+      answer: String(answer),
+      displayAnswer: `${answer}°`,
+      explanation: `대칭축 양쪽의 대응각은 크기가 같으므로 두 각은 모두 ${base}°예요. 삼각형 세 각의 합은 180°이므로 180 − ${base} × 2 = ${answer}°예요.`,
+      inputType: "number",
+      promptLayout: "story",
+    };
+  }
+
+  // 점대칭: 대칭의 중심은 대응점을 이은 선분을 둘로 똑같이 나눈다
+  const half = randomInt(2, difficulty === "hard" ? 25 : 12);
+  const answer = half * 2;
   return {
     id: createProblemId("sym"),
     topicId: "symmetry",
-    prompt: `선대칭도형에서 어떤 각의 크기가 ${angle}°이면, 대칭축을 기준으로 대응하는 각의 크기는 몇 도일까요?`,
-    answer: String(angle),
-    displayAnswer: `${angle}°`,
-    explanation: `선대칭도형에서 대응각의 크기는 서로 같아요. 그래서 ${angle}°예요.`,
+    prompt: `점대칭도형에서 한 점과 대칭의 중심 사이의 거리가 ${half}cm예요. 이 점과 대응점을 이은 선분의 길이는 몇 cm일까요?`,
+    answer: String(answer),
+    displayAnswer: `${answer}cm`,
+    explanation: `대칭의 중심은 대응점을 이은 선분을 둘로 똑같이 나눠요. 그래서 ${half} × 2 = ${answer}cm예요.`,
     inputType: "number",
     promptLayout: "story",
   };

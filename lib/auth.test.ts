@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  continueAsGuest,
   createLocalToken,
   createUserId,
+  getRecentProfiles,
+  loginWithName,
+  profileLabel,
   validateDisplayName,
   shortUserId,
 } from "@/lib/auth";
@@ -26,5 +30,31 @@ describe("auth helpers", () => {
 
   it("shortens user ids for display", () => {
     expect(shortUserId("guest-abcdef12")).toBe("abcdef");
+  });
+});
+
+describe("recent profiles", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("lists earlier guests so their records stay reachable", () => {
+    const data = new Map<string, string>();
+    vi.stubGlobal("window", globalThis);
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+    });
+    const firstGuest = continueAsGuest();
+    loginWithName("민수");
+    continueAsGuest();
+    const ids = getRecentProfiles().map((p) => p.id);
+    expect(ids).toContain(firstGuest.id);
+    expect(getRecentProfiles()).toHaveLength(3);
+  });
+
+  it("labels guests with a short id", () => {
+    const guest = { id: "guest-abcdef12", displayName: "게스트", mode: "guest" as const, createdAt: 0, lastSeenAt: 0 };
+    expect(profileLabel(guest)).toBe("게스트 abcdef");
+    expect(profileLabel({ ...guest, id: "named-x", displayName: "민수", mode: "named" })).toBe("민수");
   });
 });

@@ -192,6 +192,38 @@ describe("2022 개정 교육과정 커버리지", () => {
       const p = generateProblem("mixed-calc", 5, "medium");
       expect(Number.isInteger(Number(p.answer))).toBe(true);
       expect(Number(p.answer)).toBeGreaterThanOrEqual(0);
+      // 해설은 계산 순서를 단계별로 보여 주고, 식에 없는 ( ) 안내를 붙이지 않는다
+      expect(p.explanation).toMatch(/^(곱셈|나눗셈|\( \) 안)/);
+      expect(p.explanation).not.toContain("( )가 있으면");
+      expect(p.explanation).toContain(`= ${p.answer}`);
+    }
+  });
+
+  it("gcd/lcm questions never use the same two numbers", () => {
+    for (let i = 0; i < 300; i++) {
+      const p = generateProblem("factors-multiples", 5, "easy");
+      const m = p.prompt.match(/^(\d+)[과와] (\d+)의/);
+      if (m) expect(m[1]).not.toBe(m[2]);
+    }
+  });
+
+  it("symmetry answers need one step beyond the given number", () => {
+    for (let i = 0; i < 300; i++) {
+      const p = generateProblem("symmetry", 5, "medium");
+      const given = [...p.prompt.matchAll(/(\d+)(cm|°)/g)].map((m) => Number(m[1]));
+      const answer = Number(p.answer);
+      expect(given).not.toContain(answer); // 주어진 수가 곧 답이 아니다
+      if (p.prompt.includes("합동인 두 삼각형")) {
+        expect(answer).toBe(given[0] + given[1] + given[2]);
+        const [x, y, z] = given;
+        expect(z).toBeGreaterThan(Math.abs(x - y)); // 삼각형이 된다
+        expect(z).toBeLessThan(x + y);
+      } else if (p.prompt.includes("이등변삼각형")) {
+        expect(answer).toBe(180 - given[0] * 2);
+        expect(answer).toBeGreaterThan(0);
+      } else {
+        expect(answer).toBe(given[0] * 2);
+      }
     }
   });
 
