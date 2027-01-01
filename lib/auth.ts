@@ -5,7 +5,12 @@ const CURRENT_USER_KEY = "math-kids:current-user";
 const USERS_KEY = "math-kids:users";
 
 function canUseStorage(): boolean {
-  return typeof window !== "undefined" && typeof localStorage !== "undefined";
+  // 저장이 막힌 브라우저에서는 localStorage에 접근만 해도 예외가 난다.
+  try {
+    return typeof window !== "undefined" && typeof localStorage !== "undefined";
+  } catch {
+    return false;
+  }
 }
 
 function readJson<T>(key: string, fallback: T): T {
@@ -21,7 +26,11 @@ function readJson<T>(key: string, fallback: T): T {
 
 function writeJson<T>(key: string, value: T): void {
   if (!canUseStorage()) return;
-  localStorage.setItem(key, JSON.stringify(value));
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // 저장 공간이 꽉 찼거나 저장이 막힌 경우: 기록은 못 남겨도 화면은 계속 동작하게 둔다.
+  }
 }
 
 /** Short random token for local ids */
