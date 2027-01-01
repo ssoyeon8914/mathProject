@@ -1,5 +1,5 @@
 /**
- * 로그인 흐름 시험 (Cloudflare Pages Functions를 Node에서 직접 부른다). 계정은 Secret USERS 하나, DB 없음.
+ * 로그인 흐름 시험 (Cloudflare Pages Functions를 Node에서 직접 부른다). 관리자 계정은 Secret USERS, 일반 계정은 KV.
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { onRequest } from "@/functions/_middleware.js";
@@ -20,13 +20,13 @@ beforeEach(async () => {
   env = { SESSION_SECRET: "test-secret", USERS: await usersJson({ mom: PW, dad: "Dad-Pass-1234" }), LOGIN_FAIL_DELAY_MS: 0 };
 });
 
-type CallOptions = { method?: string; cookie?: string; form?: Record<string, string>; accept?: string; origin?: string | null };
+type CallOptions = { method?: string; cookie?: string; form?: Record<string, string>; json?: unknown; accept?: string; origin?: string | null };
 
-async function call(path: string, { method = "GET", cookie = "", form, accept = "text/html", origin = O }: CallOptions = {}) {
+async function call(path: string, { method = "GET", cookie = "", form, json, accept = "text/html", origin = O }: CallOptions = {}) {
   const headers: Record<string, string> = { Accept: accept };
   if (cookie) headers.Cookie = cookie;
   if (origin) headers.Origin = origin;
-  const body = form ? new URLSearchParams(form) : undefined;
+  const body = form ? new URLSearchParams(form) : json ? JSON.stringify(json) : undefined;
   if (form) headers["Content-Type"] = "application/x-www-form-urlencoded";
   const res: Response = await onRequest({
     request: new Request(O + path, { method, headers, body }),
@@ -63,7 +63,7 @@ describe("로그인", () => {
     expect(ok.cookie).toMatch(/^mk_session=/);
     expect((await call("/", { cookie: ok.cookie })).text).toContain("APP /");
     const me = await call("/_api/me", { cookie: ok.cookie, accept: "application/json" });
-    expect(JSON.parse(me.text)).toEqual({ ok: true, account: { id: "mom", name: "mom" } });
+    expect(JSON.parse(me.text)).toEqual({ ok: true, account: { id: "mom", name: "mom", admin: true } });
   });
 
   it("다른 사이트에서 보낸 로그인 요청은 막는다", async () => {
@@ -109,5 +109,87 @@ describe("계정 관리(USERS)에 따라 바로 끊기", () => {
   it("USERS 값이 깨져 있으면 아무도 로그인하지 못한다(열어 두지 않음)", async () => {
     env.USERS = "not json";
     expect((await login("mom", PW)).status).toBe(401);
+  });
+});
+
+/** Cloudflare KV 흉내(쓰는 기능만) */
+function fakeKv() {
+  const data = new Map<string, { value: string; metadata?: unknown }>();
+  return {
+    data,
+    get: async (key: string) => (data.has(key) ? JSON.parse(data.get(key)!.value) : null),
+    put: async (key: string, value: string, options?: { metadata?: unknown }) => void data.set(key, { value, metadata: options?.metadata }),
+    delete: async (key: string) => void data.delete(key),
+    list: async ({ prefix }: { prefix: string }) => ({
+      keys: [...data].filter(([k]) => k.startsWith(prefix)).map(([name, v]) => ({ name, metadata: v.metadata })),
+    }),
+  };
+}
+
+describe("사용자 관리(/_api/users)", () => {
+  let kv: ReturnType<typeof fakeKv>;
+  let admin: string;
+  beforeEach(async () => {
+    kv = fakeKv();
+    env.PROGRESS = kv;
+    admin = (await login("mom", PW)).cookie;
+  });
+  async function users(cookie: string, json?: unknown, origin?: string) {
+    const r = await call("/_api/users", { method: json ? "POST" : "GET", cookie, json, accept: "application/json", ...(origin ? { origin } : {}) });
+    return { status: r.status, body: JSON.parse(r.text.startsWith("{") ? r.text : "{}") };
+  }
+
+  it("추가한 사람은 배포 없이 바로 로그인하고, 목록에 메모·최근 로그인이 보이며 해시는 나가지 않는다", async () => {
+    const added = await users(admin, { action: "add", id: " Minsu ", note: "민수네" });
+    expect(added.body).toMatchObject({ ok: true, user: { id: "minsu", note: "민수네", admin: false, lastLogin: null } });
+    const ok = await login("minsu", added.body.password);
+    expect(ok.status).toBe(303);
+    expect(JSON.parse((await call("/_api/me", { cookie: ok.cookie })).text).account).toEqual({ id: "minsu", name: "minsu", admin: false });
+    const list = await users(admin);
+    expect(list.body.users.map((u: { id: string; admin: boolean }) => [u.id, u.admin])).toEqual([["mom", true], ["dad", true], ["minsu", false]]);
+    expect(list.body.users[2]).toMatchObject({ note: "민수네", lastLogin: expect.any(String) });
+    expect(JSON.stringify(list.body)).not.toContain("pbkdf2");
+    expect([...kv.data.values()].some((v) => v.value.includes(added.body.password))).toBe(false);
+  });
+
+  it("일반 계정·로그인 전·다른 사이트의 요청은 막는다", async () => {
+    const { password } = (await users(admin, { action: "add", id: "minsu" })).body;
+    const { cookie } = await login("minsu", password);
+    expect((await users(cookie)).status).toBe(403);
+    expect((await users(cookie, { action: "add", id: "friend" })).status).toBe(403);
+    expect((await users("")).status).toBe(401);
+    expect((await users(admin, { action: "add", id: "friend" }, "https://evil.test")).status).toBe(403);
+    expect(kv.data.has("account:friend")).toBe(false);
+  });
+
+  it("재발급하면 예전 로그인·비밀번호가 끊기고, 삭제하면 못 들어오지만 학습 기록은 남는다", async () => {
+    const first = (await users(admin, { action: "add", id: "minsu" })).body.password;
+    const old = (await login("minsu", first)).cookie;
+    await kv.put("progress:minsu", "{}");
+    const second = (await users(admin, { action: "reset", id: "minsu" })).body.password;
+    expect((await call("/", { cookie: old })).status).toBe(401);
+    expect((await login("minsu", first)).status).toBe(401);
+    const now = await login("minsu", second);
+    expect((await call("/", { cookie: now.cookie })).status).toBe(200);
+    expect((await users(admin, { action: "remove", id: "minsu" })).status).toBe(200);
+    expect((await call("/", { cookie: now.cookie })).status).toBe(401);
+    expect([...kv.data.keys()]).toEqual(["progress:minsu"]);
+  });
+
+  it("잘못된 아이디·중복·관리자 계정 바꾸기·정원 초과를 거절한다", async () => {
+    const add = async (id: string) => (await users(admin, { action: "add", id })).status;
+    expect(await add("가나다")).toBe(400);
+    expect(await add("admin")).toBe(400);
+    expect(await add("dad")).toBe(403);
+    expect((await users(admin, { action: "reset", id: "dad" })).status).toBe(403);
+    expect((await users(admin, { action: "reset", id: "nobody" })).status).toBe(404);
+    expect([await add("kid1"), await add("kid1"), await add("kid2"), await add("kid3"), await add("kid4")]).toEqual([200, 409, 200, 200, 409]);
+  });
+
+  it("KV가 없어도 관리자는 로그인되고, 사용자 관리는 503", async () => {
+    delete env.PROGRESS;
+    const { cookie } = await login("mom", PW);
+    expect((await call("/", { cookie })).status).toBe(200);
+    expect((await users(cookie)).status).toBe(503);
   });
 });

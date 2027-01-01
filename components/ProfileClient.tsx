@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import Link from "next/link";
 import { useAuth, type ChildView } from "@/components/AuthProvider";
 import { InstallApp } from "@/components/InstallApp";
 import { forgetAccount, importLegacy, legacyProfiles } from "@/lib/account";
@@ -184,7 +185,13 @@ export function ProfileClient() {
             </p>
             {mode === "offline" && sync.state !== "ok" && <p className="text-sm font-bold text-oops">인터넷이 연결되지 않아 마지막으로 확인한 계정으로 쓰고 있어요.</p>}
             <SyncRow />
-            <p className="text-sm text-ink/70">비밀번호를 바꾸거나 계정을 추가하려면 관리자에게 말해 주세요.</p>
+            {account?.admin ? (
+              <Link href="/admin" className="btn-secondary justify-between px-3 py-2 text-sm">
+                사용자 관리 <span aria-hidden>›</span>
+              </Link>
+            ) : (
+              <p className="text-sm text-ink/70">비밀번호를 바꾸거나 계정을 추가하려면 관리자에게 말해 주세요.</p>
+            )}
             <a href="/_auth/logout" onClick={forgetAccount} className="btn-secondary self-start px-3 py-1.5 text-sm">
               로그아웃
             </a>

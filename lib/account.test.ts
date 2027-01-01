@@ -17,6 +17,10 @@ describe("계정 불러오기", () => {
 
     vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("offline"))));
     expect(await loadMe()).toMatchObject({ mode: "offline", account: MOM, children: [{ name: "나" }] });
+
+    // 서버가 잠시 고장 나도(5xx) 기기 저장 모드의 다른 아이로 바뀌지 않는다
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("error", { status: 500 })));
+    expect(await loadMe()).toMatchObject({ mode: "offline", account: MOM });
   });
 
   it("로그인이 필요하면 로그인 화면으로 보낸다", async () => {

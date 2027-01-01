@@ -1,6 +1,6 @@
 // 로컬 개발 서버: Cloudflare Pages(정적 out/ + functions)를 흉내 낸다. 추가 설치 불필요.
 // 사용법: npm run build && npm run dev:pages  → http://127.0.0.1:8788
-// - 시험 계정: tester / local-dev-pass1 (이 서버 전용. 실제 계정과 무관)
+// - 시험 계정: tester(관리자) · minsu(일반) / local-dev-pass1 (이 서버 전용. 실제 계정과 무관)
 // 화면만 고칠 때는 npm run dev(로그인 없이 기기 저장 모드)로 충분하다.
 import http from "node:http";
 import fs from "node:fs";
@@ -38,10 +38,18 @@ const excluded = (p) => routes.exclude.some((rule) => (rule.endsWith("/*") ? p.s
 
 // 기록 저장소(KV) 흉내. 서버를 끄면 지워진다
 const kv = new Map();
+const kvMeta = new Map();
+kv.set("account:minsu", JSON.stringify({ id: "minsu", note: "시험용", createdAt: new Date().toISOString(), hash: await hashPassword("local-dev-pass1") }));
+kvMeta.set("account:minsu", { id: "minsu", note: encodeURIComponent("시험용"), createdAt: new Date().toISOString() });
 const env = {
   PROGRESS: {
     get: async (key) => (kv.has(key) ? JSON.parse(kv.get(key)) : null),
-    put: async (key, value) => void kv.set(key, value),
+    put: async (key, value, options) => {
+      kv.set(key, value);
+      kvMeta.set(key, options?.metadata);
+    },
+    delete: async (key) => void kv.delete(key),
+    list: async ({ prefix }) => ({ keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name, metadata: kvMeta.get(name) })) }),
   },
   SESSION_SECRET: "local-dev-session-secret",
   USERS: JSON.stringify({ tester: await hashPassword("local-dev-pass1") }),
@@ -67,4 +75,4 @@ http.createServer(async (req, res) => {
     res.writeHead(500);
     res.end(String(e));
   }
-}).listen(PORT, "127.0.0.1", () => console.log(`로컬 개발 서버: http://127.0.0.1:${PORT}  (tester / local-dev-pass1)`));
+}).listen(PORT, "127.0.0.1", () => console.log(`로컬 개발 서버: http://127.0.0.1:${PORT}  (관리자 tester · 일반 minsu / local-dev-pass1)`));

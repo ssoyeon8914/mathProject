@@ -29,10 +29,30 @@ npm run dev
 | 명령 | 설명 |
 |------|------|
 | `npm run dev` | 개발 서버 (로그인 없이 기기 저장 모드) |
-| `npm run dev:pages` | 빌드 결과 + 로그인(Functions)으로 배포와 같은 흐름 확인 (`npm run build` 먼저, tester / local-dev-pass1) |
+| `npm run dev:pages` | 빌드 결과 + 로그인(Functions)으로 배포와 같은 흐름 확인 (`npm run build` 먼저, 관리자 tester · 일반 minsu / local-dev-pass1) |
 | `npm run build` | 정적 빌드 (`out/` 폴더 생성) |
 | `npm test` | 문제 생성·채점(식 포함)·성적·인증·지도·성장·소리 읽기 단위 테스트 |
 | `npm run lint` | ESLint 검사 |
+
+## 로컬에서 화면 확인하기
+
+| 보려는 것 | 명령 | 주소 | 로그인 |
+|---|---|---|---|
+| 화면·배치(코드를 고치면 바로 반영) | `npm run dev -- -p 3217` | http://localhost:3217 | 없음 |
+| 로그인·동기화까지 배포와 같은 흐름 | `npm run build` 후 `PORT=8799 npm run dev:pages` | http://127.0.0.1:8799 | 관리자 `tester` · 일반 `minsu` / `local-dev-pass1` |
+
+- 포트 번호는 비어 있는 것으로 바꿔도 됩니다. 기본값(3000, 8788)은 다른 프로젝트의 개발 서버와 겹치기 쉬워 따로 지정합니다. 사용 중인지는 `lsof -iTCP:8799 -sTCP:LISTEN`으로 봅니다(아무것도 안 나오면 비어 있음).
+- `dev:pages`는 `out/`의 빌드 결과를 보여 주므로 코드를 고치면 다시 빌드합니다. 시험 계정은 로컬 전용이고, 동기화 기록과 추가한 사용자는 서버를 끄면 지워집니다.
+- 끌 때는 터미널에서 `Ctrl+C`를 누릅니다.
+
+**기기별 크기**: 크롬에서 `Cmd+Option+I` → `Cmd+Shift+M`을 누르고 크기를 넣습니다. 휴대폰 390×844, 태블릿 세로 820×1180, 태블릿 가로 1180×820, 웹 1440×900. 스크롤을 끝까지 내려 바탕·잘림도 봅니다.
+
+**로그인이 안 될 때**
+
+| 증상 | 원인 | 조치 |
+|---|---|---|
+| 시험 계정이 맞지 않는다고 나옴 | 그 포트에 다른 프로젝트 서버가 떠 있음 | 화면 제목이 "수학탐험"인지 보고, 아니면 `PORT`를 바꿔 실행 |
+| "허용되지 않은 요청"(403) | `localhost`로 접속함 | `127.0.0.1`로 접속 |
 
 ## 배포
 
@@ -40,32 +60,44 @@ npm run dev
 - **Cloudflare Pages 설정**: 빌드 명령 `npm run build`, 출력 폴더 `out`, Node 버전은 `.node-version`(22)을 따릅니다.
 - **흐름**: PR을 올리면 미리보기 배포가, master에 머지하면 운영 배포가 자동으로 실행됩니다.
 - **CI**: PR과 master 푸시 때 GitHub Actions(`.github/workflows/ci.yml`)가 린트(경고 0), 타입 검사, 테스트, 빌드를 실행합니다.
-- **데이터**: 브라우저 저장소에 먼저 저장하고, 로그인 계정마다 Cloudflare KV(바인딩 `PROGRESS`)의 기록과 합칩니다. KV를 연결하지 않으면 기기 저장만 합니다. 켜는 방법은 인증설계의 "동기화 켜기"를 봅니다.
+- **데이터**: 브라우저 저장소에 먼저 저장하고, 로그인 계정마다 Cloudflare KV(바인딩 `PROGRESS`)의 기록과 합칩니다. 연결은 `wrangler.toml`에 있어 배포할 때 자동으로 됩니다.
 - **PWA**: `app/manifest.ts`(앱 정보) · `public/icons/`(아이콘) · `public/sw.js`(서비스 워커: 빌드 파일은 캐시 우선, 나머지는 네트워크 우선이라 온라인이면 늘 새 배포를 봄) · `public/_headers`(Cloudflare 응답 헤더: `sw.js`는 저장하지 않음). 서비스 워커는 배포된 빌드에서만 등록되고 개발 서버(`npm run dev`)에서는 등록되지 않습니다. 동작을 바꾸면 `sw.js`의 `CACHE_VERSION`을 올립니다.
 
 ## 로그인 · 동기화 (Cloudflare Pages Functions)
 
-정해 둔 5명 이내만 쓰도록 사이트 전체에 로그인을 둡니다. 계정은 Cloudflare Secret `USERS` 하나에 두고, 아이 프로필(이름·기본 학년)과 기록은 기기에 저장한 뒤 계정마다 KV와 동기화합니다. 자세한 내용은 [인증설계](docs/인증설계_v2.2_20270102.md).
+정해 둔 5명 이내만 쓰도록 사이트 전체에 로그인을 둡니다. 관리자 계정은 Cloudflare Secret `USERS`, 일반 계정은 KV에 두고, 아이 프로필(이름·기본 학년)과 기록은 기기에 저장한 뒤 계정마다 KV와 동기화합니다. 자세한 내용은 [인증설계](docs/인증설계_v2.3_20270102.md).
 
 | 경로 | 역할 |
 |---|---|
 | `functions/_middleware.js` | 모든 요청의 로그인 확인(설정이 없으면 503) |
-| `server/` | 로그인(`auth.js`), 내 계정 API(`api.js`), 기록 동기화(`progress.js`), 로그인 화면(`pages.js`), 해시·세션 쿠키(`util.js`) |
+| `server/` | 로그인(`auth.js`), 계정·사용자 관리(`accounts.js`), 내 계정 API(`api.js`), 기록 동기화(`progress.js`), 로그인 화면(`pages.js`), 해시·세션 쿠키(`util.js`) |
 | `public/_routes.json` | 빌드 파일·아이콘·서비스 워커는 Functions를 거치지 않게(무료 요청 한도 절약) |
-| `scripts/users.mjs` | 계정 추가·삭제·목록, Cloudflare에 반영(`push`) |
+| `scripts/users.mjs` | 사용자 추가·재발급·삭제·목록, 관리자 계정 관리(`admin …`) |
+| `wrangler.toml` | 운영 배포에 KV `PROGRESS` 연결 |
 | `scripts/dev-server.mjs` | `npm run dev:pages` 로컬 실행 |
 
-**계정 관리** (터미널, wrangler 로그인 필요. 비밀번호 해시는 `scripts/users.local.json`에만 남고 git에서 빠집니다)
+**일반 사용자**: 화면과 명령어 어느 쪽으로 해도 같은 목록(KV)이 바뀌고, 재배포 없이 바로 적용됩니다. 임시 비밀번호는 한 번만 보입니다.
+
+- 화면: 관리자로 로그인 → 프로필 › **사용자 관리**
+- 명령어(wrangler 로그인 필요):
 
 ```bash
-node scripts/users.mjs add 아이디          # 비밀번호 두 번 입력 (같은 아이디면 변경)
-node scripts/users.mjs add 아이디 --gen    # 임시 비밀번호를 만들어 한 번만 보여 줌
+node scripts/users.mjs add 아이디 [메모]
+node scripts/users.mjs reset 아이디        # 비밀번호 재발급
 node scripts/users.mjs remove 아이디
-node scripts/users.mjs list
-node scripts/users.mjs push                # 운영 환경 Secret USERS 반영(처음엔 SESSION_SECRET도 만듦)
+node scripts/users.mjs list                # 관리자·일반 모두
 ```
 
-`push` 뒤에는 Cloudflare → Deployments에서 최근 운영 배포를 Retry 하거나 master에 새로 머지해야 적용됩니다. 비밀번호를 바꾸거나 계정을 빼면 그 사람의 로그인은 바로 끊깁니다. PR 미리보기 배포는 Secret이 운영 환경에만 있어 503이 정상입니다.
+**관리자(비상) 계정**: 명령어로만 바꿉니다. 비밀번호 해시는 `scripts/users.local.json`에만 남고 git에서 빠집니다.
+
+```bash
+node scripts/users.mjs admin add 아이디          # 비밀번호 두 번 입력 (같은 아이디면 변경)
+node scripts/users.mjs admin add 아이디 --gen    # 임시 비밀번호를 만들어 한 번만 보여 줌
+node scripts/users.mjs admin remove 아이디
+node scripts/users.mjs admin push                # 운영 환경 Secret USERS 반영(처음엔 SESSION_SECRET도 만듦)
+```
+
+`admin push` 뒤에는 Cloudflare → Deployments에서 최근 운영 배포를 Retry 하거나 master에 새로 머지해야 적용됩니다. 비밀번호를 바꾸거나 계정을 빼면 그 사람의 로그인은 바로 끊깁니다. PR 미리보기 배포는 Secret이 운영 환경에만 있어 503이 정상입니다.
 
 ## 구조
 
@@ -87,4 +119,4 @@ node scripts/users.mjs push                # 운영 환경 Secret USERS 반영(�
 ## 문서
 
 - [작업계획서](docs/작업계획서_v2.1_20270102.md) — 목표, 범위, 단계(UI 개편·중학 확장 포함), 테스트, 다음 액션
-- [인증설계](docs/인증설계_v2.2_20270102.md) — 로그인 계정 · 아이 프로필 · 기록 동기화 · 계정 관리 · Cloudflare 설정
+- [인증설계](docs/인증설계_v2.3_20270102.md) — 로그인 계정 · 아이 프로필 · 기록 동기화 · 계정 관리 · Cloudflare 설정

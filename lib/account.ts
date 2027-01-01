@@ -13,7 +13,8 @@ import { markChanged } from "@/lib/changes";
 import type { Grade } from "@/types/problem";
 import type { UserProfile } from "@/types/user";
 
-export type Account = { id: string; name: string };
+/** admin: 사용자 관리 화면을 쓸 수 있는지(실제 확인은 서버가 한다) */
+export type Account = { id: string; name: string; admin?: boolean };
 /** updatedAt: 이름·학년을 마지막으로 바꾼 시각(기기 간 합치기용) */
 export type Child = { id: string; name: string; grade: Grade; updatedAt?: number };
 export type AccountMode = "server" | "offline" | "local";
@@ -129,10 +130,13 @@ export async function loadMe(): Promise<LoadOutcome> {
   if (res.status === 401) return { redirect: `/_auth/login?next=${encodeURIComponent(location.pathname + location.search)}` };
   const data = res.ok && (res.headers.get("Content-Type") || "").includes("application/json") ? await res.json().catch(() => null) : null;
   if (!data?.ok) {
+    // 서버가 잠시 고장 났을 때(5xx) 로그인한 아이 대신 기기 저장 모드의 아이로 바뀌지 않게 한다
+    const cached = res.status >= 500 ? read<Account | null>(CACHE_KEY, null) : null;
+    if (cached) return { mode: "offline", account: cached, children: loadChildren(cached) };
     // Functions가 없는 곳(npm run dev 등): 기기 저장 모드
     return { mode: "local", account: null, children: loadChildren(null) };
   }
-  const account: Account = { id: data.account.id, name: data.account.name ?? data.account.id };
+  const account: Account = { id: data.account.id, name: data.account.name ?? data.account.id, admin: Boolean(data.account.admin) };
   write(CACHE_KEY, account);
   return { mode: "server", account, children: loadChildren(account) };
 }

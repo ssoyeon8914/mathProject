@@ -63,15 +63,19 @@ describe("아이 프로필 (기기 저장 모드)", () => {
 });
 
 describe("서버 모드(로그인 계정)", () => {
-  const me = () =>
-    new Response(JSON.stringify({ ok: true, account: { id: "mom", name: "mom" } }), { status: 200, headers: { "Content-Type": "application/json" } });
+  const me = (admin = false) =>
+    new Response(JSON.stringify({ ok: true, account: { id: "mom", name: "mom", admin } }), { status: 200, headers: { "Content-Type": "application/json" } });
 
-  it("로그인 계정·로그아웃을 보여 주고, 계정 관리 화면은 없다", async () => {
+  it("로그인 계정·로그아웃을 보여 주고, 사용자 관리는 관리자에게만 보인다", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => me()));
     await renderWithAuth(<ProfileClient />);
     expect(screen.getByText("mom")).toBeTruthy();
     expect(screen.getByRole("link", { name: "로그아웃" }).getAttribute("href")).toBe("/_auth/logout");
-    expect(screen.queryByRole("link", { name: "계정 관리" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /사용자 관리/ })).toBeNull();
+    cleanup();
+    vi.stubGlobal("fetch", vi.fn(async () => me(true)));
+    await renderWithAuth(<ProfileClient />);
+    expect(screen.getByRole("link", { name: /사용자 관리/ }).getAttribute("href")).toBe("/admin");
   });
 
   it("아이를 모두 지우면 홈이 추가를 안내한다", async () => {

@@ -24,7 +24,7 @@ let env: Record<string, unknown>;
 
 async function server(path: string, init: RequestInit = {}) {
   if (!online) throw new TypeError("offline");
-  const cookie = (await sessionCookie(env, login)).split(";")[0];
+  const cookie = (await sessionCookie(env, login, JSON.parse(env.USERS as string)[login])).split(";")[0];
   // jsdom의 Request는 Cookie 헤더를 막으므로 서버가 쓰는 부분만 흉내 낸다
   const headers = new Map(Object.entries({ cookie, origin: O, accept: "application/json" }));
   const request = { url: O + path, method: init.method ?? "GET", headers: { get: (k: string) => headers.get(k.toLowerCase()) ?? null }, text: async () => String(init.body) };
