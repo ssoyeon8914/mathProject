@@ -231,6 +231,28 @@ describe("풀이 화면", () => {
     expect(screen.getByText("2 / 2")).toBeTruthy();
   });
 
+  it("다른 아이가 풀던 세트는 열지 않고 홈으로 보내며, 시작한 아이로 돌아오면 다시 열린다", () => {
+    const open = () =>
+      render(
+        <AuthProvider>
+          <QuizClient />
+        </AuthProvider>,
+      );
+    loginWithName("형");
+    saveQuizConfig(config({ problemCount: 1 }));
+    saveQuizProblems([problem({ id: "o1", prompt: "3 + 4 = ?", answer: "7" })]);
+
+    loginWithName("동생");
+    open();
+    expect(screen.queryByText("3 + 4 = ?")).toBeNull();
+    expect(router.replace).toHaveBeenCalledWith("/");
+    cleanup();
+
+    loginWithName("형");
+    open();
+    expect(screen.getByText("3 + 4 = ?")).toBeTruthy();
+  });
+
   it("마지막 문제를 답한 뒤 새로고침하면 세트를 한 번만 마무리한다 (StrictMode 이중 실행에도)", () => {
     const answered: Attempt = {
       problemId: "f1",
