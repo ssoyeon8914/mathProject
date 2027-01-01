@@ -47,7 +47,7 @@ export default function RootLayout({
 }>) {
   return (
     // data-theme은 아래 스크립트가 그리기 전에 붙이므로 서버 HTML과 다를 수 있다
-    <html lang="ko" className={`${body.variable} ${display.variable} h-full`} suppressHydrationWarning>
+    <html lang="ko" className={`${body.variable} ${display.variable} min-h-full`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
