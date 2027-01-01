@@ -111,13 +111,16 @@ function generatePolygonArea(_grade: Grade, difficulty: Difficulty): Problem {
 function generateCircle(_grade: Grade, difficulty: Difficulty): Problem {
   const PI = 3.14;
   if (Math.random() < 0.5) {
+    // 반지름 또는 지름을 주고 원주를 묻는다
+    const givenDiameter = Math.random() < 0.5;
     const radius = randomInt(1, difficulty === "hard" ? 20 : 10);
-    const diameter = radius * 2;
+    const diameter = givenDiameter ? randomInt(3, difficulty === "hard" ? 30 : 15) : radius * 2;
     const answer = diameter * PI;
+    const given = givenDiameter ? `지름이 ${diameter}cm` : `반지름이 ${radius}cm`;
     return {
       id: createProblemId("cir"),
       topicId: "circle",
-      prompt: `반지름이 ${radius}cm인 원의 원주는 몇 cm일까요? (원주율 3.14)`,
+      prompt: `${given}인 원의 원주는 몇 cm일까요? (원주율 3.14)`,
       answer: formatDecimal(answer, 2),
       displayAnswer: `${formatDecimal(answer, 2)}cm`,
       explanation: `원주 = 지름 × 원주율 = ${diameter} × 3.14 = ${formatDecimal(answer, 2)}cm예요.`,
