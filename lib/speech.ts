@@ -1,6 +1,8 @@
 /**
  * 문제 글을 소리 내어 읽기 좋게 바꾼다. 기호는 한국어 낱말로, 분수 a/b는 "b분의 a"로 읽는다.
  * 예: "3/4 + 1/4 = ?" → "4분의 3 더하기 4분의 1, 답은 얼마일까요"
+ * 음수 부호(맨 앞, 괄호·등호·연산 기호·쉼표 바로 뒤의 −)는 "빼기"가 아니라 "마이너스"로 읽는다.
+ * 예: "(−3) + 5" → "(마이너스 3) 더하기 5", "x − y" → "x 빼기 y"
  */
 export function toSpeechText(prompt: string): string {
   return prompt
@@ -8,6 +10,7 @@ export function toSpeechText(prompt: string): string {
     .replace(/(\d+)와 (\d+)\/(\d+)/g, "$1와 $3분의 $2")
     .replace(/(\d+)\/(\d+)/g, "$2분의 $1")
     .replace(/\s*=\s*\?\s*$/, ", 답은 얼마일까요")
+    .replace(/(^|[(=+×÷,]\s*)[−-]\s*(?=[\dxy(])/g, "$1마이너스 ")
     .replace(/\+/g, " 더하기 ")
     .replace(/[−-]/g, " 빼기 ")
     .replace(/×/g, " 곱하기 ")

@@ -3,7 +3,7 @@ import { generateProblem } from "@/lib/problems/generators";
 import { expressionsEquivalent } from "@/lib/problems/expression";
 import { checkAnswer } from "@/lib/problems/checker";
 import { GRADES, gradeLabel, isSecondary } from "@/lib/curriculum/topics";
-import { areasForGrade, buildAdventurePath } from "@/lib/adventure";
+import { areasForGrade, buildAdventurePath, lockChecker } from "@/lib/adventure";
 import type { Difficulty, ScoreRecord } from "@/types/problem";
 
 const DIFFS: Difficulty[] = ["easy", "medium", "hard"];
@@ -91,6 +91,13 @@ describe("secondary grades", () => {
     const open = buildAdventurePath(8, "relation", [score(9)], []);
     expect(open.every((n) => !n.locked)).toBe(true);
     expect(open.find((n) => n.isCurrent)?.topic.id).toBe("simultaneous");
+  });
+
+  it("shares one lock rule between the tree and the dashboard", () => {
+    const isLocked = lockChecker([], []);
+    expect(isLocked("simultaneous", 8).map((t) => t.id)).toEqual(["linear-equation"]);
+    expect(isLocked("integer-ops", 7)).toEqual([]);
+    expect(isLocked("division", 4)).toEqual([]); // 초등은 잠그지 않음
   });
 
   it("never locks elementary stops", () => {
