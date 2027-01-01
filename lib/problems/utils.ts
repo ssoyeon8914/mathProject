@@ -66,6 +66,16 @@ export function pickFrom<T>(items: readonly T[]): T {
   return items[randomInt(0, items.length - 1)];
 }
 
+/** 순서를 섞은 새 배열 */
+export function shuffle<T>(items: readonly T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = randomInt(0, i);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
 // ── 조사 ─────────────────────────────────────────────────────
 /** 숫자 0~9를 읽을 때 마지막 음절의 받침 (영·일·이·삼·사·오·육·칠·팔·구) */
 const DIGIT_FINAL: { has: boolean; rieul: boolean }[] = [

@@ -78,7 +78,7 @@ describe("adventure path", () => {
   });
 
   it("only offers areas that have topics in the grade", () => {
-    expect(areasForGrade(1)).toEqual(["number", "geometry"]);
+    expect(areasForGrade(1)).toEqual(["number", "relation", "geometry"]);
     expect(areasForGrade(5)).toEqual(["number", "relation", "geometry", "data"]);
   });
 });

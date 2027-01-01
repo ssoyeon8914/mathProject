@@ -296,3 +296,26 @@ describe("풀이 화면", () => {
     expect(document.activeElement).toBe(next); // Enter 한 번 더 누르면 넘어가도록 포커스
   });
 });
+
+describe("풀이 화면 — 글자 보기(시계)", () => {
+  const clock = (id: string, hour: number) =>
+    problem({
+      id, topicId: "clock", prompt: "시계가 가리키는 시각은?", answer: `${hour}시`, inputType: "choice",
+      choices: [`${hour}시`, `${hour + 1}시`, `${hour}시 30분`], visual: { kind: "clock", hour, minute: 0 },
+    });
+
+  it("보기를 골라 채점하고, 글이 같아도 시계가 다르면 오답이 따로 담긴다", () => {
+    start([clock("a", 3), clock("b", 7)]);
+    expect(screen.getByRole("img", { name: "시계" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "3" }); // 숫자 키로는 답이 만들어지지 않는다
+    expect((screen.getByRole("button", { name: "답을 골라 보세요" }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("radio", { name: "3시 30분" }));
+    click("이걸로 할래요");
+    click("다음 문제");
+    fireEvent.click(screen.getByRole("radio", { name: "8시" }));
+    click("이걸로 할래요");
+    click("결과 보기");
+    expect(getAllWrongNotes().map((n) => n.correctAnswer).sort()).toEqual(["3시", "7시"]);
+  });
+});

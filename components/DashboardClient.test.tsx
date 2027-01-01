@@ -59,8 +59,9 @@ describe("진도 대시보드", () => {
 
     expect(screen.getByText("중2 유형 진도")).toBeTruthy();
     const rows = within(progressSection()).getAllByRole("listitem");
-    expect(rows).toHaveLength(2);
-    for (const row of rows) {
+    const locked = rows.filter((row) => within(row).queryByText(/일차함수|연립일차방정식/));
+    expect(locked).toHaveLength(2);
+    for (const row of locked) {
       expect(within(row).getByText(/🔒 일차방정식 먼저/)).toBeTruthy();
       const button = within(row).getByRole("button", { name: "🔒" }) as HTMLButtonElement;
       expect(button.disabled).toBe(true);

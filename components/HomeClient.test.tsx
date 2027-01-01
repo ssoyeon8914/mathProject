@@ -31,15 +31,15 @@ afterEach(() => cleanup());
 describe("홈 — 탐험 지도", () => {
   it("오늘의 탐험 '출발'은 지금 여기 정거장을 바로 시작하고 설정을 기억한다", async () => {
     await renderWithAuth(<HomeClient />);
-    expect(screen.getByText("덧셈 10문제")).toBeTruthy(); // 기록 없는 2학년: 첫 정거장
+    expect(screen.getByText("수 세기와 비교 10문제")).toBeTruthy(); // 기록 없는 2학년: 첫 정거장
     click("출발 ▶");
-    expect(loadQuizConfig()).toMatchObject({ topicId: "addition", grade: 2, problemCount: 10, mode: "practice" });
-    expect(getPracticePrefs()).toMatchObject({ grade: 2, topicId: "addition" });
+    expect(loadQuizConfig()).toMatchObject({ topicId: "number-sense", grade: 2, problemCount: 10, mode: "practice" });
+    expect(getPracticePrefs()).toMatchObject({ grade: 2, topicId: "number-sense" });
     expect(router.push).toHaveBeenCalledWith("/quiz");
   });
 
   it("그 학년 기록으로 별을 매기고 별 2개가 안 된 첫 정거장을 '지금 여기'로 둔다", async () => {
-    seed("scores", [score("addition", 2, 10), score("addition", 2, 9), score("addition", 1, 10)]);
+    seed("scores", [score("number-sense", 2, 10), score("addition", 2, 10), score("addition", 2, 9), score("addition", 1, 10)]);
     await renderWithAuth(<HomeClient />);
     expect(screen.getByRole("button", { name: "덧셈, 별 3개" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "뺄셈, 별 0개, 지금 여기" })).toBeTruthy();
@@ -109,7 +109,7 @@ describe("홈 — 키보드", () => {
   it("영역 탭은 고른 탭만 Tab으로 들어오고, 화살표 키로 옮기면 지도도 바뀐다", async () => {
     await renderWithAuth(<HomeClient />);
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((t) => t.tabIndex)).toEqual([0, -1, -1]);
+    expect(tabs.map((t) => t.tabIndex)).toEqual([0, -1, -1, -1]);
     expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(tabs[0].id);
 
     tabs[0].focus();
@@ -120,7 +120,7 @@ describe("홈 — 키보드", () => {
     expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(selected.id);
 
     fireEvent.keyDown(selected, { key: "End" });
-    expect(screen.getByRole("tab", { selected: true }).textContent).toBe("도형·측정");
+    expect(screen.getByRole("tab", { selected: true }).textContent).toBe("자료");
     fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" }); // 끝에서 처음으로
     expect(screen.getByRole("tab", { selected: true }).textContent).toBe("수와 연산");
   });
@@ -143,12 +143,11 @@ describe("홈 — 중고등 기술 트리", () => {
     expect(start.disabled).toBe(true);
   });
 
-  it("모든 단원이 잠긴 학년(처음 고른 중2)은 오늘의 탐험이 앞 단원(중1)으로 안내한다", async () => {
-    seed("practice-prefs", { grade: 8, topicId: "simultaneous", difficulty: "medium", problemCount: 10, timed: false });
+  it("모든 단원이 잠긴 영역(처음 고른 중1 규칙·관계)은 오늘의 탐험이 앞 단원으로 안내한다", async () => {
+    seed("practice-prefs", { grade: 7, topicId: "algebra-simplify", difficulty: "medium", problemCount: 10, timed: false });
     await renderWithAuth(<HomeClient />);
-    expect(screen.getByText(/일차방정식 10문제/)).toBeTruthy();
-    expect(screen.getByText("(중1)")).toBeTruthy();
+    expect(screen.getByText(/정수의 계산 10문제/)).toBeTruthy();
     click("출발 ▶");
-    expect(loadQuizConfig()).toMatchObject({ topicId: "linear-equation", grade: 7 });
+    expect(loadQuizConfig()).toMatchObject({ topicId: "integer-ops", grade: 7 });
   });
 });

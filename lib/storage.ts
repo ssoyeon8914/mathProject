@@ -8,7 +8,7 @@ import type {
 } from "@/types/problem";
 import { ensureCurrentUser, getCurrentUser } from "@/lib/auth";
 import { markChanged } from "@/lib/changes";
-import { MAX_NOTES, MAX_SCORES } from "@/lib/merge";
+import { MAX_NOTES, MAX_SCORES, problemKey } from "@/lib/merge";
 
 const LEGACY_SCORES_KEY = "math-kids:scores";
 const LEGACY_WRONG_NOTES_KEY = "math-kids:wrong-notes";
@@ -142,8 +142,8 @@ export function addWrongNotesFromAttempts(attempts: Attempt[]): void {
 
   // 같은 문제를 또 틀리면 노트를 하나 더 쌓지 않고, 아직 안 푼 이전 노트를 최신 것으로 바꾼다.
   const latest = new Map<string, WrongNoteItem>();
-  for (const note of additions) latest.set(note.prompt, note);
-  const kept = existing.filter((n) => n.resolved || !latest.has(n.prompt));
+  for (const note of additions) latest.set(problemKey(note), note);
+  const kept = existing.filter((n) => n.resolved || !latest.has(problemKey(n)));
   // 개수를 넘으면 이미 푼(해결된) 노트부터 버려서, 아직 안 푼 오답이 밀려나지 않게 한다.
   const ordered = [
     ...latest.values(),

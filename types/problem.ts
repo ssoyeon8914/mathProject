@@ -3,8 +3,8 @@ import type { Reward } from "@/types/growth";
 export type Difficulty = "easy" | "medium" | "hard";
 /** 1~6 초등, 7~9 중학교(중1~중3), 10~12 고등학교(고1~고3) */
 export type Grade = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
-/** number: 수(음수·소수 포함) · fraction: 분수 · expression: 문자식(x, y) */
-export type InputType = "number" | "fraction" | "expression";
+/** number: 수(음수·소수 포함) · fraction: 분수 · expression: 문자식(x, y) · choice: 글자 보기 고르기(choices 필수) */
+export type InputType = "number" | "fraction" | "expression" | "choice";
 
 export type PromptLayout = "equation" | "story";
 
@@ -17,7 +17,29 @@ export type ProblemVisual =
   /** 분수 막대: 분모가 같은 두 분수의 덧셈·뺄셈 */
   | { kind: "fractionBars"; op: "+" | "−"; den: number; a: number; b: number }
   /** 일차방정식 저울: 왼쪽 x 블록 xCount개 + 1 블록 ones개 = 오른쪽 right */
-  | { kind: "balance"; xCount: number; ones: number; right: number };
+  | { kind: "balance"; xCount: number; ones: number; right: number }
+  /** 시계 */
+  | { kind: "clock"; hour: number; minute: number }
+  /** 수 모형: 백 모형·십 모형·낱개 */
+  | { kind: "blocks"; hundreds: number; tens: number; ones: number }
+  /** 길이 비교: 칸으로 나눈 띠 */
+  | { kind: "lengths"; items: LabeledValue[] }
+  /** 자로 재기: from 눈금부터 to 눈금까지 놓인 연필 (cm) */
+  | { kind: "ruler"; from: number; to: number }
+  /** dots: ○ 그래프 · histogram: 붙어 있는 막대(도수분포) */
+  | { kind: "chart"; style: "dots" | "histogram"; items: LabeledValue[] }
+  /** 좌표평면(−6~6): 점 하나와, 있으면 원점을 지나는 직선 y = slope·x */
+  | { kind: "plane"; x: number; y: number; label: string; slope?: number }
+  /** 평행선과 한 직선: given은 주어진 각, x는 동위각·엇각·같은 쪽 안쪽 각 */
+  | { kind: "parallel"; given: number; x: "corresponding" | "alternate" | "interior" }
+  /** 평행선 사이에서 꺾인 선: 꺾인 곳의 각이 x */
+  | { kind: "zigzag"; a: number; b: number }
+  /** 이등변삼각형: 꼭지각과 두 밑각에 적을 글 */
+  | { kind: "isosceles"; apexAngle: number; apex: string; base: string }
+  /** 직각삼각형: 밑변·높이와 세 변에 적을 글 */
+  | { kind: "rightTriangle"; width: number; height: number; labels: { width: string; height: string; hypotenuse: string } };
+
+export type LabeledValue = { label: string; value: number };
 
 /** 2022 개정 교육과정 4개 영역 */
 export type Area = "number" | "relation" | "geometry" | "data";
@@ -41,7 +63,7 @@ export interface Problem {
   steps?: string[];
   /** 문제와 함께 보여 줄 그림 */
   visual?: ProblemVisual;
-  /** 보기 고르기(저학년): 있으면 자판 대신 큰 보기 버튼으로 답한다 */
+  /** 보기 고르기(저학년·글자 답): 있으면 자판 대신 큰 보기 버튼으로 답한다 */
   choices?: string[];
 }
 

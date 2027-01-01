@@ -1,10 +1,47 @@
 import type { Difficulty, Grade, Problem } from "@/types/problem";
-import { createProblemId, formatDecimal, josa, pickFrom, randomInt } from "./utils";
+import { createProblemId, formatDecimal, josa, pickFrom, randomInt, shuffle } from "./utils";
 
 type Generator = (grade: Grade, difficulty: Difficulty) => Problem;
 
 // ── 규칙 찾기 ─────────────────────────────────────────────────
-function generatePattern(_grade: Grade, difficulty: Difficulty): Problem {
+/** 1학년: 모양이 되풀이되는 규칙과 1·2·5·10씩 뛰어 세기(보통부터는 거꾸로도) */
+function generateFirstPattern(difficulty: Difficulty): Problem {
+  const base = { id: createProblemId("pat"), topicId: "pattern", promptLayout: "story" as const };
+  if (Math.random() < 0.3) {
+    const shapes = shuffle(["○", "△", "□"]);
+    const unit = pickFrom(
+      difficulty === "easy" ? [[0, 1], [0, 1, 2]] : [[0, 0, 1], [0, 1, 1], [0, 1, 2], [0, 1, 0, 2]],
+    ).map((i) => shapes[i]);
+    const shown = unit.length * 2 + randomInt(0, unit.length - 1);
+    const answer = unit[shown % unit.length];
+    return {
+      ...base,
+      prompt: `${Array.from({ length: shown }, (_, i) => unit[i % unit.length]).join(" ")} ? — 다음에 올 모양은?`,
+      answer,
+      displayAnswer: answer,
+      explanation: `${unit.join(" ")} 모양이 되풀이돼요. 다음은 ${answer} 모양이에요.`,
+      inputType: "choice",
+      choices: ["○", "△", "□"],
+    };
+  }
+  const step = pickFrom(difficulty === "easy" ? [1, 2, 5, 10] : [2, 3, 5, 10]);
+  const down = difficulty !== "easy" && Math.random() < 0.4;
+  const first = randomInt(1, difficulty === "hard" ? 40 : 20);
+  const up = Array.from({ length: 5 }, (_, i) => first + step * i);
+  const seq = down ? up.reverse() : up;
+  const answer = seq[4];
+  return {
+    ...base,
+    prompt: `${seq.slice(0, 4).join(", ")}, ? — 다음에 올 수는?`,
+    answer: String(answer),
+    displayAnswer: String(answer),
+    explanation: `${step}씩 ${down ? "작아지는" : "커지는"} 규칙이에요. ${seq[3]} ${down ? "−" : "+"} ${step} = ${josa(answer, "이에요/예요")}.`,
+    inputType: "number",
+  };
+}
+
+function generatePattern(grade: Grade, difficulty: Difficulty): Problem {
+  if (grade === 1) return generateFirstPattern(difficulty);
   const useMultiply = difficulty !== "easy" && Math.random() < 0.4;
   if (useMultiply) {
     const ratio = randomInt(2, 3);
