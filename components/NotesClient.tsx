@@ -9,7 +9,7 @@ import {
   getWrongNotes,
   removeWrongNote,
 } from "@/lib/storage";
-import { formatUserAnswer } from "@/lib/problems/utils";
+import { displayUserAnswer } from "@/lib/problems/utils";
 import type { WrongNoteItem } from "@/types/problem";
 
 export function NotesClient() {
@@ -92,7 +92,7 @@ export function NotesClient() {
                       {note.prompt}
                     </p>
                     <p className="mt-2 text-sm text-ink/80">
-                      그때 답: {formatUserAnswer(note.userAnswer)} · 정답: {note.displayAnswer}
+                      그때 답: {displayUserAnswer(note.userAnswer, note.inputType)} · 정답: {note.displayAnswer}
                     </p>
                     <p className="mt-1 text-sm text-brand-strong/70">{note.explanation}</p>
                   </div>

@@ -1,4 +1,4 @@
-import { AREAS, getTopicById, getTopicsForGrade } from "@/lib/curriculum/topics";
+import { AREAS, getTopicById, getTopicsForGrade, isSecondary } from "@/lib/curriculum/topics";
 import { buildTopicProgress, type TopicProgress } from "@/lib/dashboard";
 import type { Area, Grade, ScoreRecord, TopicDefinition, WrongNoteItem } from "@/types/problem";
 
@@ -10,6 +10,10 @@ export type MapNode = {
   progress: TopicProgress;
   /** 지도에서 "지금 여기!"로 표시할 정거장 */
   isCurrent: boolean;
+  /** 중고등 기술 트리: 앞 단원(중고등 유형)의 별이 2개가 안 되면 잠근다 */
+  locked: boolean;
+  /** 잠근 이유가 된 앞 단원 */
+  lockedBy: TopicDefinition[];
 };
 
 /** 별 3개를 받으려면 이 문제 수 이상을 풀어야 한다 (한 세트만 잘 풀고 끝나지 않게) */
@@ -35,7 +39,7 @@ export function areasForGrade(grade: Grade): Area[] {
 /**
  * 학년·영역의 탐험 지도 정거장. 순서는 교육과정 목록(topics.ts) 순서다.
  * 별은 그 학년에서 푼 기록으로만 센다. (1학년 덧셈 기록이 3학년 덧셈 별이 되지 않게)
- * "지금 여기"는 아직 별 2개가 안 된 첫 정거장, 다 됐으면 마지막 정거장이다.
+ * "지금 여기"는 잠기지 않은 정거장 중 아직 별 2개가 안 된 첫 정거장, 다 됐으면 마지막 열린 정거장이다.
  */
 export function buildAdventurePath(
   grade: Grade,
@@ -49,13 +53,22 @@ export function buildAdventurePath(
       wrongNotes,
     ).map((p) => [p.topicId, p]),
   );
-  const nodes = getTopicsForGrade(grade)
+  // 앞 단원은 다른 학년(예: 중1 일차방정식 → 중2 연립방정식)일 수 있어 모든 학년 기록으로 본다
+  const anyGradeStars = new Map(buildTopicProgress(scores, wrongNotes).map((p) => [p.topicId, topicStars(p)]));
+  const nodes: MapNode[] = getTopicsForGrade(grade)
     .filter((t) => t.area === area)
     .map((topic) => {
       const progress = progressById.get(topic.id)!;
-      return { topic, progress, stars: topicStars(progress), isCurrent: false };
+      // 초등은 잠그지 않는다(안내만). 중고등은 중고등 앞 단원을 먼저 하게 한다.
+      const lockedBy = isSecondary(grade)
+        ? prerequisitesOf(topic.id).filter(
+            (t) => t.grades.every((g) => isSecondary(g)) && (anyGradeStars.get(t.id) ?? 0) < 2,
+          )
+        : [];
+      return { topic, progress, stars: topicStars(progress), isCurrent: false, locked: lockedBy.length > 0, lockedBy };
     });
-  const current = nodes.find((n) => n.stars < 2) ?? nodes[nodes.length - 1];
+  const open = nodes.filter((n) => !n.locked);
+  const current = open.find((n) => n.stars < 2) ?? open[open.length - 1];
   if (current) current.isCurrent = true;
   return nodes;
 }

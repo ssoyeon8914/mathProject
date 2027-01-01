@@ -1,8 +1,10 @@
 import type { Reward } from "@/types/growth";
 
 export type Difficulty = "easy" | "medium" | "hard";
-export type Grade = 1 | 2 | 3 | 4 | 5 | 6;
-export type InputType = "number" | "fraction";
+/** 1~6 초등, 7~9 중학교(중1~중3), 10~12 고등학교(고1~고3) */
+export type Grade = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+/** number: 수(음수·소수 포함) · fraction: 분수 · expression: 문자식(x, y) */
+export type InputType = "number" | "fraction" | "expression";
 
 export type PromptLayout = "equation" | "story";
 
@@ -13,7 +15,9 @@ export type ProblemVisual =
   /** 곱셈 묶음: each개씩 groups묶음 */
   | { kind: "array"; each: number; groups: number }
   /** 분수 막대: 분모가 같은 두 분수의 덧셈·뺄셈 */
-  | { kind: "fractionBars"; op: "+" | "−"; den: number; a: number; b: number };
+  | { kind: "fractionBars"; op: "+" | "−"; den: number; a: number; b: number }
+  /** 일차방정식 저울: 왼쪽 x 블록 xCount개 + 1 블록 ones개 = 오른쪽 right */
+  | { kind: "balance"; xCount: number; ones: number; right: number };
 
 /** 2022 개정 교육과정 4개 영역 */
 export type Area = "number" | "relation" | "geometry" | "data";

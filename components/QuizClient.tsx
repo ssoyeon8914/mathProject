@@ -8,10 +8,13 @@ import { NumberKeypad, type ExtraKey } from "@/components/NumberKeypad";
 import { ProgressBar } from "@/components/ProgressBar";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { FractionDisplay, type FractionPart } from "@/components/FractionDisplay";
-import { getTopicById } from "@/lib/curriculum/topics";
+import { getTopicById, isSecondary } from "@/lib/curriculum/topics";
 import { ProblemVisual } from "@/components/ProblemVisual";
 import { canSpeak, speak, stopSpeaking, toSpeechText } from "@/lib/speech";
 import { awardSet } from "@/lib/growth";
+import { applyTheme } from "@/lib/theme";
+import { ExpressionKeypad } from "@/components/ExpressionKeypad";
+import { parseExpression, prettyExpression } from "@/lib/problems/expression";
 import { checkAnswer } from "@/lib/problems";
 import { generateProblemSet } from "@/lib/problems/generators";
 import {
@@ -32,6 +35,7 @@ import {
   markWrongNoteResolved,
   saveLastSession,
   saveScoreRecord,
+  getLearnerGrade,
 } from "@/lib/storage";
 import type { Attempt, Problem, QuizSession } from "@/types/problem";
 
@@ -146,6 +150,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
 
   const current = problems[index];
   const isFraction = current?.inputType === "fraction";
+  const isExpression = current?.inputType === "expression";
   const showDecimal = !!current?.allowDecimalInput;
   const showNegative = !!current?.allowNegativeInput;
   const topicName = current ? getTopicById(current.topicId)?.name : undefined;
@@ -186,6 +191,11 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
     },
     [config.mode, router],
   );
+
+  // 중고등 세트면 차분한 화면 색
+  useEffect(() => {
+    applyTheme(config.mode === "wrong-notes" ? getLearnerGrade() : config.grade);
+  }, [config.grade, config.mode]);
 
   // 마지막 문제를 답한 뒤 결과 화면으로 가기 전에 새로고침한 경우
   useEffect(() => {
@@ -232,6 +242,11 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isExpression && /^[0-9xyXY+\-*/^().]$/.test(event.key)) {
+        event.preventDefault();
+        insertToken(event.key === "*" ? "" : event.key.toLowerCase());
+        return;
+      }
       if (event.key >= "0" && event.key <= "9") {
         event.preventDefault();
         appendDigit(event.key);
@@ -259,7 +274,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keypad helpers close over latest input state
-  }, [feedback, isFraction, showDecimal, showNegative, answer, mixed, fracWhole, fracNum, fracDen, fracPart]);
+  }, [feedback, isFraction, isExpression, showDecimal, showNegative, answer, mixed, fracWhole, fracNum, fracDen, fracPart]);
 
   function resetInputs() {
     stopSpeaking();
@@ -281,8 +296,18 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
     setAnswer((v) => (v + digit).slice(0, 8));
   }
 
+  /** 식 입력: 계산용 기호를 뒤에 붙인다 */
+  function insertToken(token: string) {
+    if (feedback || !token) return;
+    setAnswer((v) => (v + token).slice(0, 30));
+  }
+
   function backspace() {
     if (feedback) return;
+    if (isExpression) {
+      setAnswer((v) => (v.endsWith("^2") ? v.slice(0, -2) : v.slice(0, -1)));
+      return;
+    }
     if (isFraction) {
       // 지금 칸이 비어 있으면 앞 칸으로 돌아간다 (키보드로 앞 칸에 돌아갈 방법)
       if (!fracValue[fracPart]) moveFracPart(-1);
@@ -328,6 +353,8 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
 
   /** 지금 입력으로 만든 답. 아직 낼 수 없으면 null */
   function buildAnswer(): string | null {
+    // 식은 끝까지 읽을 수 있을 때만 낼 수 있다 (예: "2x+" 는 아직)
+    if (isExpression) return answer && parseExpression(answer) ? answer : null;
     if (!isFraction) return answer && answer !== "-" ? answer : null;
     if (mixed) {
       // 대분수: 자연수는 꼭, 분자·분모는 둘 다 쓰거나 둘 다 비운다
@@ -446,7 +473,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
           )}
         </div>
         <p
-          className={`mt-2 font-[family-name:var(--font-display)] text-ink ${
+          className={`mt-2 font-[family-name:var(--font-display)] whitespace-pre-line text-ink ${
             current.promptLayout === "story" ? "text-2xl leading-relaxed sm:text-[1.7rem]" : "text-5xl sm:text-6xl"
           }`}
         >
@@ -482,6 +509,18 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
                   </button>
                 );
               })}
+            </div>
+          ) : isExpression ? (
+            <div className="flex items-baseline gap-2">
+              {/y = \?$/.test(current.prompt) && <span className="text-3xl font-bold text-ink/60">y =</span>}
+              <div
+                className="min-w-[10rem] border-b-4 border-brand px-3 pb-1 text-4xl font-bold text-brand-strong"
+                aria-live="polite"
+                aria-label={answer ? `입력한 식 ${prettyExpression(answer)}` : "식을 입력하세요"}
+              >
+                {prettyExpression(answer)}
+                {!feedback && <span className="answer-caret" aria-hidden />}
+              </div>
             </div>
           ) : isFraction ? (
             <>
@@ -524,7 +563,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
       {feedback ? (
         <FeedbackBanner
           isCorrect={feedback.isCorrect}
-          userAnswer={feedback.userAnswer}
+          userAnswer={isExpression ? prettyExpression(feedback.userAnswer) : feedback.userAnswer}
           displayAnswer={current.displayAnswer}
           explanation={current.explanation}
           steps={current.steps}
@@ -532,11 +571,16 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
           noteStatus={config.mode === "wrong-notes" ? "kept" : "added"}
           onNext={goNext}
           isLast={index >= problems.length - 1}
+          secondary={isSecondary(config.grade)}
         />
       ) : (
         <div className="rounded-3xl bg-white p-3 shadow-[0_4px_0_var(--color-surface-line)]">
-          {!current.choices && (
-            <NumberKeypad onDigit={appendDigit} onBackspace={backspace} onClear={clearAll} extraKeys={extraKeys} />
+          {isExpression ? (
+            <ExpressionKeypad onInsert={insertToken} onBackspace={backspace} onClear={clearAll} />
+          ) : (
+            !current.choices && (
+              <NumberKeypad onDigit={appendDigit} onBackspace={backspace} onClear={clearAll} extraKeys={extraKeys} />
+            )
           )}
           <button
             type="button"
@@ -544,7 +588,13 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
             className={`btn-primary w-full text-lg ${current.choices ? "" : "mt-3"}`}
             disabled={buildAnswer() === null}
           >
-            {current.choices ? (answer ? "이걸로 할래요" : "답을 골라 보세요") : "확인"}
+            {current.choices
+              ? answer
+                ? "이걸로 할래요"
+                : "답을 골라 보세요"
+              : isExpression && answer && buildAnswer() === null
+                ? "식을 끝까지 써 주세요"
+                : "확인"}
           </button>
         </div>
       )}

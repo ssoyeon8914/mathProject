@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+import { generateProblem } from "@/lib/problems/generators";
+import { expressionsEquivalent } from "@/lib/problems/expression";
+import { checkAnswer } from "@/lib/problems/checker";
+import { GRADES, gradeLabel, isSecondary } from "@/lib/curriculum/topics";
+import { areasForGrade, buildAdventurePath } from "@/lib/adventure";
+import type { Difficulty, ScoreRecord } from "@/types/problem";
+
+const DIFFS: Difficulty[] = ["easy", "medium", "hard"];
+const ascii = (s: string) => s.replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/");
+
+function each(topicId: string, grade: 7 | 8, fn: (p: ReturnType<typeof generateProblem>) => void) {
+  for (const d of DIFFS) for (let i = 0; i < 150; i++) fn(generateProblem(topicId, grade, d));
+}
+
+describe("middle-school generators", () => {
+  it("integer operations compute correctly with at least one negative", () => {
+    each("integer-ops", 7, (p) => {
+      const expr = ascii(p.prompt.replace(" = ?", ""));
+      expect(expressionsEquivalent(expr, p.answer), p.prompt).toBe(true);
+      expect(p.prompt).toContain("(−");
+      expect(Number.isInteger(Number(p.answer))).toBe(true);
+    });
+  });
+
+  it("simplified expressions equal the original", () => {
+    each("algebra-simplify", 7, (p) => {
+      const original = ascii(p.prompt.split("\n")[1]);
+      expect(expressionsEquivalent(original, p.answer), p.prompt).toBe(true);
+      expect(checkAnswer(p.displayAnswer, p.answer, "expression")).toBe(true);
+    });
+  });
+
+  it("linear equation answers satisfy the equation", () => {
+    each("linear-equation", 7, (p) => {
+      const [left, right] = ascii(p.prompt.replace(" 일 때, x의 값은?", "")).split(" = ");
+      expect(expressionsEquivalent(left.replace(/x/g, `(${p.answer})`), right), p.prompt).toBe(true);
+      if (p.visual?.kind === "balance") {
+        expect(p.visual.xCount * Number(p.answer) + p.visual.ones).toBe(p.visual.right);
+      }
+    });
+  });
+
+  it("simultaneous equation answers satisfy both equations", () => {
+    each("simultaneous", 8, (p) => {
+      const m = ascii(p.prompt).match(/(\d*)x \+ y = (-?\d+), x - y = (-?\d+) 에서 ([xy])/)!;
+      const k = Number(m[1] || 1);
+      const s = Number(m[2]);
+      const d = Number(m[3]);
+      const x = (s + d) / (k + 1);
+      const y = x - d;
+      expect(Number(p.answer), p.prompt).toBe(m[4] === "x" ? x : y);
+    });
+  });
+
+  it("linear function problems are consistent", () => {
+    each("linear-function", 8, (p) => {
+      const t = ascii(p.prompt);
+      if (p.inputType === "expression") {
+        const m = t.match(/기울기가 (-?\d+).*y절편이 (-?\d+)/)!;
+        expect(expressionsEquivalent(p.answer, `${m[1]}*x+(${m[2]})`), p.prompt).toBe(true);
+      } else if (t.startsWith("두 점")) {
+        const [x1, y1, x2, y2] = [...t.matchAll(/-?\d+/g)].slice(0, 4).map((v) => Number(v[0]));
+        expect(Number(p.answer), p.prompt).toBe((y2 - y1) / (x2 - x1));
+      } else {
+        const m = t.match(/y = (.+) 에서 x = (-?\d+)/)!;
+        expect(expressionsEquivalent(m[1].replace(/x/g, `(${m[2]})`), p.answer), p.prompt).toBe(true);
+      }
+    });
+  });
+});
+
+describe("secondary grades", () => {
+  it("labels grades and lists only grades that have topics", () => {
+    expect([1, 6, 7, 9, 10, 12].map((g) => gradeLabel(g as never))).toEqual(["1학년", "6학년", "중1", "중3", "고1", "고3"]);
+    expect(GRADES).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(isSecondary(7)).toBe(true);
+    expect(isSecondary(6)).toBe(false);
+    expect(areasForGrade(7)).toEqual(["number", "relation"]);
+  });
+
+  it("locks tree stops until the middle-school prerequisite has two stars", () => {
+    const locked = buildAdventurePath(8, "relation", [], []);
+    expect(locked.every((n) => n.locked)).toBe(true);
+    expect(locked[0].lockedBy.map((t) => t.id)).toEqual(["linear-equation"]);
+
+    const score = (correct: number): ScoreRecord => ({
+      id: `s${Math.random()}`, topicId: "linear-equation", grade: 7, difficulty: "medium",
+      correct, total: 10, percent: correct * 10, finishedAt: 1,
+    });
+    const open = buildAdventurePath(8, "relation", [score(9)], []);
+    expect(open.every((n) => !n.locked)).toBe(true);
+    expect(open.find((n) => n.isCurrent)?.topic.id).toBe("simultaneous");
+  });
+
+  it("never locks elementary stops", () => {
+    expect(buildAdventurePath(5, "number", [], []).some((n) => n.locked)).toBe(false);
+  });
+});

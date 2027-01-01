@@ -265,7 +265,7 @@ describe("answer format", () => {
           for (let i = 0; i < 100; i++) {
             const p = generateProblem(topic.id, grade, difficulty);
             if (p.inputType !== "number") continue;
-            expect(p.answer, `${topic.id}: ${p.prompt}`).toMatch(/^\d+(\.\d{1,3})?$/);
+            expect(p.answer, `${topic.id}: ${p.prompt}`).toMatch(p.allowNegativeInput ? /^-?\d+(\.\d{1,3})?$/ : /^\d+(\.\d{1,3})?$/);
             expect(p.displayAnswer).not.toMatch(/\d\.\d{4,}/);
           }
         }
@@ -361,6 +361,8 @@ describe("josa", () => {
     expect(josa(8, "으로/로")).toBe("8로"); // 팔 (ㄹ 받침)
     expect(josa(12, "과/와")).toBe("12와"); // 십이
     expect(josa("3/4", "을/를")).toBe("3/4을"); // 사분의 삼
+    expect(josa("−6", "이에요/예요")).toBe("−6이에요"); // 마이너스 육
+    expect(josa("-2", "을/를")).toBe("-2를"); // 마이너스 이
     expect(josa("2와 1/2", "을/를")).toBe("2와 1/2을"); // 이와 이분의 일
     expect(josa("0.25", "은/는")).toBe("0.25는"); // 영점이오
     expect(josa(24, "이에요/예요")).toBe("24예요"); // 이십사

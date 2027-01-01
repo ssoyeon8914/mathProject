@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Kongi } from "@/components/Kongi";
@@ -8,7 +8,8 @@ import { getGrowth, levelOf } from "@/lib/growth";
 import { useAuth } from "@/components/AuthProvider";
 import { AdventureMap, StarRow } from "@/components/AdventureMap";
 import { areasForGrade, buildAdventurePath, prerequisitesOf, topicStars } from "@/lib/adventure";
-import { GRADES, getTopicsForGrade, gradeLabel } from "@/lib/curriculum/topics";
+import { GRADES, getTopicsForGrade, gradeLabel, isSecondary } from "@/lib/curriculum/topics";
+import { applyTheme } from "@/lib/theme";
 import { buildTopicProgress } from "@/lib/dashboard";
 import { DEFAULT_PROBLEM_COUNT } from "@/lib/session";
 import { saveQuizConfig, saveQuizProblems } from "@/lib/quiz-state";
@@ -57,6 +58,7 @@ export function HomeClient() {
   const timed = picked.timed ?? saved?.timed ?? false;
 
   const gradeTopics = getTopicsForGrade(grade);
+  const secondary = isSecondary(grade);
   const areas = areasForGrade(grade);
   const wantedTopic = gradeTopics.find((t) => t.id === (picked.topicId ?? saved?.topicId));
   const area: Area = picked.area ?? wantedTopic?.area ?? areas[0];
@@ -64,6 +66,11 @@ export function HomeClient() {
   const currentNode = nodes.find((n) => n.isCurrent) ?? nodes[0];
   // 고른 정거장(없거나 다른 영역이면 "지금 여기" 정거장)
   const selected = nodes.find((n) => n.topic.id === (picked.topicId ?? saved?.topicId)) ?? currentNode;
+
+  // 고른 학년이 중고등이면 차분한 화면 색
+  useEffect(() => {
+    if (ready) applyTheme(grade);
+  }, [grade, ready]);
 
   function pick(next: Partial<PracticePrefs> & { area?: Area }) {
     setPicked((prev) => ({ ...prev, ...next }));
@@ -75,12 +82,12 @@ export function HomeClient() {
     requestAnimationFrame(() => panelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
   }
 
-  function startQuiz(topicId: string) {
-    savePracticePrefs({ grade, topicId, difficulty, problemCount, timed });
+  function startQuiz(topicId: string, atGrade: Grade = grade) {
+    savePracticePrefs({ grade: atGrade, topicId, difficulty, problemCount, timed });
     saveQuizProblems([]);
     saveQuizConfig({
       topicId,
-      grade,
+      grade: atGrade,
       difficulty,
       problemCount,
       timed,
@@ -100,6 +107,9 @@ export function HomeClient() {
   }, [records, grade]);
 
   if (!currentNode || !selected) return null;
+  // 기술 트리가 모두 잠겨 있으면(예: 중2를 처음 고름) 잠근 앞 단원부터 하게 한다
+  const todayTopic = currentNode.locked && currentNode.lockedBy[0] ? currentNode.lockedBy[0] : currentNode.topic;
+  const todayGrade: Grade = todayTopic.grades.includes(grade) ? grade : todayTopic.grades[todayTopic.grades.length - 1];
   const prereqs = prerequisitesOf(selected.topic.id);
 
   return (
@@ -124,14 +134,14 @@ export function HomeClient() {
             className="flex items-center gap-1.5 rounded-full bg-white py-1 pr-3 pl-2 text-sm font-bold shadow-[0_3px_0_var(--color-surface-line)]"
             aria-label={`콩이 레벨 ${levelOf(growth.snacks)}, 간식 ${growth.snacks}개. 옷장으로 가기`}
           >
-            <Kongi size={26} equipped={growth.equipped} />
-            Lv.{levelOf(growth.snacks)} · 🍪 {growth.snacks}
+            {!secondary && <Kongi size={26} equipped={growth.equipped} />}
+            Lv.{levelOf(growth.snacks)} · {secondary ? `XP ${growth.snacks}` : `🍪 ${growth.snacks}`}
           </Link>
         )}
       </div>
 
       {gradeOpen && (
-        <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="학년 선택">
+        <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="학년 선택">
           {GRADES.map((g) => (
             <button
               key={g}
@@ -145,7 +155,7 @@ export function HomeClient() {
                 grade === g ? "bg-ink text-white" : "bg-white text-ink shadow-[0_2px_0_var(--color-surface-line)]"
               }`}
             >
-              {g}학년
+              {gradeLabel(g)}
             </button>
           ))}
         </div>
@@ -156,12 +166,13 @@ export function HomeClient() {
         <div className="min-w-0">
           <p className="text-xs font-bold text-white/85">오늘의 탐험</p>
           <p className="truncate font-[family-name:var(--font-display)] text-2xl">
-            {currentNode.topic.name} {problemCount}문제
+            {todayTopic.name} {problemCount}문제
+            {todayGrade !== grade && <span className="ml-1 text-base">({gradeLabel(todayGrade)})</span>}
           </p>
         </div>
         <button
           type="button"
-          onClick={() => startQuiz(currentNode.topic.id)}
+          onClick={() => startQuiz(todayTopic.id, todayGrade)}
           className="ml-auto shrink-0 rounded-2xl bg-white px-4 py-2.5 font-[family-name:var(--font-display)] text-lg text-brand-strong shadow-[0_3px_0_var(--color-brand-line)] active:translate-y-0.5"
         >
           출발 ▶
@@ -192,7 +203,8 @@ export function HomeClient() {
         nodes={nodes}
         selectedId={selected.topic.id}
         onSelect={selectTopic}
-        companion={growth ? <Kongi size={46} equipped={growth.equipped} mood="cheer" /> : null}
+        variant={secondary ? "tree" : "map"}
+        companion={growth && !secondary ? <Kongi size={46} equipped={growth.equipped} mood="cheer" /> : null}
       />
 
       {/* 고른 정거장: 설정하고 시작 */}
@@ -265,8 +277,15 @@ export function HomeClient() {
           </label>
         </div>
 
-        <button type="button" onClick={() => startQuiz(selected.topic.id)} className="btn-primary mt-4 w-full text-lg">
-          {selected.topic.name} 시작하기
+        <button
+          type="button"
+          onClick={() => startQuiz(selected.topic.id)}
+          disabled={selected.locked}
+          className="btn-primary mt-4 w-full text-lg"
+        >
+          {selected.locked
+            ? `🔒 ${selected.lockedBy.map((t) => t.name).join(", ")}에서 별 2개를 받으면 열려요`
+            : `${selected.topic.name} 시작하기`}
         </button>
       </section>
     </div>

@@ -3,11 +3,11 @@
 import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { getTopicById } from "@/lib/curriculum/topics";
+import { getTopicById, isSecondary } from "@/lib/curriculum/topics";
 import { loadQuizSession } from "@/lib/quiz-state";
 import { saveQuizConfig, saveQuizProblems } from "@/lib/quiz-state";
 import { getSessionTotal } from "@/lib/storage";
-import { formatUserAnswer, josa } from "@/lib/problems/utils";
+import { displayUserAnswer, josa } from "@/lib/problems/utils";
 import { Kongi } from "@/components/Kongi";
 import { getGrowth } from "@/lib/growth";
 import type { Reward } from "@/types/growth";
@@ -100,7 +100,9 @@ export function ResultClient() {
         </p>
       </section>
 
-      {session.reward && <RewardCard reward={session.reward} equipped={equipped} />}
+      {session.reward && (
+        <RewardCard reward={session.reward} equipped={equipped} secondary={isSecondary(session.grade)} />
+      )}
 
       <section className="card-panel">
         <h2 className="section-title">문제별 결과</h2>
@@ -126,7 +128,7 @@ export function ResultClient() {
               </div>
               {!a.isCorrect && (
                 <p className="mt-1 text-ink/70">
-                  내 답 {formatUserAnswer(a.userAnswer)} → 정답 {a.displayAnswer}
+                  내 답 {displayUserAnswer(a.userAnswer, a.inputType)} → 정답 {a.displayAnswer}
                 </p>
               )}
             </li>
@@ -158,21 +160,23 @@ export function ResultClient() {
 }
 
 /** 이번 세트로 받은 간식과 레벨 업·새 아이템 */
-function RewardCard({ reward, equipped }: { reward: Reward; equipped: string | null }) {
+function RewardCard({ reward, equipped, secondary }: { reward: Reward; equipped: string | null; secondary: boolean }) {
   const levelUp = reward.levelAfter > reward.levelBefore;
   return (
     <section
       className={`card-panel animate-pop flex items-center gap-4 ${levelUp ? "bg-gradient-to-br from-amber-50 to-brand-soft" : ""}`}
       aria-label="받은 보상"
     >
-      <Kongi size={72} mood={levelUp ? "cheer" : "happy"} equipped={equipped} />
+      {!secondary && <Kongi size={72} mood={levelUp ? "cheer" : "happy"} equipped={equipped} />}
       <div className="min-w-0 flex-1">
         {levelUp && (
           <p className="font-[family-name:var(--font-display)] text-2xl text-brand-strong">
-            레벨 업! 콩이가 Lv.{josa(reward.levelAfter, "이/가")} 됐어요
+            {secondary ? `레벨 업! Lv.${reward.levelAfter}` : `레벨 업! 콩이가 Lv.${josa(reward.levelAfter, "이/가")} 됐어요`}
           </p>
         )}
-        <p className="font-[family-name:var(--font-display)] text-xl text-ink">간식 🍪 +{reward.earned + reward.bonus}</p>
+        <p className="font-[family-name:var(--font-display)] text-xl text-ink">
+          {secondary ? "XP" : "간식 🍪"} +{reward.earned + reward.bonus}
+        </p>
         <p className="text-sm text-ink/70">
           맞힌 문제 {reward.earned}개
           {reward.bonus > 0 && ` · 연속 ${reward.streak}일 보너스 +${reward.bonus}`}

@@ -1,3 +1,4 @@
+import { prettyExpression } from "./expression";
 import type { Difficulty } from "@/types/problem";
 
 export function randomInt(min: number, max: number): number {
@@ -103,7 +104,8 @@ const UNIT_SUFFIX = /\d(kg|km|cm²|cm³|cm|mm|mL|g|m|L|°|%)$/;
 
 /** 단어·숫자를 읽었을 때 마지막 소리의 받침. 판단할 수 없으면 null. */
 function finalSound(word: string): { has: boolean; rieul: boolean } | null {
-  const text = word.trim();
+  // 음수 "−6"은 "마이너스 육"으로 읽으므로 부호를 떼고 숫자로 본다
+  const text = word.trim().replace(/^[−-](?=\d)/, "");
   if (!text) return null;
 
   // 2kg → "2 킬로그램"처럼 단위를 읽는다
@@ -184,4 +186,9 @@ export function makeChoices(answer: number): string[] {
     picked.add(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   }
   return [...picked].sort((x, y) => x - y).map(String);
+}
+
+/** 입력 방식에 맞게 아이가 낸 답을 보여 준다 (식은 2x−1처럼, 대분수는 2와 1/3처럼) */
+export function displayUserAnswer(answer: string, inputType: string): string {
+  return inputType === "expression" ? prettyExpression(answer) : formatUserAnswer(answer);
 }
