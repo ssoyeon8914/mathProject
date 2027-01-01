@@ -132,7 +132,13 @@ export function addWrongNotesFromAttempts(attempts: Attempt[]): void {
   const latest = new Map<string, WrongNoteItem>();
   for (const note of additions) latest.set(note.prompt, note);
   const kept = existing.filter((n) => n.resolved || !latest.has(n.prompt));
-  writeJson(wrongNotesKey(), [...latest.values(), ...kept].slice(0, MAX_WRONG_NOTES));
+  // 개수를 넘으면 이미 푼(해결된) 노트부터 버려서, 아직 안 푼 오답이 밀려나지 않게 한다.
+  const ordered = [
+    ...latest.values(),
+    ...kept.filter((n) => !n.resolved),
+    ...kept.filter((n) => n.resolved),
+  ];
+  writeJson(wrongNotesKey(), ordered.slice(0, MAX_WRONG_NOTES));
 }
 
 export function markWrongNoteResolved(id: string): void {

@@ -302,6 +302,40 @@ describe("checkAnswer strict parsing", () => {
   });
 });
 
+describe("wording and units", () => {
+  it("counts vehicles and animals with the right counter words", () => {
+    for (let i = 0; i < 200; i++) {
+      const p = generateProblem("correspondence", 6, "easy");
+      expect(p.prompt).not.toMatch(/(자동차|자전거|거미) 한 개/);
+      expect(p.prompt).not.toMatch(/(자동차|자전거|거미)가 \d+개이면/);
+    }
+  });
+
+  it("names prisms and pyramids like the textbook and counts parts correctly", () => {
+    const prefix = ["삼", "사", "오", "육", "칠", "팔"];
+    for (let i = 0; i < 300; i++) {
+      const p = generateProblem("solid", 6, "hard");
+      expect(p.prompt).not.toMatch(/\d각형/);
+      const m = p.prompt.match(/^(.)각(기둥|뿔)의 (면|모서리|꼭짓점)/);
+      if (!m) continue;
+      const n = prefix.indexOf(m[1]) + 3;
+      const expected =
+        m[2] === "기둥"
+          ? { 면: n + 2, 모서리: n * 3, 꼭짓점: n * 2 }[m[3]]
+          : { 면: n + 1, 모서리: n * 2, 꼭짓점: n + 1 }[m[3]];
+      expect(Number(p.answer)).toBe(expected);
+    }
+  });
+
+  it("shows units on word-problem and shape-count answers", () => {
+    for (let i = 0; i < 200; i++) {
+      for (const p of [generateProblem("word-problem", 4, "medium"), generateProblem("geometry", 2, "easy")]) {
+        expect(p.displayAnswer, p.prompt).toMatch(/\d(개|장|쪽|원)$/);
+      }
+    }
+  });
+});
+
 describe("fraction-decimal mixed numbers", () => {
   it("converts mixed numbers with the right particle and value", () => {
     let seen = 0;

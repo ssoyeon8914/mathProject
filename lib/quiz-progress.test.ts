@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureCurrentUser } from "@/lib/auth";
-import { addWrongNotesFromAttempts, getWrongNotes } from "@/lib/storage";
+import { addWrongNotesFromAttempts, getWrongNotes, markWrongNoteResolved } from "@/lib/storage";
 import {
   clearQuizRun,
   loadQuizProgress,
@@ -99,5 +99,16 @@ describe("wrong notes", () => {
     const notes = getWrongNotes();
     expect(notes.map((n) => n.prompt).sort()).toEqual(["1 + 1 = ?", "2 + 2 = ?"]);
     expect(notes.find((n) => n.prompt === "1 + 1 = ?")?.savedAt).toBe(4);
+  });
+
+  it("drops solved notes first when the note list is full", () => {
+    addWrongNotesFromAttempts(Array.from({ length: 100 }, (_, i) => wrong(`${i} + 1 = ?`, i + 1)));
+    const before = getWrongNotes();
+    const last = before[before.length - 1].prompt; // 목록 맨 끝 = 가장 먼저 밀려날 자리
+    markWrongNoteResolved(before[0].id);
+    addWrongNotesFromAttempts([wrong("new", 1000)]);
+    const notes = getWrongNotes();
+    expect(notes).toHaveLength(100);
+    expect(notes.some((n) => n.prompt === last)).toBe(true);
   });
 });
