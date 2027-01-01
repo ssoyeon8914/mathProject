@@ -53,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (child) {
       setCurrentChildId(child.id);
       // 기존 기록 저장 코드(lib/storage)가 쓰는 "현재 사용자" 자리에 고른 아이를 넣는다
-      setCurrentUser(toProfile(child, next.mode));
+      setCurrentUser(toProfile(child));
     }
   }, []);
 
@@ -86,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!me || !child) return;
       setCurrentId(id);
       setCurrentChildId(id);
-      setCurrentUser(toProfile(child, me.mode));
+      setCurrentUser(toProfile(child));
     },
     [me],
   );
@@ -94,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const addChild = useCallback(
     async (name: string, grade: Grade) => {
       if (!me) return { ok: false as const, error: "잠시 뒤에 다시 해 보세요." };
-      const r = await addChildTo(me.mode, name, grade);
+      const r = addChildTo(me.account, name, grade);
       if (r.ok) {
         // 처음 추가한 아이는 바로 고른다
         if (r.child && me.children.length === 0) setCurrentChildId(r.child.id);
@@ -108,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateChild = useCallback(
     async (id: string, patch: Partial<Pick<Child, "name" | "grade">>) => {
       if (!me) return { ok: false as const, error: "잠시 뒤에 다시 해 보세요." };
-      const r = await updateChildIn(me.mode, id, patch);
+      const r = updateChildIn(me.account, id, patch);
       if (r.ok) await reload();
       return r;
     },
@@ -119,7 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (id: string) => {
       const child = me?.children.find((c) => c.id === id);
       if (!me || !child) return { ok: false as const, error: "없는 프로필이에요." };
-      const r = await removeChildFrom(me.mode, child);
+      const r = removeChildFrom(me.account, child);
       if (r.ok) await reload();
       return r;
     },
@@ -128,11 +128,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthContextValue>(() => {
     const mode = me?.mode ?? "local";
-    const profiles = (me?.children ?? []).map((c) => ({ ...c, profileId: profileIdOf(c, mode) }));
+    const profiles = (me?.children ?? []).map((c) => ({ ...c, profileId: profileIdOf(c) }));
     const current = me?.children.find((c) => c.id === currentId) ?? null;
     return {
       ready: hydrated && me !== null,
-      user: current ? toProfile(current, mode) : null,
+      user: current ? toProfile(current) : null,
       mode,
       account: me?.account ?? null,
       profiles,

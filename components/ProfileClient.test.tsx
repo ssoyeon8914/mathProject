@@ -62,26 +62,28 @@ describe("아이 프로필 (기기 저장 모드)", () => {
   });
 });
 
-describe("서버 모드", () => {
-  const me = (children: unknown[]) =>
-    new Response(JSON.stringify({ ok: true, account: { id: "mom", name: "엄마", role: "admin" }, children }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+describe("서버 모드(로그인 계정)", () => {
+  const me = () =>
+    new Response(JSON.stringify({ ok: true, account: { id: "mom", name: "mom" } }), { status: 200, headers: { "Content-Type": "application/json" } });
 
-  it("보호자 계정·로그아웃·계정 관리 링크를 보여 주고, 아이가 없으면 홈이 추가를 안내한다", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => me([])));
+  it("로그인 계정·로그아웃을 보여 주고, 계정 관리 화면은 없다", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => me()));
     await renderWithAuth(<ProfileClient />);
-    expect(screen.getByText("엄마")).toBeTruthy();
+    expect(screen.getByText("mom")).toBeTruthy();
     expect(screen.getByRole("link", { name: "로그아웃" }).getAttribute("href")).toBe("/_auth/logout");
-    expect(screen.getByRole("link", { name: "계정 관리" }).getAttribute("href")).toBe("/admin");
-    cleanup();
+    expect(screen.queryByRole("link", { name: "계정 관리" })).toBeNull();
+  });
+
+  it("아이를 모두 지우면 홈이 추가를 안내한다", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => me()));
+    localStorage.setItem("math-kids:account:mom:children", "[]");
     await renderWithAuth(<HomeClient />);
     expect(screen.getByText("아이 프로필을 먼저 추가해 주세요")).toBeTruthy();
   });
 
   it("아이의 기본 학년으로 홈이 시작한다 (중1 → 기술 트리·남색 화면)", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => me([{ id: "c7", name: "지우", grade: 7, created_at: 1 }])));
+    vi.stubGlobal("fetch", vi.fn(async () => me()));
+    localStorage.setItem("math-kids:account:mom:children", JSON.stringify([{ id: "kid-7", name: "지우", grade: 7 }]));
     await renderWithAuth(<HomeClient />);
     expect(screen.getByText("중1")).toBeTruthy();
     expect(screen.getByRole("list", { name: "단원 트리" })).toBeTruthy();

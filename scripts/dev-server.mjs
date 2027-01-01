@@ -1,12 +1,10 @@
-// 로컬 개발 서버: Cloudflare Pages(정적 out/ + functions + D1)를 흉내 낸다. 추가 설치 불필요(Node 22.13 이상).
+// 로컬 개발 서버: Cloudflare Pages(정적 out/ + functions)를 흉내 낸다. 추가 설치 불필요.
 // 사용법: npm run build && npm run dev:pages  → http://127.0.0.1:8788
-// - 최고관리자 시험 계정: admin-dev / local-dev-pass1 (이 서버 전용. 실제 비밀번호와 무관)
-// - D1: .dev/dev.sqlite (git 제외)
+// - 시험 계정: tester / local-dev-pass1 (이 서버 전용. 실제 계정과 무관)
 // 화면만 고칠 때는 npm run dev(로그인 없이 기기 저장 모드)로 충분하다.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { createD1 } from "./d1mock.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const OUT = path.join(ROOT, "out");
@@ -14,8 +12,6 @@ const PORT = Number(process.env.PORT || 8788);
 const { onRequest } = await import(path.join(ROOT, "functions/_middleware.js"));
 const { hashPassword } = await import(path.join(ROOT, "server/util.js"));
 
-fs.mkdirSync(path.join(ROOT, ".dev"), { recursive: true });
-const DB = createD1(path.join(ROOT, ".dev/dev.sqlite"), path.join(ROOT, "migrations/0001_init.sql"));
 const MIME = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript",
   ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png",
@@ -41,9 +37,8 @@ const routes = JSON.parse(fs.readFileSync(path.join(ROOT, "public/_routes.json")
 const excluded = (p) => routes.exclude.some((rule) => (rule.endsWith("/*") ? p.startsWith(rule.slice(0, -1)) : p === rule));
 
 const env = {
-  DB,
   SESSION_SECRET: "local-dev-session-secret",
-  USERS: JSON.stringify({ "admin-dev": await hashPassword("local-dev-pass1") }),
+  USERS: JSON.stringify({ tester: await hashPassword("local-dev-pass1") }),
 };
 
 http.createServer(async (req, res) => {
@@ -66,4 +61,4 @@ http.createServer(async (req, res) => {
     res.writeHead(500);
     res.end(String(e));
   }
-}).listen(PORT, "127.0.0.1", () => console.log(`로컬 개발 서버: http://127.0.0.1:${PORT}  (admin-dev / local-dev-pass1)`));
+}).listen(PORT, "127.0.0.1", () => console.log(`로컬 개발 서버: http://127.0.0.1:${PORT}  (tester / local-dev-pass1)`));

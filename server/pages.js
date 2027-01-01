@@ -25,7 +25,7 @@ function shell(title, body, status = 200) {
 const box = (kind, m) => (m ? `<div class="msg ${kind}" role="${kind === "err" ? "alert" : "status"}">${esc(m)}</div>` : "");
 
 export function loginPage({ next = "/", error = "", notice = "", status = 401 } = {}) {
-  return shell("로그인", `<form method="post" action="/_auth/login"><div class="logo">수</div><h1>수학탐험</h1><p>받은 보호자 계정으로 로그인하세요. 한 번 로그인하면 이 기기에서 오래 유지돼요.</p>
+  return shell("로그인", `<form method="post" action="/_auth/login"><div class="logo">수</div><h1>수학탐험</h1><p>받은 계정으로 로그인하세요. 한 번 로그인하면 이 기기에서 오래 유지돼요.</p>
 <input type="hidden" name="next" value="${esc(next)}">
 <label for="id">아이디</label><input id="id" name="id" autocomplete="username" autocapitalize="off" spellcheck="false" required autofocus>
 <label for="pw">비밀번호</label><input id="pw" name="pw" type="password" autocomplete="current-password" required>
@@ -33,15 +33,6 @@ ${box("ok", notice)}${box("err", error)}${WARN}<button type="submit">로그인</
 <div class="links">계정은 관리자에게 받아요.</div></form>`, status);
 }
 
-export function passwordPage({ forced = false, error = "", emergency = false, status = 200 } = {}) {
-  if (emergency) return shell("비밀번호 변경", `<div class="card"><div class="logo">수</div><h1>비밀번호 변경</h1><p>최고관리자 비상 계정은 웹에서 바꿀 수 없어요. <code>node scripts/auth-admin.mjs users 아이디</code>로 새 값을 만들어 Cloudflare Secret USERS를 바꾼 뒤 다시 배포하세요.</p><div class="links"><a href="/">돌아가기</a></div></div>`);
-  return shell("비밀번호 변경", `<form method="post" action="/_auth/password"><div class="logo">수</div><h1>비밀번호 변경</h1><p>${forced ? "처음 로그인했어요. 초기 비밀번호를 새 비밀번호로 바꿔야 쓸 수 있어요." : "새 비밀번호로 바꾸면 다시 로그인해야 해요."}</p>
-<label for="cur">${forced ? "초기 비밀번호" : "현재 비밀번호"}</label><input id="cur" name="current" type="password" autocomplete="current-password" required autofocus>
-<label for="pw1">새 비밀번호 <small>10자 이상, 영문·숫자·기호</small></label><input id="pw1" name="pw1" type="password" autocomplete="new-password" minlength="10" required>
-<label for="pw2">새 비밀번호 확인</label><input id="pw2" name="pw2" type="password" autocomplete="new-password" minlength="10" required>
-${box("err", error)}${WARN}<button type="submit">바꾸기</button>${forced ? "" : `<div class="links"><a href="/profile">돌아가기</a></div>`}</form>`, status);
-}
-
 export function notConfiguredPage() {
-  return shell("준비 중", `<div class="card"><div class="logo">수</div><h1>로그인 설정이 아직 없어요</h1><p>관리자가 Cloudflare에 SESSION_SECRET과 DB(또는 USERS)를 설정하면 쓸 수 있어요.</p></div>`, 503);
+  return shell("준비 중", `<div class="card"><div class="logo">수</div><h1>로그인 설정이 아직 없어요</h1><p>관리자가 <code>node scripts/users.mjs push</code>로 Cloudflare에 USERS·SESSION_SECRET을 넣으면 쓸 수 있어요.</p></div>`, 503);
 }
