@@ -71,19 +71,19 @@ function generateCorrespondence(_grade: Grade, difficulty: Difficulty): Problem 
   const count = randomInt(3, difficulty === "hard" ? 15 : 9);
   const answer = per * count;
   const scenes = [
-    { unit: "삼각형", part: "변", each: 3 },
-    { unit: "자동차", part: "바퀴", each: 4 },
-    { unit: "자전거", part: "바퀴", each: 2 },
-    { unit: "거미", part: "다리", each: 8 },
+    { unit: "삼각형", counter: "개", part: "변", each: 3 },
+    { unit: "자동차", counter: "대", part: "바퀴", each: 4 },
+    { unit: "자전거", counter: "대", part: "바퀴", each: 2 },
+    { unit: "거미", counter: "마리", part: "다리", each: 8 },
   ] as const;
   if (Math.random() < 0.5) {
     const scene = pickFrom(scenes);
     return {
       id: createProblemId("cor"),
       topicId: "correspondence",
-      prompt: `${scene.unit} 한 개에 ${josa(scene.part, "이/가")} ${scene.each}개 있어요. ${josa(scene.unit, "이/가")} ${count}개이면 ${josa(scene.part, "은/는")} 모두 몇 개일까요?`,
+      prompt: `${scene.unit} 한 ${scene.counter}에 ${josa(scene.part, "이/가")} ${scene.each}개 있어요. ${josa(scene.unit, "이/가")} ${count}${scene.counter}이면 ${josa(scene.part, "은/는")} 모두 몇 개일까요?`,
       answer: String(scene.each * count),
-      displayAnswer: String(scene.each * count),
+      displayAnswer: `${scene.each * count}개`,
       explanation: `(${scene.part} 수) = (${scene.unit} 수) × ${scene.each} 이므로 ${count} × ${scene.each} = ${josa(scene.each * count, "이에요/예요")}.`,
       inputType: "number",
       promptLayout: "story",
@@ -94,7 +94,7 @@ function generateCorrespondence(_grade: Grade, difficulty: Difficulty): Problem 
     topicId: "correspondence",
     prompt: `상자 1개에 사탕이 ${per}개씩 들어 있어요. 상자 수(□)와 사탕 수(△)의 대응 관계에서 상자가 ${count}개이면 사탕은 몇 개일까요?`,
     answer: String(answer),
-    displayAnswer: String(answer),
+    displayAnswer: `${answer}개`,
     explanation: `△ = □ × ${per} 이므로 ${count} × ${per} = ${josa(answer, "이에요/예요")}.`,
     inputType: "number",
     promptLayout: "story",

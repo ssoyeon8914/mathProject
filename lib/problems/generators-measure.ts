@@ -203,6 +203,8 @@ function generateSymmetry(_grade: Grade, difficulty: Difficulty): Problem {
 }
 
 // ── 입체도형의 구성 요소 ──────────────────────────────────────
+const POLYGON_PREFIX = ["", "", "", "삼", "사", "오", "육", "칠", "팔"];
+
 function generateSolid(_grade: Grade, difficulty: Difficulty): Problem {
   const kind = pickFrom(["cuboid", "prism", "pyramid"] as const);
   const part = pickFrom(["면", "모서리", "꼭짓점"] as const);
@@ -214,34 +216,26 @@ function generateSolid(_grade: Grade, difficulty: Difficulty): Problem {
       prompt: `직육면체의 ${part}의 수는 몇 개일까요?`,
       answer: String(counts[part]),
       displayAnswer: `${counts[part]}개`,
-      explanation: `직육면체는 면 6개, 모서리 12개, 꼭짓점 8개예요. ${josa(part, "은/는")} ${counts[part]}개예요.`,
+      explanation: `직육면체는 면 6개, 모서리 12개, 꼭짓점 8개예요.`,
       inputType: "number",
       promptLayout: "story",
     };
   }
+  // 교과서처럼 "육각기둥", "오각뿔"로 부르고, 해설은 밑면의 변 수로 세는 방법을 보여 준다.
   const n = randomInt(3, difficulty === "hard" ? 8 : 6);
-  const shapeName = `${n}각형`;
-  if (kind === "prism") {
-    const counts = { 면: n + 2, 모서리: 3 * n, 꼭짓점: 2 * n };
-    return {
-      id: createProblemId("sol"),
-      topicId: "solid",
-      prompt: `밑면이 ${shapeName}인 각기둥의 ${part}의 수는 몇 개일까요?`,
-      answer: String(counts[part]),
-      displayAnswer: `${counts[part]}개`,
-      explanation: `밑면이 ${shapeName}인 각기둥은 면 ${n + 2}개, 모서리 ${3 * n}개, 꼭짓점 ${2 * n}개예요. ${josa(part, "은/는")} ${counts[part]}개예요.`,
-      inputType: "number",
-      promptLayout: "story",
-    };
-  }
-  const counts = { 면: n + 1, 모서리: 2 * n, 꼭짓점: n + 1 };
+  const prism = kind === "prism";
+  const name = `${POLYGON_PREFIX[n]}${prism ? "각기둥" : "각뿔"}`;
+  const rules = prism
+    ? { 면: [n + 2, `밑면 2개 + 옆면 ${n}개`], 모서리: [n * 3, `${n} × 3`], 꼭짓점: [n * 2, `${n} × 2`] }
+    : { 면: [n + 1, `밑면 1개 + 옆면 ${n}개`], 모서리: [n * 2, `${n} × 2`], 꼭짓점: [n + 1, `${n} + 1`] };
+  const [answer, how] = rules[part] as [number, string];
   return {
     id: createProblemId("sol"),
     topicId: "solid",
-    prompt: `밑면이 ${shapeName}인 각뿔의 ${part}의 수는 몇 개일까요?`,
-    answer: String(counts[part]),
-    displayAnswer: `${counts[part]}개`,
-    explanation: `밑면이 ${shapeName}인 각뿔은 면 ${n + 1}개, 모서리 ${2 * n}개, 꼭짓점 ${n + 1}개예요. ${josa(part, "은/는")} ${counts[part]}개예요.`,
+    prompt: `${name}의 ${part}의 수는 몇 개일까요?`,
+    answer: String(answer),
+    displayAnswer: `${answer}개`,
+    explanation: `${name}의 밑면은 ${POLYGON_PREFIX[n]}각형이라 변이 ${n}개예요. ${josa(part, "은/는")} ${how} = ${answer}개예요.`,
     inputType: "number",
     promptLayout: "story",
   };
