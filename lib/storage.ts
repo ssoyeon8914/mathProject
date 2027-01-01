@@ -12,7 +12,12 @@ const LEGACY_LAST_SESSION_KEY = "math-kids:last-session";
 const MIGRATION_FLAG = "math-kids:migrated-v1";
 
 function canUseStorage(): boolean {
-  return typeof window !== "undefined" && typeof localStorage !== "undefined";
+  // 저장이 막힌 브라우저에서는 localStorage에 접근만 해도 예외가 난다.
+  try {
+    return typeof window !== "undefined" && typeof localStorage !== "undefined";
+  } catch {
+    return false;
+  }
 }
 
 function readJson<T>(key: string, fallback: T): T {
@@ -28,7 +33,11 @@ function readJson<T>(key: string, fallback: T): T {
 
 function writeJson<T>(key: string, value: T): void {
   if (!canUseStorage()) return;
-  localStorage.setItem(key, JSON.stringify(value));
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // 저장 공간이 꽉 찼거나 저장이 막힌 경우: 기록은 못 남겨도 화면은 계속 동작하게 둔다.
+  }
 }
 
 function activeUserId(): string {
@@ -51,7 +60,7 @@ function lastSessionKey(userId = activeUserId()): string {
 /** Move pre-auth global data into the first user's scoped keys once. */
 export function migrateLegacyStorageIfNeeded(): void {
   if (!canUseStorage()) return;
-  if (localStorage.getItem(MIGRATION_FLAG) === "1") return;
+  if (readJson<number>(MIGRATION_FLAG, 0) === 1) return;
 
   const user = ensureCurrentUser();
   const legacyScores = readJson<ScoreRecord[]>(LEGACY_SCORES_KEY, []);
@@ -68,7 +77,7 @@ export function migrateLegacyStorageIfNeeded(): void {
     writeJson(lastSessionKey(user.id), legacySession);
   }
 
-  localStorage.setItem(MIGRATION_FLAG, "1");
+  writeJson(MIGRATION_FLAG, 1);
 }
 
 export function getScoreHistory(): ScoreRecord[] {
@@ -142,7 +151,11 @@ export function getLastSession(): QuizSession | null {
 
 export function clearLastSession(): void {
   if (!canUseStorage()) return;
-  localStorage.removeItem(lastSessionKey());
+  try {
+    localStorage.removeItem(lastSessionKey());
+  } catch {
+    // 무시
+  }
 }
 
 /**

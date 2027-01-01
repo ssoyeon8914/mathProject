@@ -16,56 +16,72 @@ export type QuizConfig = {
   wrongNoteIds?: string[];
 };
 
-function canUse(): boolean {
-  return typeof window !== "undefined";
+/**
+ * sessionStorage를 못 쓰는 환경(저장 공간 초과, 저장 차단)에서도 한 번의 풀이는 끝까지
+ * 진행되도록 메모리에 같은 값을 둔다. 화면 이동은 클라이언트 라우팅이라 메모리가 유지된다.
+ */
+const memory = new Map<string, string>();
+
+function writeItem(key: string, value: unknown): void {
+  if (typeof window === "undefined") return;
+  const raw = JSON.stringify(value);
+  memory.set(key, raw);
+  try {
+    sessionStorage.setItem(key, raw);
+  } catch {
+    // 메모리 값으로 계속 진행한다.
+  }
+}
+
+function readItem<T>(key: string): T | null {
+  if (typeof window === "undefined") return null;
+  let raw: string | null = null;
+  try {
+    raw = sessionStorage.getItem(key);
+  } catch {
+    // 저장이 막힌 경우 메모리 값을 쓴다.
+  }
+  raw ??= memory.get(key) ?? null;
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+function removeItem(key: string): void {
+  memory.delete(key);
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.removeItem(key);
+  } catch {
+    // 무시
+  }
 }
 
 export function saveQuizConfig(config: QuizConfig): void {
-  if (!canUse()) return;
-  sessionStorage.setItem(QUIZ_CONFIG_KEY, JSON.stringify(config));
+  writeItem(QUIZ_CONFIG_KEY, config);
 }
 
 export function loadQuizConfig(): QuizConfig | null {
-  if (!canUse()) return null;
-  const raw = sessionStorage.getItem(QUIZ_CONFIG_KEY);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as QuizConfig;
-  } catch {
-    return null;
-  }
+  return readItem<QuizConfig>(QUIZ_CONFIG_KEY);
 }
 
 export function saveQuizProblems(problems: Problem[]): void {
-  if (!canUse()) return;
-  sessionStorage.setItem(QUIZ_PROBLEMS_KEY, JSON.stringify(problems));
+  writeItem(QUIZ_PROBLEMS_KEY, problems);
 }
 
 export function loadQuizProblems(): Problem[] | null {
-  if (!canUse()) return null;
-  const raw = sessionStorage.getItem(QUIZ_PROBLEMS_KEY);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as Problem[];
-  } catch {
-    return null;
-  }
+  return readItem<Problem[]>(QUIZ_PROBLEMS_KEY);
 }
 
 export function saveQuizSession(session: QuizSession): void {
-  if (!canUse()) return;
-  sessionStorage.setItem(QUIZ_SESSION_KEY, JSON.stringify(session));
+  writeItem(QUIZ_SESSION_KEY, session);
 }
 
 export function loadQuizSession(): QuizSession | null {
-  if (!canUse()) return null;
-  const raw = sessionStorage.getItem(QUIZ_SESSION_KEY);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as QuizSession;
-  } catch {
-    return null;
-  }
+  return readItem<QuizSession>(QUIZ_SESSION_KEY);
 }
 
 /**
@@ -73,7 +89,6 @@ export function loadQuizSession(): QuizSession | null {
  * 같은 세트가 다시 시작돼 성적이 중복 저장되지 않게 한다. (결과 화면용 세션은 남긴다)
  */
 export function clearQuizRun(): void {
-  if (!canUse()) return;
-  sessionStorage.removeItem(QUIZ_CONFIG_KEY);
-  sessionStorage.removeItem(QUIZ_PROBLEMS_KEY);
+  removeItem(QUIZ_CONFIG_KEY);
+  removeItem(QUIZ_PROBLEMS_KEY);
 }
