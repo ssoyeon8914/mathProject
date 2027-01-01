@@ -9,6 +9,7 @@ import { migrateLegacyStorageIfNeeded } from "@/lib/storage";
 import {
   addChild as addChildTo,
   getCurrentChildId,
+  loadChildren,
   loadMe,
   profileIdOf,
   removeChild as removeChildFrom,
@@ -21,6 +22,7 @@ import {
   type Me,
   type Result,
 } from "@/lib/account";
+import { hasSynced, startSync, syncNow } from "@/lib/sync";
 
 export type ChildView = Child & { profileId: string };
 
@@ -70,7 +72,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!hydrated) return;
     migrateLegacyStorageIfNeeded();
     let cancelled = false;
-    void loadMe().then((outcome) => {
+    void loadMe().then(async (outcome) => {
+      // 이 기기에서 처음 쓰는 계정이면 서버 기록부터 받는다(빈 "나" 프로필로 시작하지 않게)
+      if (!("redirect" in outcome) && outcome.mode === "server" && outcome.account && !hasSynced(outcome.account.id)) {
+        await syncNow(outcome.account.id);
+        outcome = { ...outcome, children: loadChildren(outcome.account) };
+      }
       if (cancelled) return;
       if ("redirect" in outcome) window.location.assign(outcome.redirect); // 로그인·비밀번호 변경 화면으로
       else apply(outcome);
@@ -79,6 +86,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [hydrated, apply]);
+
+  // 로그인 계정이면 자동 동기화. 다른 기기의 기록이 들어오면 화면이 저장소를 다시 읽는다
+  const account = me?.account ?? null;
+  const accountMode = me?.mode;
+  useEffect(() => {
+    if (!account || !accountMode) return;
+    return startSync(account.id, () => apply({ mode: accountMode, account, children: loadChildren(account) }));
+  }, [account, accountMode, apply]);
 
   const selectChild = useCallback(
     (id: string) => {
