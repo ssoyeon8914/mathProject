@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+/** 홈(탐험 지도 · 중고등 기술 트리) 화면 테스트 */
+import type { ReactNode } from "react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HomeClient } from "@/components/HomeClient";
+import { loadQuizConfig } from "@/lib/quiz-state";
+import { getPracticePrefs } from "@/lib/storage";
+import { renderWithAuth, resetBrowser, score, seed } from "@/test/screen-setup";
+
+const router = { push: vi.fn(), replace: vi.fn() };
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+
+beforeEach(() => {
+  resetBrowser();
+  router.push.mockClear();
+});
+afterEach(() => cleanup());
+
+describe("홈 — 탐험 지도", () => {
+  it("오늘의 탐험 '출발'은 지금 여기 정거장을 바로 시작하고 설정을 기억한다", () => {
+    renderWithAuth(<HomeClient />);
+    expect(screen.getByText("덧셈 10문제")).toBeTruthy(); // 기록 없는 2학년: 첫 정거장
+    click("출발 ▶");
+    expect(loadQuizConfig()).toMatchObject({ topicId: "addition", grade: 2, problemCount: 10, mode: "practice" });
+    expect(getPracticePrefs()).toMatchObject({ grade: 2, topicId: "addition" });
+    expect(router.push).toHaveBeenCalledWith("/quiz");
+  });
+
+  it("그 학년 기록으로 별을 매기고 별 2개가 안 된 첫 정거장을 '지금 여기'로 둔다", () => {
+    seed("scores", [score("addition", 2, 10), score("addition", 2, 9), score("addition", 1, 10)]);
+    renderWithAuth(<HomeClient />);
+    expect(screen.getByRole("button", { name: "덧셈, 별 3개" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "뺄셈, 별 0개, 지금 여기" })).toBeTruthy();
+  });
+
+  it("정거장을 누르면 설정 칸이 그 단원으로 바뀌고, 고른 설정으로 시작한다", () => {
+    renderWithAuth(<HomeClient />);
+    click(/^곱셈, 별 0개/);
+    expect(screen.getByRole("heading", { name: "곱셈" })).toBeTruthy();
+    click("어려움");
+    click("5문제");
+    click("곱셈 시작하기");
+    expect(loadQuizConfig()).toMatchObject({ topicId: "multiplication", difficulty: "hard", problemCount: 5 });
+  });
+});
+
+describe("홈 — 중고등 기술 트리", () => {
+  it("중1을 고르면 트리·남색 화면·XP 표시로 바뀌고, 앞 단원을 안 한 단원은 시작할 수 없다", () => {
+    seed("growth", { snacks: 12, lastDay: null, streak: 0, equipped: null });
+    renderWithAuth(<HomeClient />);
+    click(/학년 바꾸기/);
+    click("중1");
+
+    expect(screen.getByRole("list", { name: "단원 트리" })).toBeTruthy();
+    expect(document.documentElement.dataset.theme).toBe("secondary");
+    expect(screen.getByText(/XP 12/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: "규칙·관계" }));
+    click(/^일차방정식, 별 0개, 잠김/);
+    const start = screen.getByRole("button", { name: /🔒 문자와 식에서 별 2개를 받으면 열려요/ }) as HTMLButtonElement;
+    expect(start.disabled).toBe(true);
+  });
+
+  it("모든 단원이 잠긴 학년(처음 고른 중2)은 오늘의 탐험이 앞 단원(중1)으로 안내한다", () => {
+    seed("practice-prefs", { grade: 8, topicId: "simultaneous", difficulty: "medium", problemCount: 10, timed: false });
+    renderWithAuth(<HomeClient />);
+    expect(screen.getByText(/일차방정식 10문제/)).toBeTruthy();
+    expect(screen.getByText("(중1)")).toBeTruthy();
+    click("출발 ▶");
+    expect(loadQuizConfig()).toMatchObject({ topicId: "linear-equation", grade: 7 });
+  });
+});
