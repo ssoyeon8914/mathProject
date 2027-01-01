@@ -205,13 +205,26 @@ export function generateProblem(
   return generator(grade, difficulty);
 }
 
+/** 같은 문제가 나오면 다시 뽑는 최대 횟수. 만들 수 있는 문제 수가 세트보다 적으면 중복을 허용한다. */
+const MAX_REDRAWS = 50;
+
 export function generateProblemSet(
   topicId: string,
   grade: Grade,
   difficulty: Difficulty,
   count: number,
 ): Problem[] {
-  return Array.from({ length: count }, () => generateProblem(topicId, grade, difficulty));
+  const seen = new Set<string>();
+  const problems: Problem[] = [];
+  for (let i = 0; i < count; i++) {
+    let problem = generateProblem(topicId, grade, difficulty);
+    for (let tries = 0; seen.has(problem.prompt) && tries < MAX_REDRAWS; tries++) {
+      problem = generateProblem(topicId, grade, difficulty);
+    }
+    seen.add(problem.prompt);
+    problems.push(problem);
+  }
+  return problems;
 }
 
 export { GENERATORS };

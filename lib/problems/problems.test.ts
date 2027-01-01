@@ -53,6 +53,20 @@ describe("generateProblem", () => {
     expect(set).toHaveLength(5);
   });
 
+  it("does not repeat a problem within a 10-problem set", () => {
+    for (const topic of TOPICS) {
+      for (const grade of topic.grades) {
+        for (const difficulty of DIFFICULTIES) {
+          for (let i = 0; i < 5; i++) {
+            const set = generateProblemSet(topic.id, grade, difficulty, 10);
+            const prompts = set.map((p) => p.prompt);
+            expect(new Set(prompts).size, `${topic.id} ${grade}학년 ${difficulty}`).toBe(10);
+          }
+        }
+      }
+    }
+  });
+
   it("keeps subtraction non-negative", () => {
     for (let i = 0; i < 30; i++) {
       const p = generateProblem("subtraction", 2, "hard");
@@ -278,11 +292,27 @@ describe("josa", () => {
     expect(josa("바퀴", "이/가")).toBe("바퀴가");
   });
 
-  it("falls back to the parenthesized form for unknown words", () => {
-    expect(josa("cm", "은/는")).toBe("cm은(는)");
+  it("reads units after numbers", () => {
+    expect(josa("2kg", "은/는")).toBe("2kg은"); // 킬로그램
+    expect(josa("2000g", "이에요/예요")).toBe("2000g이에요"); // 그램
+    expect(josa("3m", "은/는")).toBe("3m는"); // 미터
+    expect(josa("5L", "을/를")).toBe("5L를"); // 리터
+    expect(josa("12cm²", "이에요/예요")).toBe("12cm²예요"); // 제곱센티미터
   });
 
-  it("generated texts contain no parenthesized particles", () => {
+  it("falls back to the parenthesized form for unknown words", () => {
+    expect(josa("cm", "은/는")).toBe("cm은(는)");
+    expect(josa("Tom", "으로/로")).toBe("Tom(으)로");
+    expect(josa("Tom", "이에요/예요")).toBe("Tom(이)에요");
+  });
+
+  it("picks 으로/로 for names", () => {
+    expect(josa("민수", "으로/로")).toBe("민수로");
+    expect(josa("지현", "으로/로")).toBe("지현으로");
+    expect(josa("민철", "으로/로")).toBe("민철로"); // ㄹ 받침
+  });
+
+  it("generated texts use the right particles", () => {
     for (const topic of TOPICS) {
       for (const grade of topic.grades) {
         for (let i = 0; i < 50; i++) {
@@ -302,6 +332,17 @@ describe("josa", () => {
           }
           for (const m of p.explanation.matchAll(/(\d+\/\d+)(이|가) 되고/g)) {
             expect(`${m[1]}${m[2]}`).toBe(josa(m[1], "이/가"));
+          }
+          // 단위 뒤 조사는 단위를 읽은 소리 기준 (킬로그램은, 미터는)
+          const unitJosa =
+            /(\d(?:kg|km|cm²|cm³|cm|mm|mL|g|m|L|°|%))(은|는|을|를|이에요|예요)(?![가-힣])/g;
+          for (const m of `${p.prompt} ${p.explanation}`.matchAll(unitJosa)) {
+            const pair = ["은", "는"].includes(m[2])
+              ? "은/는"
+              : ["을", "를"].includes(m[2])
+                ? "을/를"
+                : "이에요/예요";
+            expect(m[0], p.prompt).toBe(josa(m[1], pair));
           }
         }
       }
