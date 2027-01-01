@@ -3,7 +3,9 @@ import {
   buildDashboardSummary,
   buildTopicProgress,
   suggestPracticeDifficulty,
+  suggestPracticeGrade,
 } from "@/lib/dashboard";
+import { getTopicsForGrade, TOPICS } from "@/lib/curriculum/topics";
 import type { ScoreRecord, WrongNoteItem } from "@/types/problem";
 
 function score(
@@ -79,5 +81,33 @@ describe("buildDashboardSummary", () => {
       [],
     ).find((t) => t.topicId === "division")!;
     expect(suggestPracticeDifficulty(topic)).toBe("easy");
+  });
+});
+
+describe("grade-aware dashboard", () => {
+  it("counts progress only over the learner's grade topics", () => {
+    const scores = [
+      score({ topicId: "addition", correct: 9, total: 10 }),
+      score({ topicId: "ratio", grade: 6, correct: 2, total: 10 }),
+    ];
+    const summary = buildDashboardSummary(scores, [], 2);
+    const grade2 = getTopicsForGrade(2);
+    expect(summary.topicsTotal).toBe(grade2.length);
+    expect(summary.allTopics.map((t) => t.topicId)).toEqual(grade2.map((t) => t.id));
+    expect(summary.topicsTried).toBe(1);
+    // 다른 학년이라도 실제로 약한 유형은 약한 유형에 나온다
+    expect(summary.weakTopics.some((t) => t.topicId === "ratio")).toBe(true);
+  });
+
+  it("shows every topic when no grade is known", () => {
+    expect(buildDashboardSummary([], []).topicsTotal).toBe(TOPICS.length);
+  });
+
+  it("suggests the learner's grade for an untried topic", () => {
+    const untried = buildTopicProgress([], []);
+    const addition = untried.find((t) => t.topicId === "addition")!;
+    const ratio = untried.find((t) => t.topicId === "ratio")!;
+    expect(suggestPracticeGrade(addition, 2)).toBe(2);
+    expect(suggestPracticeGrade(ratio, 2)).toBe(5); // 2학년에 없는 유형은 그 유형의 첫 학년
   });
 });

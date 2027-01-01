@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/components/AuthProvider";
 import { AREAS, GRADES, getTopicsForGrade, gradeLabel } from "@/lib/curriculum/topics";
 import { DEFAULT_PROBLEM_COUNT } from "@/lib/session";
 import { saveQuizConfig, saveQuizProblems } from "@/lib/quiz-state";
+import { getPracticePrefs, savePracticePrefs, type PracticePrefs } from "@/lib/storage";
 import type { Difficulty, Grade } from "@/types/problem";
 
 const DIFFICULTIES: { id: Difficulty; label: string; hint: string }[] = [
@@ -15,24 +17,32 @@ const DIFFICULTIES: { id: Difficulty; label: string; hint: string }[] = [
 
 export function HomeClient() {
   const router = useRouter();
-  const [grade, setGrade] = useState<Grade>(2);
-  const [topicId, setTopicId] = useState("addition");
-  const [difficulty, setDifficulty] = useState<Difficulty>("easy");
-  const [problemCount, setProblemCount] = useState(DEFAULT_PROBLEM_COUNT);
-  const [timed, setTimed] = useState(false);
+  const { user, ready } = useAuth();
+  // 이 프로필이 마지막으로 고른 설정(학년·유형·난이도 등)을 기본값으로 보여 준다.
+  const saved = useMemo(() => (ready && user ? getPracticePrefs() : null), [ready, user]);
+  const [picked, setPicked] = useState<Partial<PracticePrefs>>({});
+  const grade: Grade = picked.grade ?? saved?.grade ?? 2;
+  const topicId = picked.topicId ?? saved?.topicId ?? "addition";
+  const difficulty: Difficulty = picked.difficulty ?? saved?.difficulty ?? "easy";
+  const problemCount = picked.problemCount ?? saved?.problemCount ?? DEFAULT_PROBLEM_COUNT;
+  const timed = picked.timed ?? saved?.timed ?? false;
+
+  function pick(next: Partial<PracticePrefs>) {
+    setPicked((prev) => ({ ...prev, ...next }));
+  }
 
   const topics = useMemo(() => getTopicsForGrade(grade), [grade]);
 
   const activeTopic = topics.find((t) => t.id === topicId) ?? topics[0];
 
   function onGradeChange(next: Grade) {
-    setGrade(next);
     const nextTopics = getTopicsForGrade(next);
-    setTopicId(nextTopics[0]?.id ?? "addition");
+    pick({ grade: next, topicId: nextTopics[0]?.id ?? "addition" });
   }
 
   function startQuiz() {
     if (!activeTopic) return;
+    savePracticePrefs({ grade, topicId: activeTopic.id, difficulty, problemCount, timed });
     saveQuizProblems([]);
     saveQuizConfig({
       topicId: activeTopic.id,
@@ -102,7 +112,7 @@ export function HomeClient() {
                     <button
                       key={topic.id}
                       type="button"
-                      onClick={() => setTopicId(topic.id)}
+                      onClick={() => pick({ topicId: topic.id })}
                       className={`rounded-2xl border-2 p-4 text-left transition ${
                         activeTopic?.id === topic.id
                           ? "border-teal-500 bg-teal-50 shadow-sm"
@@ -129,7 +139,7 @@ export function HomeClient() {
             <button
               key={d.id}
               type="button"
-              onClick={() => setDifficulty(d.id)}
+              onClick={() => pick({ difficulty: d.id })}
               className={`rounded-xl px-3 py-3 transition ${
                 difficulty === d.id
                   ? "bg-emerald-600 text-white"
@@ -147,7 +157,7 @@ export function HomeClient() {
             문제 수
             <select
               value={problemCount}
-              onChange={(e) => setProblemCount(Number(e.target.value))}
+              onChange={(e) => pick({ problemCount: Number(e.target.value) })}
               className="rounded-lg border border-teal-200 bg-white px-3 py-2"
             >
               {[5, 10, 15, 20].map((n) => (
@@ -162,7 +172,7 @@ export function HomeClient() {
             <input
               type="checkbox"
               checked={timed}
-              onChange={(e) => setTimed(e.target.checked)}
+              onChange={(e) => pick({ timed: e.target.checked })}
               className="h-4 w-4 accent-teal-600"
             />
             제한 시간 모드

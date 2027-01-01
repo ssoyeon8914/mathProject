@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ensureCurrentUser } from "@/lib/auth";
-import { addWrongNotesFromAttempts, getWrongNotes, markWrongNoteResolved } from "@/lib/storage";
+import { continueAsGuest, ensureCurrentUser } from "@/lib/auth";
+import {
+  addWrongNotesFromAttempts,
+  getLearnerGrade,
+  getPracticePrefs,
+  getWrongNotes,
+  markWrongNoteResolved,
+  savePracticePrefs,
+  saveScoreRecord,
+} from "@/lib/storage";
 import {
   clearQuizRun,
   loadQuizProgress,
@@ -110,5 +118,22 @@ describe("wrong notes", () => {
     const notes = getWrongNotes();
     expect(notes).toHaveLength(100);
     expect(notes.some((n) => n.prompt === last)).toBe(true);
+  });
+});
+
+describe("practice prefs", () => {
+  it("uses the last chosen grade, else the latest score's grade", () => {
+    expect(getLearnerGrade()).toBeNull();
+    saveScoreRecord({ id: "r", topicId: "addition", grade: 3, difficulty: "easy", correct: 1, total: 1, percent: 100, finishedAt: 1 });
+    expect(getLearnerGrade()).toBe(3);
+    savePracticePrefs({ grade: 5, topicId: "ratio", difficulty: "hard", problemCount: 15, timed: true });
+    expect(getLearnerGrade()).toBe(5);
+    expect(getPracticePrefs()).toMatchObject({ topicId: "ratio", problemCount: 15 });
+  });
+
+  it("keeps prefs per profile", () => {
+    savePracticePrefs({ grade: 4, topicId: "angle", difficulty: "easy", problemCount: 10, timed: false });
+    continueAsGuest();
+    expect(getPracticePrefs()).toBeNull();
   });
 });

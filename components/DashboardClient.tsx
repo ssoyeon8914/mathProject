@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
-import { gradeLabel } from "@/lib/curriculum/topics";
+import { GRADES, gradeLabel } from "@/lib/curriculum/topics";
 import {
   buildDashboardSummary,
   suggestPracticeDifficulty,
@@ -13,7 +13,13 @@ import {
 } from "@/lib/dashboard";
 import { DEFAULT_PROBLEM_COUNT } from "@/lib/session";
 import { saveQuizConfig, saveQuizProblems } from "@/lib/quiz-state";
-import { getScoreHistory, getWrongNotes, MAX_SCORE_RECORDS } from "@/lib/storage";
+import {
+  getLearnerGrade,
+  getScoreHistory,
+  getWrongNotes,
+  MAX_SCORE_RECORDS,
+} from "@/lib/storage";
+import type { Grade } from "@/types/problem";
 
 const LEVEL_LABEL: Record<TopicProgress["level"], string> = {
   weak: "약한 유형",
@@ -33,17 +39,26 @@ export function DashboardClient() {
   const router = useRouter();
   const { user, ready } = useAuth();
 
+  // 아이의 학년(홈에서 마지막으로 고른 학년). 화면에서 다른 학년을 골라 볼 수도 있다.
+  const learnerGrade = useMemo(
+    () => (ready && user ? getLearnerGrade() : null),
+    [ready, user],
+  );
+  // 고른 학년과 프로필을 함께 기억해서, 프로필을 바꾸면 그 프로필의 학년으로 돌아간다.
+  const [picked, setPicked] = useState<{ userId: string; grade: Grade | null } | null>(null);
+  const viewGrade = picked && picked.userId === user?.id ? picked.grade : learnerGrade;
+
   // user가 바뀌면(프로필 전환) 해당 사용자 저장소를 다시 읽는다.
   const summary = useMemo(() => {
     if (!ready || !user) return buildDashboardSummary([], []);
-    return buildDashboardSummary(getScoreHistory(), getWrongNotes());
-  }, [ready, user]);
+    return buildDashboardSummary(getScoreHistory(), getWrongNotes(), viewGrade);
+  }, [ready, user, viewGrade]);
 
   function startTopic(topic: TopicProgress) {
     saveQuizProblems([]);
     saveQuizConfig({
       topicId: topic.topicId,
-      grade: suggestPracticeGrade(topic),
+      grade: suggestPracticeGrade(topic, viewGrade),
       difficulty: suggestPracticeDifficulty(topic),
       problemCount: DEFAULT_PROBLEM_COUNT,
       timed: false,
@@ -79,7 +94,7 @@ export function DashboardClient() {
         <StatCard label="전체 정답률" value={`${summary.overallPercent}%`} />
         <StatCard label="푼 문제" value={`${summary.problemCount}`} />
         <StatCard
-          label="유형 진도"
+          label={viewGrade ? `${gradeLabel(viewGrade)} 유형 진도` : "유형 진도"}
           value={`${summary.topicsTried}/${summary.topicsTotal}`}
           hint={`${summary.coveragePercent}%`}
         />
@@ -131,8 +146,34 @@ export function DashboardClient() {
       )}
 
       <section className="card-panel">
-        <h2 className="section-title">유형별 진도</h2>
-        <p className="mt-1 text-sm text-teal-800/70">모든 유형의 연습 현황이에요.</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="section-title">유형별 진도</h2>
+          <label className="flex items-center gap-2 text-sm font-semibold text-teal-900">
+            학년
+            <select
+              value={viewGrade ?? "all"}
+              onChange={(e) =>
+                setPicked({
+                  userId: user?.id ?? "",
+                  grade: e.target.value === "all" ? null : (Number(e.target.value) as Grade),
+                })
+              }
+              className="rounded-lg border border-teal-200 bg-white px-2 py-1"
+            >
+              <option value="all">전체</option>
+              {GRADES.map((g) => (
+                <option key={g} value={g}>
+                  {gradeLabel(g)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <p className="mt-1 text-sm text-teal-800/70">
+          {viewGrade
+            ? `${gradeLabel(viewGrade)} 유형의 연습 현황이에요.`
+            : "모든 학년 유형의 연습 현황이에요."}
+        </p>
         <ul className="mt-4 space-y-3">
           {summary.allTopics.map((topic) => (
             <TopicRow key={topic.topicId} topic={topic} onPractice={startTopic} />
