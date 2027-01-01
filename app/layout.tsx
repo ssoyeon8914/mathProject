@@ -4,6 +4,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { AuthProvider } from "@/components/AuthProvider";
 import { BottomNav } from "@/components/BottomNav";
 import { ThemeSync } from "@/components/ThemeSync";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 // 한글 글꼴. 한글 글자는 구글 폰트가 여러 조각(unicode-range)으로 나눠 필요한 것만 받으므로
@@ -37,7 +38,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko" className={`${body.variable} ${display.variable} h-full`}>
+    // data-theme은 아래 스크립트가 그리기 전에 붙이므로 서버 HTML과 다를 수 있다
+    <html lang="ko" className={`${body.variable} ${display.variable} h-full`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col antialiased">
         <AuthProvider>
           <AppHeader />

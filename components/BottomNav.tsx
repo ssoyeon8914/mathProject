@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NAV_LINKS, type NavIcon } from "@/components/nav-links";
+import { navLinksFor, type NavIcon } from "@/components/nav-links";
+import { useSecondaryTheme } from "@/lib/use-secondary-theme";
 
 /** 탭 아이콘 (24px, 선 굵기 2) */
 function Icon({ name }: { name: NavIcon }) {
@@ -45,6 +46,13 @@ function Icon({ name }: { name: NavIcon }) {
           <path d="M12 7v1.5L3.5 15a1.5 1.5 0 0 0 1 2.6h15a1.5 1.5 0 0 0 1-2.6L12 8.5" />
         </svg>
       );
+    case "level": // 배지
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="9" r="6" />
+          <path d="m8.5 14-1.5 7 5-3 5 3-1.5-7" />
+        </svg>
+      );
     case "history": // 별
       return (
         <svg {...common}>
@@ -60,6 +68,7 @@ function Icon({ name }: { name: NavIcon }) {
  */
 export function BottomNav() {
   const pathname = usePathname();
+  const secondary = useSecondaryTheme();
   if (pathname.startsWith("/quiz")) return null;
 
   return (
@@ -71,7 +80,7 @@ export function BottomNav() {
         aria-label="주요 메뉴"
       >
         <ul className="mx-auto flex max-w-lg justify-around px-2 pt-2 pb-2">
-          {NAV_LINKS.map((link) => {
+          {navLinksFor(secondary).map((link) => {
             const active = pathname === link.href;
             return (
               <li key={link.href}>

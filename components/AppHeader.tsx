@@ -4,11 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 
-import { NAV_LINKS as LINKS } from "@/components/nav-links";
+import { navLinksFor } from "@/components/nav-links";
+import { useSecondaryTheme } from "@/lib/use-secondary-theme";
 
 export function AppHeader() {
   const pathname = usePathname();
   const { user, ready } = useAuth();
+  const secondary = useSecondaryTheme();
 
   return (
     <header className="border-b border-ink/10 bg-white/70 backdrop-blur-md">
@@ -27,7 +29,7 @@ export function AppHeader() {
 
         <div className="flex items-center gap-2">
           <nav className="hidden gap-1 sm:flex" aria-label="주요 메뉴">
-            {LINKS.map((link) => {
+            {navLinksFor(secondary).map((link) => {
               const active = pathname === link.href;
               return (
                 <Link
