@@ -9,6 +9,8 @@ import { ProgressBar } from "@/components/ProgressBar";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { FractionDisplay, type FractionPart } from "@/components/FractionDisplay";
 import { getTopicById } from "@/lib/curriculum/topics";
+import { ProblemVisual } from "@/components/ProblemVisual";
+import { canSpeak, speak, stopSpeaking, toSpeechText } from "@/lib/speech";
 import { checkAnswer } from "@/lib/problems";
 import { generateProblemSet } from "@/lib/problems/generators";
 import {
@@ -62,6 +64,8 @@ function loadQuizInit(): QuizInit | null {
         allowDecimalInput: n.allowDecimalInput,
         allowNegativeInput: n.allowNegativeInput,
         steps: n.steps,
+        visual: n.visual,
+        choices: n.choices,
       }));
     } else {
       loaded = generateProblemSet(
@@ -144,6 +148,8 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
   const showDecimal = !!current?.allowDecimalInput;
   const showNegative = !!current?.allowNegativeInput;
   const topicName = current ? getTopicById(current.topicId)?.name : undefined;
+  // 이 화면은 브라우저에서만 그려지므로(QuizClient가 hydration 뒤에 그림) 바로 확인해도 된다.
+  const speechReady = canSpeak();
 
   // 성적이 두 번 저장되지 않도록 세트 마무리는 한 번만 한다.
   const finishedRef = useRef(false);
@@ -251,6 +257,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
   }, [feedback, isFraction, showDecimal, showNegative, answer, mixed, fracWhole, fracNum, fracDen, fracPart]);
 
   function resetInputs() {
+    stopSpeaking();
     setAnswer("");
     setMixed(false);
     setFracWhole("");
@@ -350,6 +357,8 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
       allowDecimalInput: current.allowDecimalInput,
       allowNegativeInput: current.allowNegativeInput,
       steps: current.steps,
+      visual: current.visual,
+      choices: current.choices,
     };
 
     const nextSession: QuizSession = {
@@ -417,7 +426,20 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
       <ProgressBar results={session.attempts.map((a) => a.isCorrect)} total={problems.length} current={index} />
 
       <section className="animate-fade-in px-1 pt-4 pb-2 text-center" key={current.id}>
-        {topicName && <p className="text-sm font-bold text-ink/50">{topicName}</p>}
+        <div className="flex items-center justify-center gap-2">
+          {topicName && <p className="text-sm font-bold text-ink/50">{topicName}</p>}
+          {speechReady && (
+            <button
+              type="button"
+              onClick={() => speak(toSpeechText(current.prompt))}
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-300 text-lg shadow-[0_3px_0_#e0a800] active:translate-y-0.5"
+              aria-label="문제 읽어 주기"
+              title="문제 읽어 주기"
+            >
+              🔊
+            </button>
+          )}
+        </div>
         <p
           className={`mt-2 font-[family-name:var(--font-display)] text-ink ${
             current.promptLayout === "story" ? "text-2xl leading-relaxed sm:text-[1.7rem]" : "text-5xl sm:text-6xl"
@@ -426,8 +448,37 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
           {current.prompt}
         </p>
 
+        {current.visual && (
+          <div className="mt-5">
+            <ProblemVisual key={current.id} visual={current.visual} />
+          </div>
+        )}
+
         <div className="mt-7 flex min-h-[7rem] flex-col items-center justify-center gap-3">
-          {isFraction ? (
+          {current.choices ? (
+            <div className="grid w-full grid-cols-3 gap-3" role="radiogroup" aria-label="보기">
+              {current.choices.map((choice) => {
+                const chosen = answer === choice;
+                return (
+                  <button
+                    key={choice}
+                    type="button"
+                    role="radio"
+                    aria-checked={chosen}
+                    disabled={!!feedback}
+                    onClick={() => setAnswer(choice)}
+                    className={`h-24 rounded-3xl font-[family-name:var(--font-display)] text-4xl transition active:translate-y-1 ${
+                      chosen
+                        ? "bg-brand-soft text-brand-strong shadow-[0_5px_0_var(--color-brand)] ring-4 ring-brand"
+                        : "bg-white text-ink shadow-[0_5px_0_var(--color-surface-line)]"
+                    }`}
+                  >
+                    {choice}
+                  </button>
+                );
+              })}
+            </div>
+          ) : isFraction ? (
             <>
               <FractionDisplay
                 whole={mixed ? fracWhole : undefined}
@@ -479,14 +530,16 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
         />
       ) : (
         <div className="rounded-3xl bg-white p-3 shadow-[0_4px_0_var(--color-surface-line)]">
-          <NumberKeypad onDigit={appendDigit} onBackspace={backspace} onClear={clearAll} extraKeys={extraKeys} />
+          {!current.choices && (
+            <NumberKeypad onDigit={appendDigit} onBackspace={backspace} onClear={clearAll} extraKeys={extraKeys} />
+          )}
           <button
             type="button"
             onClick={submit}
-            className="btn-primary mt-3 w-full text-lg"
+            className={`btn-primary w-full text-lg ${current.choices ? "" : "mt-3"}`}
             disabled={buildAnswer() === null}
           >
-            확인
+            {current.choices ? (answer ? "이걸로 할래요" : "답을 골라 보세요") : "확인"}
           </button>
         </div>
       )}

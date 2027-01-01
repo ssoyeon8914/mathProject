@@ -4,6 +4,15 @@ export type InputType = "number" | "fraction";
 
 export type PromptLayout = "equation" | "story";
 
+/** 문제를 그림으로 함께 보여 줄 때의 그림 종류 */
+export type ProblemVisual =
+  /** 사과 그림: 더하기는 두 묶음, 빼기는 a개 중 b개를 지운 모습 */
+  | { kind: "objects"; op: "+" | "−"; a: number; b: number }
+  /** 곱셈 묶음: each개씩 groups묶음 */
+  | { kind: "array"; each: number; groups: number }
+  /** 분수 막대: 분모가 같은 두 분수의 덧셈·뺄셈 */
+  | { kind: "fractionBars"; op: "+" | "−"; den: number; a: number; b: number };
+
 /** 2022 개정 교육과정 4개 영역 */
 export type Area = "number" | "relation" | "geometry" | "data";
 
@@ -24,6 +33,10 @@ export interface Problem {
   allowNegativeInput?: boolean;
   /** 풀이를 한 단계씩 나눈 것. 있으면 피드백에서 번호 목록으로, 없으면 explanation을 보여 준다. */
   steps?: string[];
+  /** 문제와 함께 보여 줄 그림 */
+  visual?: ProblemVisual;
+  /** 보기 고르기(저학년): 있으면 자판 대신 큰 보기 버튼으로 답한다 */
+  choices?: string[];
 }
 
 export interface Attempt {
@@ -41,6 +54,8 @@ export interface Attempt {
   allowDecimalInput?: boolean;
   allowNegativeInput?: boolean;
   steps?: string[];
+  visual?: ProblemVisual;
+  choices?: string[];
 }
 
 export interface QuizSession {
@@ -99,6 +114,8 @@ export interface WrongNoteItem {
   allowDecimalInput?: boolean;
   allowNegativeInput?: boolean;
   steps?: string[];
+  visual?: ProblemVisual;
+  choices?: string[];
   savedAt: number;
   resolved: boolean;
 }

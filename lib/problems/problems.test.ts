@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checkAnswer, normalizeAnswerForDisplay, normalizeRawAnswer } from "@/lib/problems/checker";
 import { generateProblem, generateProblemSet } from "@/lib/problems/generators";
 import { AREAS, TOPICS } from "@/lib/curriculum/topics";
-import { formatUserAnswer, josa, mixedNumberLabel } from "@/lib/problems/utils";
+import { formatUserAnswer, josa, makeChoices, mixedNumberLabel } from "@/lib/problems/utils";
 import type { Difficulty } from "@/types/problem";
 
 const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
@@ -469,5 +469,54 @@ describe("mixed numbers and steps", () => {
         }
       }
     }
+  });
+});
+
+describe("pictures and choices", () => {
+  it("makes three sorted, distinct, non-negative choices including the answer", () => {
+    for (const answer of [0, 1, 5, 19, 20, 56, 99, 100, 900]) {
+      for (let i = 0; i < 30; i++) {
+        const choices = makeChoices(answer).map(Number);
+        expect(choices).toHaveLength(3);
+        expect(new Set(choices).size).toBe(3);
+        expect(choices).toContain(answer);
+        expect(choices.every((n) => n >= 0)).toBe(true);
+        expect([...choices].sort((a, b) => a - b)).toEqual(choices);
+      }
+    }
+  });
+
+  it("offers choices only to grades 1-2 with whole-number answers", () => {
+    for (const topic of TOPICS) {
+      for (const grade of topic.grades) {
+        for (let i = 0; i < 10; i++) {
+          const p = generateProblem(topic.id, grade, "medium");
+          if (grade <= 2 && p.inputType === "number" && /^\d+$/.test(p.answer)) {
+            expect(p.choices, `${topic.id} g${grade}`).toContain(p.answer);
+          } else {
+            expect(p.choices, `${topic.id} g${grade}`).toBeUndefined();
+          }
+        }
+      }
+    }
+  });
+
+  it("draws pictures that match the problem", () => {
+    for (let i = 0; i < 200; i++) {
+      const add = generateProblem("addition", 1, "easy");
+      expect(add.visual?.kind).toBe("objects");
+      if (add.visual?.kind === "objects") expect(add.visual.a + add.visual.b).toBe(Number(add.answer));
+
+      const sub = generateProblem("subtraction", 2, "easy");
+      if (sub.visual?.kind === "objects") expect(sub.visual.a - sub.visual.b).toBe(Number(sub.answer));
+
+      const mul = generateProblem("multiplication", 2, "easy");
+      if (mul.visual?.kind === "array") expect(mul.visual.each * mul.visual.groups).toBe(Number(mul.answer));
+
+      const frac = generateProblem("fraction-add", 3, "easy");
+      expect(frac.visual?.kind).toBe("fractionBars");
+    }
+    // 고학년 큰 수는 그림 없이
+    expect(generateProblem("addition", 3, "hard").visual).toBeUndefined();
   });
 });

@@ -3,6 +3,7 @@ import {
   createProblemId,
   formatFraction,
   josa,
+  makeChoices,
   randomInt,
   simplifyFraction,
   wholeNumberRange,
@@ -14,6 +15,12 @@ import { MEASURE_GENERATORS } from "./generators-measure";
 import { DATA_GENERATORS } from "./generators-data";
 
 type Generator = (grade: Grade, difficulty: Difficulty) => Problem;
+
+/** 그림으로 보여 줄 최대 개수 (더 많으면 세기 어렵다) */
+const MAX_OBJECTS = 20;
+const MAX_ARRAY = 40;
+/** 보기 고르기를 쓰는 학년 (자판 대신 큰 보기 3개) */
+const CHOICE_MAX_GRADE = 2;
 
 function generateAddition(grade: Grade, difficulty: Difficulty): Problem {
   const range = wholeNumberRange(difficulty, grade);
@@ -35,6 +42,8 @@ function generateAddition(grade: Grade, difficulty: Difficulty): Problem {
     displayAnswer: String(answer),
     explanation: `${a} 더하기 ${josa(b, "은/는")} ${josa(answer, "이에요/예요")}.`,
     inputType: "number",
+    // 저학년 작은 수는 사과 그림으로 세어 볼 수 있게
+    visual: grade <= 2 && answer <= MAX_OBJECTS ? { kind: "objects", op: "+", a, b } : undefined,
   };
 }
 
@@ -57,6 +66,7 @@ function generateSubtraction(grade: Grade, difficulty: Difficulty): Problem {
     displayAnswer: String(answer),
     explanation: `${a}에서 ${josa(b, "을/를")} 빼면 ${josa(answer, "이에요/예요")}.`,
     inputType: "number",
+    visual: grade <= 2 && a <= MAX_OBJECTS ? { kind: "objects", op: "−", a, b } : undefined,
   };
 }
 
@@ -84,6 +94,8 @@ function generateMultiplication(grade: Grade, difficulty: Difficulty): Problem {
     displayAnswer: String(answer),
     explanation: `${a} 곱하기 ${josa(b, "은/는")} ${josa(answer, "이에요/예요")}.`,
     inputType: "number",
+    // a × b = a개씩 b묶음
+    visual: grade <= 3 && answer <= MAX_ARRAY ? { kind: "array", each: a, groups: b } : undefined,
   };
 }
 
@@ -126,6 +138,7 @@ function generateFractionAdd(_grade: Grade, difficulty: Difficulty): Problem {
     id: createProblemId("fadd"),
     topicId: "fraction-add",
     prompt: `${a}/${den} + ${b}/${den} = ?`,
+    visual: { kind: "fractionBars", op: "+", den, a, b },
     answer: formatFraction(simplified.num, simplified.den),
     displayAnswer: formatFraction(simplified.num, simplified.den),
     explanation:
@@ -153,6 +166,7 @@ function generateFractionSub(_grade: Grade, difficulty: Difficulty): Problem {
     id: createProblemId("fsub"),
     topicId: "fraction-sub",
     prompt: `${a}/${den} − ${b}/${den} = ?`,
+    visual: { kind: "fractionBars", op: "−", den, a, b },
     answer: formatFraction(simplified.num, simplified.den),
     displayAnswer: formatFraction(simplified.num, simplified.den),
     explanation:
@@ -212,7 +226,12 @@ export function generateProblem(
   if (!generator) {
     throw new Error(`Unknown topic: ${topicId}`);
   }
-  return generator(grade, difficulty);
+  const problem = generator(grade, difficulty);
+  // 1~2학년 자연수 답은 보기 3개 중에서 고르게 한다
+  if (grade <= CHOICE_MAX_GRADE && problem.inputType === "number" && /^\d+$/.test(problem.answer)) {
+    problem.choices = makeChoices(Number(problem.answer));
+  }
+  return problem;
 }
 
 /** 같은 문제가 나오면 다시 뽑는 최대 횟수. 만들 수 있는 문제 수가 세트보다 적으면 중복을 허용한다. */
