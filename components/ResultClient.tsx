@@ -34,7 +34,7 @@ export function ResultClient() {
 
   if (!session || !stats) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center text-teal-900/70">
+      <div className="mx-auto max-w-lg px-4 py-16 text-center text-ink/70">
         결과를 불러오는 중…
       </div>
     );
@@ -60,14 +60,14 @@ export function ResultClient() {
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8">
       <section className="card-panel animate-pop text-center">
-        <p className="text-sm font-semibold text-teal-700">오늘의 탐험 결과</p>
-        <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-extrabold text-teal-950">
+        <p className="text-sm font-semibold text-brand-strong">오늘의 탐험 결과</p>
+        <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-extrabold text-ink">
           {isWrongNotes ? "오답 노트 다시 풀기" : (topic?.name ?? "연습")} 완료!
         </h1>
-        <p className="mt-4 text-5xl font-extrabold tabular-nums text-teal-600">
+        <p className="mt-4 text-5xl font-extrabold tabular-nums text-brand-strong">
           {stats.percent}%
         </p>
-        <p className="mt-2 text-base font-semibold text-teal-900/80">
+        <p className="mt-2 text-base font-semibold text-ink/80">
           {stats.correct} / {stats.total} 문제 정답
         </p>
         {stats.unanswered > 0 && (
@@ -79,13 +79,13 @@ export function ResultClient() {
           {[0, 1, 2].map((i) => (
             <span
               key={i}
-              className={i < stats.stars ? "text-amber-400" : "text-teal-100"}
+              className={i < stats.stars ? "text-amber-400" : "text-ink/15"}
             >
               ★
             </span>
           ))}
         </div>
-        <p className="mt-3 text-sm text-teal-800/70">
+        <p className="mt-3 text-sm text-ink/70">
           {stats.percent >= 90
             ? "멋져요! 거의 다 맞혔어요."
             : stats.percent >= 70
@@ -101,23 +101,23 @@ export function ResultClient() {
             <li
               key={`${a.problemId}-${idx}`}
               className={`rounded-xl px-3 py-2 text-sm ${
-                a.isCorrect ? "bg-emerald-50" : "bg-amber-50"
+                a.isCorrect ? "bg-mint-soft" : "bg-amber-50"
               }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="font-semibold text-teal-950">
+                <span className="font-semibold text-ink">
                   {idx + 1}. {a.prompt}
                 </span>
                 <span
                   className={`shrink-0 font-bold ${
-                    a.isCorrect ? "text-emerald-700" : "text-amber-700"
+                    a.isCorrect ? "text-mint-strong" : "text-amber-700"
                   }`}
                 >
                   {a.isCorrect ? "O" : "X"}
                 </span>
               </div>
               {!a.isCorrect && (
-                <p className="mt-1 text-teal-800/70">
+                <p className="mt-1 text-ink/70">
                   내 답 {a.userAnswer} → 정답 {a.displayAnswer}
                 </p>
               )}

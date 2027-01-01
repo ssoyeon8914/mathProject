@@ -57,10 +57,10 @@ export function NotesClient() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
       <section className="card-panel">
-        <h1 className="font-[family-name:var(--font-display)] text-3xl font-extrabold text-teal-950">
+        <h1 className="font-[family-name:var(--font-display)] text-3xl font-extrabold text-ink">
           오답 노트
         </h1>
-        <p className="mt-2 text-sm text-teal-800/70">
+        <p className="mt-2 text-sm text-ink/70">
           틀렸던 문제를 모아 두었어요. 다시 풀면 노트에서 사라져요.
         </p>
         {notes.length > 0 && (
@@ -71,9 +71,9 @@ export function NotesClient() {
       </section>
 
       {!ready ? (
-        <p className="py-12 text-center text-sm text-teal-800/60">불러오는 중…</p>
+        <p className="py-12 text-center text-sm text-ink/60">불러오는 중…</p>
       ) : notes.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-teal-200 bg-white/60 px-6 py-12 text-center text-teal-800/70">
+        <div className="rounded-2xl border border-dashed border-brand-line bg-white/60 px-6 py-12 text-center text-ink/70">
           아직 오답이 없어요. 연습을 시작해 볼까요?
         </div>
       ) : (
@@ -84,16 +84,16 @@ export function NotesClient() {
               <li key={note.id} className="card-panel">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold text-teal-600">
+                    <p className="text-xs font-semibold text-brand-strong">
                       {topic?.name ?? note.topicId}
                     </p>
-                    <p className="mt-1 font-[family-name:var(--font-display)] text-2xl font-bold text-teal-950">
+                    <p className="mt-1 font-[family-name:var(--font-display)] text-2xl font-bold text-ink">
                       {note.prompt}
                     </p>
-                    <p className="mt-2 text-sm text-teal-800/80">
+                    <p className="mt-2 text-sm text-ink/80">
                       그때 답: {note.userAnswer} · 정답: {note.displayAnswer}
                     </p>
-                    <p className="mt-1 text-sm text-teal-700/70">{note.explanation}</p>
+                    <p className="mt-1 text-sm text-brand-strong/70">{note.explanation}</p>
                   </div>
                   <div className="flex gap-2">
                     <button

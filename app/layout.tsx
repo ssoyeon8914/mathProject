@@ -1,19 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Nunito, Fredoka } from "next/font/google";
+import { Jua, Noto_Sans_KR } from "next/font/google";
 import { AppHeader } from "@/components/AppHeader";
 import { AuthProvider } from "@/components/AuthProvider";
+import { BottomNav } from "@/components/BottomNav";
 import "./globals.css";
 
-const nunito = Nunito({
-  variable: "--font-nunito",
+// 한글 글꼴. 한글 글자는 구글 폰트가 여러 조각(unicode-range)으로 나눠 필요한 것만 받으므로
+// 미리 받기(preload)는 latin 조각만 한다.
+const body = Noto_Sans_KR({
+  variable: "--font-body",
   subsets: ["latin"],
-  weight: ["400", "600", "700", "800"],
 });
 
-const fredoka = Fredoka({
+// 제목·숫자용 둥근 글꼴
+const display = Jua({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: "400",
 });
 
 export const metadata: Metadata = {
@@ -24,7 +27,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0d9488",
+  themeColor: "#d9480f",
 };
 
 export default function RootLayout({
@@ -33,14 +36,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko" className={`${nunito.variable} ${fredoka.variable} h-full`}>
+    <html lang="ko" className={`${body.variable} ${display.variable} h-full`}>
       <body className="flex min-h-full flex-col antialiased">
         <AuthProvider>
           <AppHeader />
           <main className="flex-1">{children}</main>
-          <footer className="border-t border-teal-900/5 py-4 text-center text-xs text-teal-900/45">
+          <footer className="hidden border-t border-ink/5 py-4 text-center text-xs text-ink/45 sm:block">
             수학탐험 · 초등 수학을 재미있게
           </footer>
+          <BottomNav />
         </AuthProvider>
       </body>
     </html>

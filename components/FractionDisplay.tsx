@@ -20,22 +20,22 @@ export function FractionDisplay({
         onClick={() => onSelectPart("num")}
         className={`min-w-[4.5rem] rounded-xl px-4 py-2 text-3xl font-bold tabular-nums transition ${
           activePart === "num"
-            ? "bg-teal-600 text-white ring-4 ring-teal-200"
-            : "bg-white text-teal-950 ring-2 ring-teal-100"
+            ? "bg-brand text-white ring-4 ring-brand-line"
+            : "bg-white text-ink ring-2 ring-surface-line"
         }`}
         aria-pressed={activePart === "num"}
         aria-label="분자"
       >
         {numerator || "?"}
       </button>
-      <div className="h-1 w-20 rounded-full bg-teal-800" />
+      <div className="h-1 w-20 rounded-full bg-ink" />
       <button
         type="button"
         onClick={() => onSelectPart("den")}
         className={`min-w-[4.5rem] rounded-xl px-4 py-2 text-3xl font-bold tabular-nums transition ${
           activePart === "den"
-            ? "bg-teal-600 text-white ring-4 ring-teal-200"
-            : "bg-white text-teal-950 ring-2 ring-teal-100"
+            ? "bg-brand text-white ring-4 ring-brand-line"
+            : "bg-white text-ink ring-2 ring-surface-line"
         }`}
         aria-pressed={activePart === "den"}
         aria-label="분모"

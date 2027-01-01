@@ -11,15 +11,15 @@ export function ProgressBar({ completed, total, currentLabel }: Props) {
 
   return (
     <div className="w-full" aria-label={`문제 ${currentLabel} / ${total}, 완료 ${completed}`}>
-      <div className="mb-1 flex items-center justify-between text-sm font-semibold text-teal-900/70">
+      <div className="mb-1 flex items-center justify-between text-sm font-semibold text-ink/70">
         <span>
           {currentLabel} / {total} 문제
         </span>
         <span>완료 {percent}%</span>
       </div>
-      <div className="h-3 overflow-hidden rounded-full bg-teal-100">
+      <div className="h-3 overflow-hidden rounded-full bg-brand-line">
         <div
-          className="h-full rounded-full bg-teal-500 transition-all duration-500 ease-out"
+          className="h-full rounded-full bg-brand transition-all duration-500 ease-out"
           style={{ width: `${percent}%` }}
         />
       </div>
