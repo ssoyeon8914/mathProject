@@ -1,21 +1,21 @@
 /**
  * 로그인 계정 · 아이 프로필
  *
- * 정해 둔 5명 이내만 쓰는 앱이라 DB가 없다. 계정은 Cloudflare Secret(USERS)에 있고,
- * 아이 프로필(이름·기본 학년)과 기록은 이 기기에 저장한다(계정마다 따로).
+ * 정해 둔 5명 이내만 쓰는 앱이다. 계정은 Cloudflare Secret(USERS)에 있고,
+ * 아이 프로필(이름·기본 학년)과 기록은 이 기기에 저장한 뒤(계정마다 따로) 서버와 합친다(lib/sync.ts).
  *
  * 세 가지 모드
  * - server : 배포 사이트. /_api/me 로 로그인한 계정을 확인한다.
  * - offline: 배포 사이트인데 인터넷이 없을 때. 마지막으로 확인한 계정으로 쓴다.
  * - local  : 서버(Functions)가 없는 곳(npm run dev, 테스트). 로그인 없이 기기 저장만 쓴다.
- *
- * 나중에 DB로 옮길 때는 아이 프로필·기록을 읽고 쓰는 이 파일의 함수만 서버 API로 바꾸면 된다.
  */
+import { markChanged } from "@/lib/changes";
 import type { Grade } from "@/types/problem";
 import type { UserProfile } from "@/types/user";
 
 export type Account = { id: string; name: string };
-export type Child = { id: string; name: string; grade: Grade };
+/** updatedAt: 이름·학년을 마지막으로 바꾼 시각(기기 간 합치기용) */
+export type Child = { id: string; name: string; grade: Grade; updatedAt?: number };
 export type AccountMode = "server" | "offline" | "local";
 export type Me = { mode: AccountMode; account: Account | null; children: Child[] };
 export type Result = { ok: true } | { ok: false; error: string };
@@ -43,8 +43,13 @@ function write(key: string, value: unknown) {
 }
 
 /** 아이 목록을 두는 키: 로그인 계정마다 따로(한 기기를 두 계정이 써도 섞이지 않게) */
-function childrenKey(account: Account | null): string {
+export function childrenKey(account: Pick<Account, "id"> | null): string {
   return account ? `math-kids:account:${account.id}:children` : LOCAL_CHILDREN_KEY;
+}
+
+/** 지운 아이 id와 시각: 다른 기기와 합칠 때 되살아나지 않게 남긴다 */
+export function deletedKey(accountId: string): string {
+  return `math-kids:account:${accountId}:deleted`;
 }
 
 /** 기록 저장 키에 쓰는 프로필 id (math-kids:{id}:scores 등) */
@@ -76,17 +81,29 @@ export function forgetAccount(): void {
  * 아이 목록. 처음이면 예전 버전의 현재 사용자(게스트·이름 프로필)를 첫 아이로 옮긴다.
  * id를 그대로 써서 그 기록이 이어진다.
  */
-function loadChildren(account: Account | null): Child[] {
+export function loadChildren(account: Account | null): Child[] {
   const key = childrenKey(account);
   const saved = read<Child[] | null>(key, null);
   if (saved) return saved;
-  const legacy = read<(UserProfile & { grade?: Grade }) | null>(LEGACY_CURRENT_USER, null);
+  const current = read<(UserProfile & { grade?: Grade }) | null>(LEGACY_CURRENT_USER, null);
+  // 이 기기를 쓰던 다른 계정의 아이는 가져오지 않는다(남의 기록이 이 계정으로 올라가지 않게)
+  const legacy = current && !belongsToOtherAccount(current.id, key) ? current : null;
   const prefsGrade = legacy ? read<{ grade?: Grade } | null>(`math-kids:${legacy.id}:practice-prefs`, null)?.grade : undefined;
   const first: Child = legacy
     ? { id: legacy.id, name: legacy.mode === "guest" ? "나" : legacy.displayName, grade: legacy.grade ?? prefsGrade ?? 2 }
     : { id: newChildId(), name: "나", grade: 2 };
   write(key, [first]);
   return [first];
+}
+
+function belongsToOtherAccount(childId: string, ownKey: string): boolean {
+  try {
+    return Object.keys(localStorage)
+      .filter((k) => k !== ownKey && /^math-kids:account:.+:children$/.test(k))
+      .some((k) => read<Child[]>(k, []).some((c) => c.id === childId));
+  } catch {
+    return false;
+  }
 }
 
 function newChildId(): string {
@@ -120,7 +137,7 @@ export async function loadMe(): Promise<LoadOutcome> {
   return { mode: "server", account, children: loadChildren(account) };
 }
 
-// ── 바꾸기 (모두 이 기기에 저장) ─────────────────────────────
+// ── 바꾸기 (이 기기에 저장. 서버와는 lib/sync.ts가 합친다) ─────────────────────────────
 
 function cleanName(raw: string): { name: string } | { error: string } {
   const name = raw.trim().replace(/\s+/g, " ");
@@ -134,8 +151,9 @@ export function addChild(account: Account | null, name: string, grade: Grade): R
   if ("error" in clean) return { ok: false, error: clean.error };
   const list = loadChildren(account);
   if (list.length >= 8) return { ok: false, error: "아이는 8명까지 추가할 수 있어요." };
-  const child: Child = { id: newChildId(), name: clean.name, grade };
+  const child: Child = { id: newChildId(), name: clean.name, grade, updatedAt: Date.now() };
   write(childrenKey(account), [...list, child]);
+  markChanged();
   return { ok: true, child };
 }
 
@@ -147,18 +165,21 @@ export function updateChild(account: Account | null, id: string, patch: Partial<
     if ("error" in clean) return { ok: false, error: clean.error };
     name = clean.name;
   }
-  write(childrenKey(account), list.map((c) => (c.id === id ? { ...c, ...patch, ...(name ? { name } : {}) } : c)));
+  write(childrenKey(account), list.map((c) => (c.id === id ? { ...c, ...patch, ...(name ? { name } : {}), updatedAt: Date.now() } : c)));
+  markChanged();
   return { ok: true };
 }
 
-/** 아이 프로필을 지우고, 이 기기에 있는 그 아이의 기록도 지운다 */
+/** 아이 프로필과 그 아이의 기록을 지운다. 로그인 계정이면 다른 기기에서도 지워진다 */
 export function removeChild(account: Account | null, child: Child): Result {
   write(childrenKey(account), loadChildren(account).filter((c) => c.id !== child.id));
+  if (account) write(deletedKey(account.id), { ...read<Record<string, number>>(deletedKey(account.id), {}), [child.id]: Date.now() });
   try {
     for (const key of Object.keys(localStorage)) if (key.startsWith(`math-kids:${profileIdOf(child)}:`)) localStorage.removeItem(key);
   } catch {
     // 무시
   }
+  markChanged();
   return { ok: true };
 }
 
@@ -194,4 +215,5 @@ export function importLegacy(fromId: string, toProfileId: string): void {
   }
   // 옮긴 예전 프로필은 목록에서 뺀다(기록 원본은 남겨 둔다)
   write("math-kids:users", read<UserProfile[]>("math-kids:users", []).filter((u) => u.id !== fromId));
+  markChanged();
 }

@@ -4,6 +4,7 @@
  * - 보상은 두 가지만: 별(유형 숙련도, lib/adventure.ts)과 간식(노력). 연속으로 푼 날은 간식 보너스로만 준다.
  */
 import { getCurrentUser, ensureCurrentUser } from "@/lib/auth";
+import { deviceId, markChanged } from "@/lib/changes";
 import type { Item, Reward } from "@/types/growth";
 
 export type { Item, Reward };
@@ -17,6 +18,10 @@ export type Growth = {
   streak: number;
   /** 콩이에게 입힌 아이템 id */
   equipped: string | null;
+  /** 아이템을 마지막으로 바꾼 시각 (기기 간 합치기용) */
+  equippedAt?: number;
+  /** 기기마다 번 간식. 합이 snacks다 (기기 간 합치기용) */
+  by?: Record<string, number>;
 };
 
 /** 레벨마다 하나씩 열리는 꾸미기 아이템 */
@@ -121,6 +126,7 @@ export function getGrowth(): Growth {
 function saveGrowth(growth: Growth): void {
   try {
     localStorage.setItem(growthKey(), JSON.stringify(growth));
+    markChanged();
   } catch {
     // 저장이 막혀도 풀이는 계속된다
   }
@@ -128,8 +134,11 @@ function saveGrowth(growth: Growth): void {
 
 /** 세트를 끝내고 간식을 받는다. 받은 보상을 돌려준다. */
 export function awardSet(correct: number, finishedAt: number): Reward {
-  const { growth, reward } = applySet(getGrowth(), correct, finishedAt);
-  saveGrowth(growth);
+  const before = getGrowth();
+  const { growth, reward } = applySet(before, correct, finishedAt);
+  const device = deviceId();
+  const by = before.by ?? { [device]: before.snacks };
+  saveGrowth({ ...growth, by: { ...by, [device]: (by[device] ?? 0) + growth.snacks - before.snacks } });
   return reward;
 }
 
@@ -137,6 +146,6 @@ export function awardSet(correct: number, finishedAt: number): Reward {
 export function equipItem(itemId: string | null): boolean {
   const growth = getGrowth();
   if (itemId !== null && !unlockedItems(levelOf(growth.snacks)).some((i) => i.id === itemId)) return false;
-  saveGrowth({ ...growth, equipped: itemId });
+  saveGrowth({ ...growth, equipped: itemId, equippedAt: Date.now() });
   return true;
 }

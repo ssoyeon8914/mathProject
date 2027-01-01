@@ -36,7 +36,13 @@ function serveStatic(url) {
 const routes = JSON.parse(fs.readFileSync(path.join(ROOT, "public/_routes.json"), "utf8"));
 const excluded = (p) => routes.exclude.some((rule) => (rule.endsWith("/*") ? p.startsWith(rule.slice(0, -1)) : p === rule));
 
+// 기록 저장소(KV) 흉내. 서버를 끄면 지워진다
+const kv = new Map();
 const env = {
+  PROGRESS: {
+    get: async (key) => (kv.has(key) ? JSON.parse(kv.get(key)) : null),
+    put: async (key, value) => void kv.set(key, value),
+  },
   SESSION_SECRET: "local-dev-session-secret",
   USERS: JSON.stringify({ tester: await hashPassword("local-dev-pass1") }),
 };

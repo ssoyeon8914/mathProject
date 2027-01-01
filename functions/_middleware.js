@@ -1,10 +1,12 @@
-// 사이트 전체 로그인 (Cloudflare Pages Functions) — 정해 둔 5명 이내만 쓴다. DB 없음.
+// 사이트 전체 로그인 (Cloudflare Pages Functions) — 정해 둔 5명 이내만 쓴다.
 // 정적 파일(out/)보다 먼저 모든 요청이 여기를 거친다. 단, public/_routes.json에서 뺀 빌드 파일·아이콘·서비스 워커는
 // 여기를 거치지 않는다(공개 저장소의 코드와 같은 내용이라 숨길 것이 없고, 무료 요청 한도를 아낀다).
 //
 // Cloudflare Secret (운영 환경, node scripts/users.mjs push 로 넣는다)
 //   USERS           {"아이디":"pbkdf2_sha256$..."} 계정 목록. 빼거나 비밀번호를 바꾸면 그 사람의 로그인은 바로 끊긴다
 //   SESSION_SECRET  세션 쿠키 서명값. 바꾸면 모두 다시 로그인
+// KV 바인딩 (Cloudflare 화면 Settings → Bindings)
+//   PROGRESS        계정마다 아이 프로필·학습 기록(server/progress.js). 없으면 동기화만 꺼지고 앱은 기기 저장으로 쓴다
 import { handleApi } from "../server/api.js";
 import { currentAccount, handleLogin, sessionCookie } from "../server/auth.js";
 import { loginPage, notConfiguredPage } from "../server/pages.js";
@@ -28,7 +30,7 @@ export async function onRequest(context) {
   if (!account) return wantsPage ? loginPage({ next: path + url.search }) : text(401, "로그인이 필요해요.");
 
   let res;
-  if (path.startsWith("/_api/")) res = await handleApi(request, account);
+  if (path.startsWith("/_api/")) res = await handleApi(request, account, env);
   else {
     const upstream = await context.next();
     res = new Response(upstream.body, upstream);

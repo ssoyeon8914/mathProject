@@ -4,6 +4,7 @@ import { FormEvent, useMemo, useState } from "react";
 import { useAuth, type ChildView } from "@/components/AuthProvider";
 import { InstallApp } from "@/components/InstallApp";
 import { forgetAccount, importLegacy, legacyProfiles } from "@/lib/account";
+import { requestSync, useSyncStatus, type SyncStatus } from "@/lib/sync";
 import { GRADES, gradeLabel } from "@/lib/curriculum/topics";
 import { josa } from "@/lib/problems/utils";
 import type { Grade } from "@/types/problem";
@@ -30,6 +31,41 @@ function GradePicker({ value, onChange, label }: { value: Grade; onChange: (g: G
   );
 }
 
+const SYNC_TEXT: Record<SyncStatus["state"], string> = {
+  idle: "기록 동기화를 준비하고 있어요.",
+  syncing: "기록을 동기화하고 있어요…",
+  ok: "기록이 동기화됐어요.",
+  offline: "인터넷이 연결되면 기록을 동기화해요.",
+  error: "동기화하지 못했어요. 기록은 이 기기에 있고, 나중에 다시 해 볼게요.",
+  login: "동기화하려면 다시 로그인해 주세요.",
+  off: "동기화가 아직 설정되지 않아 기록을 이 기기에만 저장해요.",
+};
+
+/** 기기 간 동기화 상태와 "지금 동기화" */
+function SyncRow() {
+  const { state, at } = useSyncStatus();
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-2xl bg-surface p-3">
+      <p className="text-sm text-ink" role="status">
+        {SYNC_TEXT[state]}
+        {at && <span className="text-ink/70"> 마지막 {new Date(at).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</span>}
+      </p>
+      {state === "login" ? (
+        <a href="/_auth/login" className="btn-secondary shrink-0 px-3 py-1.5 text-sm">로그인</a>
+      ) : (
+        <button
+          type="button"
+          disabled={state === "syncing"}
+          onClick={requestSync}
+          className="btn-secondary shrink-0 px-3 py-1.5 text-sm"
+        >
+          지금 동기화
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** 아이 한 명: 고르기·이름과 기본 학년 바꾸기·지우기 */
 function ChildRow({ child, current }: { child: ChildView; current: boolean }) {
   const { selectChild, updateChild, removeChild } = useAuth();
@@ -47,7 +83,7 @@ function ChildRow({ child, current }: { child: ChildView; current: boolean }) {
 
   async function remove() {
     // 지우면 되돌릴 수 없으므로 이름을 넣어 한 번 더 묻는다
-    if (!window.confirm(`${child.name} 프로필과 이 기기에 있는 기록(성적·오답 노트·간식)을 지울까요? 되돌릴 수 없어요.`)) return;
+    if (!window.confirm(`${child.name} 프로필과 기록(성적·오답 노트·간식)을 지울까요? 같은 계정을 쓰는 다른 기기에서도 지워지고, 되돌릴 수 없어요.`)) return;
     const r = await removeChild(child.id);
     if (!r.ok) setError(r.error);
   }
@@ -108,6 +144,7 @@ function ChildRow({ child, current }: { child: ChildView; current: boolean }) {
 
 export function ProfileClient() {
   const { ready, user, mode, account, profiles, addChild } = useAuth();
+  const sync = useSyncStatus();
   const [name, setName] = useState("");
   const [grade, setGrade] = useState<Grade>(user?.grade ?? 2);
   const [error, setError] = useState<string | null>(null);
@@ -145,7 +182,8 @@ export function ProfileClient() {
             <p className="text-sm text-ink">
               <b>{account?.id}</b> 계정으로 로그인했어요.
             </p>
-            {mode === "offline" && <p className="text-sm font-bold text-oops">인터넷이 연결되지 않아 마지막으로 확인한 계정으로 쓰고 있어요.</p>}
+            {mode === "offline" && sync.state !== "ok" && <p className="text-sm font-bold text-oops">인터넷이 연결되지 않아 마지막으로 확인한 계정으로 쓰고 있어요.</p>}
+            <SyncRow />
             <p className="text-sm text-ink/70">비밀번호를 바꾸거나 계정을 추가하려면 관리자에게 말해 주세요.</p>
             <a href="/_auth/logout" onClick={forgetAccount} className="btn-secondary self-start px-3 py-1.5 text-sm">
               로그아웃
@@ -158,7 +196,7 @@ export function ProfileClient() {
       <section className="card-panel flex flex-col gap-3" aria-label="아이 프로필">
         <h2 className="section-title">아이 프로필</h2>
         <p className="text-sm text-ink/70">
-          아이마다 기본 학년을 정하면 홈·진도·화면 색이 그 학년으로 시작해요. 아이 프로필과 기록은 이 기기에 아이별로 따로 저장돼요.
+          아이마다 기본 학년을 정하면 홈·진도·화면 색이 그 학년으로 시작해요. 같은 계정으로 로그인한 기기끼리 아이 프로필과 기록이 이어져요.
         </p>
         {profiles.length === 0 ? (
           <p className="rounded-2xl bg-surface p-3 text-sm font-bold text-ink">아직 아이 프로필이 없어요. 아래에서 추가해 주세요.</p>

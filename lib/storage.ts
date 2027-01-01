@@ -7,6 +7,8 @@ import type {
   WrongNoteItem,
 } from "@/types/problem";
 import { ensureCurrentUser, getCurrentUser } from "@/lib/auth";
+import { markChanged } from "@/lib/changes";
+import { MAX_NOTES, MAX_SCORES } from "@/lib/merge";
 
 const LEGACY_SCORES_KEY = "math-kids:scores";
 const LEGACY_WRONG_NOTES_KEY = "math-kids:wrong-notes";
@@ -14,8 +16,7 @@ const LEGACY_LAST_SESSION_KEY = "math-kids:last-session";
 const MIGRATION_FLAG = "math-kids:migrated-v1";
 
 /** 프로필별로 남기는 최근 성적 세트 수. 대시보드 통계도 이 범위로 계산된다. */
-export const MAX_SCORE_RECORDS = 50;
-const MAX_WRONG_NOTES = 100;
+export const MAX_SCORE_RECORDS = MAX_SCORES;
 
 function canUseStorage(): boolean {
   // 저장이 막힌 브라우저에서는 localStorage에 접근만 해도 예외가 난다.
@@ -101,6 +102,7 @@ export function saveScoreRecord(record: ScoreRecord): void {
   const existing = getScoreHistory();
   const withUser: ScoreRecord = { ...record, userId: user.id };
   writeJson(scoresKey(), [withUser, ...existing].slice(0, MAX_SCORE_RECORDS));
+  markChanged();
 }
 
 export function getWrongNotes(): WrongNoteItem[] {
@@ -148,7 +150,8 @@ export function addWrongNotesFromAttempts(attempts: Attempt[]): void {
     ...kept.filter((n) => !n.resolved),
     ...kept.filter((n) => n.resolved),
   ];
-  writeJson(wrongNotesKey(), ordered.slice(0, MAX_WRONG_NOTES));
+  writeJson(wrongNotesKey(), ordered.slice(0, MAX_NOTES));
+  markChanged();
 }
 
 export function markWrongNoteResolved(id: string): void {
@@ -156,11 +159,12 @@ export function markWrongNoteResolved(id: string): void {
     n.id === id ? { ...n, resolved: true } : n,
   );
   writeJson(wrongNotesKey(), notes);
+  markChanged();
 }
 
+/** 노트에서 지운다. 목록에서 빼 버리면 다른 기기의 기록과 합칠 때 되살아나므로 해결한 것으로 남긴다 */
 export function removeWrongNote(id: string): void {
-  const notes = getAllWrongNotes().filter((n) => n.id !== id);
-  writeJson(wrongNotesKey(), notes);
+  markWrongNoteResolved(id);
 }
 
 export function saveLastSession(session: QuizSession): void {
