@@ -14,7 +14,7 @@ import { useHydrated } from "@/lib/use-hydrated";
 import {
   continueAsGuest,
   ensureCurrentUser,
-  getRecentNamedUsers,
+  getRecentProfiles,
   loginWithName,
   setCurrentUser,
   touchCurrentUser,
@@ -24,11 +24,11 @@ import { migrateLegacyStorageIfNeeded } from "@/lib/storage";
 type AuthContextValue = {
   user: UserProfile | null;
   ready: boolean;
-  recentNamed: UserProfile[];
+  recentProfiles: UserProfile[];
   refresh: () => void;
   signInWithName: (name: string) => { ok: boolean; error?: string };
   switchToGuest: () => void;
-  selectNamedUser: (profile: UserProfile) => void;
+  selectProfile: (profile: UserProfile) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -39,11 +39,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [version, setVersion] = useState(0);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
 
-  const { user, recentNamed } = useMemo(() => {
+  const { user, recentProfiles } = useMemo(() => {
     void version;
-    if (!ready) return { user: null, recentNamed: [] as UserProfile[] };
+    if (!ready) return { user: null, recentProfiles: [] as UserProfile[] };
     migrateLegacyStorageIfNeeded();
-    return { user: ensureCurrentUser(), recentNamed: getRecentNamedUsers() };
+    return { user: ensureCurrentUser(), recentProfiles: getRecentProfiles() };
   }, [ready, version]);
 
   // 접속 시각 갱신은 화면에 바로 쓰이지 않으므로 렌더링 밖에서 한 번만 한다.
@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     bump();
   }, [bump]);
 
-  const selectNamedUser = useCallback(
+  const selectProfile = useCallback(
     (profile: UserProfile) => {
       setCurrentUser(profile);
       bump();
@@ -79,13 +79,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       ready,
-      recentNamed,
+      recentProfiles,
       refresh,
       signInWithName,
       switchToGuest,
-      selectNamedUser,
+      selectProfile,
     }),
-    [user, ready, recentNamed, refresh, signInWithName, switchToGuest, selectNamedUser],
+    [user, ready, recentProfiles, refresh, signInWithName, switchToGuest, selectProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

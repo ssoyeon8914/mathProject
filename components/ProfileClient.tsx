@@ -3,12 +3,12 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
-import { shortUserId, validateDisplayName } from "@/lib/auth";
+import { profileLabel, shortUserId, validateDisplayName } from "@/lib/auth";
 import { josa } from "@/lib/problems/utils";
 import { DISPLAY_NAME_MAX } from "@/types/user";
 
 export function ProfileClient() {
-  const { user, ready, recentNamed, signInWithName, switchToGuest, selectNamedUser } =
+  const { user, ready, recentProfiles, signInWithName, switchToGuest, selectProfile } =
     useAuth();
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export function ProfileClient() {
             <dd>{user.mode === "guest" ? "게스트" : "이름 로그인"}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="font-semibold">게스트 ID</dt>
+            <dt className="font-semibold">{user.mode === "guest" ? "게스트 ID" : "사용자 ID"}</dt>
             <dd className="font-mono tabular-nums">{shortUserId(user.id)}</dd>
           </div>
         </dl>
@@ -91,17 +91,20 @@ export function ProfileClient() {
         </form>
       </section>
 
-      {recentNamed.length > 0 && (
+      {recentProfiles.length > 1 && (
         <section className="card-panel">
-          <h2 className="section-title">최근에 쓴 이름</h2>
+          <h2 className="section-title">최근 프로필</h2>
+          <p className="mt-1 text-sm text-teal-800/70">
+            눌러서 바꾸면 그 프로필의 성적·오답 노트를 이어서 볼 수 있어요.
+          </p>
           <ul className="mt-3 flex flex-wrap gap-2">
-            {recentNamed.map((profile) => (
+            {recentProfiles.map((profile) => (
               <li key={profile.id}>
                 <button
                   type="button"
                   onClick={() => {
-                    selectNamedUser(profile);
-                    setMessage(`${josa(profile.displayName, "으로/로")} 바꿨어요.`);
+                    selectProfile(profile);
+                    setMessage(`${profileLabel(profile)} 프로필로 바꿨어요.`);
                     setError(null);
                   }}
                   className={`rounded-full px-4 py-2 text-sm font-bold transition ${
@@ -110,7 +113,7 @@ export function ProfileClient() {
                       : "bg-teal-50 text-teal-900 hover:bg-teal-100"
                   }`}
                 >
-                  {profile.displayName}
+                  {profileLabel(profile)}
                 </button>
               </li>
             ))}
@@ -122,7 +125,7 @@ export function ProfileClient() {
         <h2 className="section-title">게스트로 연습</h2>
         <p className="text-sm text-teal-800/70">
           이름 없이 바로 풀고 싶다면 게스트 ID로 이어갈 수 있어요. 새 게스트는
-          기록이 따로 쌓입니다.
+          기록이 따로 쌓이고, 이전 게스트는 위 &ldquo;최근 프로필&rdquo;에서 다시 고를 수 있어요.
         </p>
         <button type="button" onClick={switchToGuest} className="btn-secondary">
           {user.mode === "guest" ? "새 게스트 ID 만들기" : "게스트로 전환"}

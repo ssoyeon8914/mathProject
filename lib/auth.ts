@@ -163,11 +163,21 @@ export function loginWithName(rawName: string): {
   return { ok: true, profile };
 }
 
-export function getRecentNamedUsers(limit = 5): UserProfile[] {
-  return listUsers()
-    .filter((u) => u.mode === "named")
+/**
+ * 최근에 쓴 프로필(이름·게스트 모두). 새 게스트를 만든 뒤에도 이전 게스트 기록으로 돌아갈 수 있게
+ * 게스트도 목록에 넣는다.
+ */
+export function getRecentProfiles(limit = 6): UserProfile[] {
+  return [...listUsers()]
     .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
     .slice(0, limit);
+}
+
+/** 목록에 보일 이름. 게스트는 모두 "게스트"라서 짧은 ID를 붙여 구분한다. */
+export function profileLabel(profile: UserProfile): string {
+  return profile.mode === "guest"
+    ? `게스트 ${shortUserId(profile.id)}`
+    : profile.displayName;
 }
 
 export function shortUserId(id: string): string {

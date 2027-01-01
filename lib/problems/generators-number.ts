@@ -203,13 +203,39 @@ function generateMixedCalc(_grade: Grade, difficulty: Difficulty): Problem {
   const a = randomInt(2, hi);
   const b = randomInt(2, hi);
   const c = randomInt(2, 9);
-  type Tmpl = { prompt: string; answer: number };
+  // steps: 계산 순서대로 한 단계씩 (마지막 단계의 결과가 답)
+  type Tmpl = { prompt: string; answer: number; rule: string; steps: string[] };
   const templates: Tmpl[] = [
-    { prompt: `${a} + ${b} × ${c} = ?`, answer: a + b * c },
-    { prompt: `${a} × ${b} − ${c} = ?`, answer: a * b - c },
-    { prompt: `(${a} + ${b}) × ${c} = ?`, answer: (a + b) * c },
-    { prompt: `${a * c} ÷ ${c} + ${b} = ?`, answer: a + b },
-    { prompt: `${a} + ${b * c} ÷ ${c} = ?`, answer: a + b },
+    {
+      prompt: `${a} + ${b} × ${c} = ?`,
+      answer: a + b * c,
+      rule: "곱셈을 먼저 해요.",
+      steps: [`${b} × ${c} = ${b * c}`, `${a} + ${b * c}`],
+    },
+    {
+      prompt: `${a} × ${b} − ${c} = ?`,
+      answer: a * b - c,
+      rule: "곱셈을 먼저 해요.",
+      steps: [`${a} × ${b} = ${a * b}`, `${a * b} − ${c}`],
+    },
+    {
+      prompt: `(${a} + ${b}) × ${c} = ?`,
+      answer: (a + b) * c,
+      rule: "( ) 안을 먼저 계산해요.",
+      steps: [`${a} + ${b} = ${a + b}`, `${a + b} × ${c}`],
+    },
+    {
+      prompt: `${a * c} ÷ ${c} + ${b} = ?`,
+      answer: a + b,
+      rule: "나눗셈을 먼저 해요.",
+      steps: [`${a * c} ÷ ${c} = ${a}`, `${a} + ${b}`],
+    },
+    {
+      prompt: `${a} + ${b * c} ÷ ${c} = ?`,
+      answer: a + b,
+      rule: "나눗셈을 먼저 해요.",
+      steps: [`${b * c} ÷ ${c} = ${b}`, `${a} + ${b}`],
+    },
   ];
   const t = pickFrom(templates);
   if (t.answer < 0) return generateMixedCalc(_grade, difficulty);
@@ -219,7 +245,7 @@ function generateMixedCalc(_grade: Grade, difficulty: Difficulty): Problem {
     prompt: t.prompt,
     answer: String(t.answer),
     displayAnswer: String(t.answer),
-    explanation: `곱셈·나눗셈을 먼저, 덧셈·뺄셈을 나중에 계산해요. ( )가 있으면 ( )부터 계산해요. 답은 ${josa(t.answer, "이에요/예요")}.`,
+    explanation: `${t.rule} ${t.steps.join(", ")} = ${josa(t.answer, "이에요/예요")}.`,
     inputType: "number",
   };
 }
@@ -236,7 +262,9 @@ function divisorCount(n: number): number {
 function generateFactorsMultiples(_grade: Grade, difficulty: Difficulty): Problem {
   const hi = difficulty === "easy" ? 12 : difficulty === "medium" ? 20 : 40;
   const a = randomInt(4, hi);
-  const b = randomInt(4, hi);
+  let b = randomInt(4, hi);
+  // 같은 두 수(예: 10과 10)는 답이 그 수 자체라 연습이 되지 않으므로 다시 고른다.
+  while (b === a) b = randomInt(4, hi);
   const kind = pickFrom(["gcd", "lcm", "divisors"] as const);
   if (kind === "gcd") {
     const answer = gcd(a, b);
