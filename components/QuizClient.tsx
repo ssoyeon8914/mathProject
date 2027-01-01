@@ -11,6 +11,7 @@ import { FractionDisplay, type FractionPart } from "@/components/FractionDisplay
 import { getTopicById } from "@/lib/curriculum/topics";
 import { ProblemVisual } from "@/components/ProblemVisual";
 import { canSpeak, speak, stopSpeaking, toSpeechText } from "@/lib/speech";
+import { awardSet } from "@/lib/growth";
 import { checkAnswer } from "@/lib/problems";
 import { generateProblemSet } from "@/lib/problems/generators";
 import {
@@ -157,9 +158,13 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
     (finalSession: QuizSession) => {
       if (finishedRef.current) return;
       finishedRef.current = true;
+      const finishedAt = Date.now();
+      // 맞힌 문제 수만큼 간식 (오답 노트 다시 풀기도 노력이므로 준다)
+      const reward = awardSet(finalSession.attempts.filter((a) => a.isCorrect).length, finishedAt);
       const finished: QuizSession = {
         ...finalSession,
-        finishedAt: Date.now(),
+        finishedAt,
+        reward,
       };
       saveQuizSession(finished);
       clearQuizRun();

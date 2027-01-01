@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { MapNode, Stars } from "@/lib/adventure";
 
 export function StarRow({ stars, className = "" }: { stars: Stars; className?: string }) {
@@ -24,13 +25,15 @@ type Props = {
   nodes: MapNode[];
   selectedId: string;
   onSelect: (topicId: string) => void;
+  /** "지금 여기" 옆에 함께 서 있는 캐릭터 (성장 장치) */
+  companion?: ReactNode;
 };
 
 /**
  * 탐험 지도: 단원을 위에서 아래로 이어지는 정거장으로 보여 준다.
  * 별 2개 이상은 초록(잘함), "지금 여기"는 주황, 나머지는 흰색.
  */
-export function AdventureMap({ nodes, selectedId, onSelect }: Props) {
+export function AdventureMap({ nodes, selectedId, onSelect, companion }: Props) {
   const points = nodes.map((_, i) => ({ x: X_PATTERN[i % X_PATTERN.length], y: TOP + i * ROW }));
   const height = TOP + (nodes.length - 1) * ROW + 86;
   // 정거장끼리 부드러운 곡선으로 잇는다 (x는 %, y는 px이므로 viewBox 가로를 100으로 둔다)
@@ -102,6 +105,24 @@ export function AdventureMap({ nodes, selectedId, onSelect }: Props) {
           );
         })}
       </ol>
+
+      {companion &&
+        (() => {
+          const i = nodes.findIndex((n) => n.isCurrent);
+          if (i < 0) return null;
+          const { x, y } = points[i];
+          // 정거장 반대쪽(가운데 쪽)에 선다
+          const side = x > 50 ? -1 : 1;
+          return (
+            <div
+              className="pointer-events-none absolute -translate-x-1/2"
+              style={{ left: `calc(${x}% + ${side * 66}px)`, top: y - 30 }}
+              aria-hidden
+            >
+              {companion}
+            </div>
+          );
+        })()}
     </div>
   );
 }

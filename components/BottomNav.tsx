@@ -38,6 +38,13 @@ function Icon({ name }: { name: NavIcon }) {
           <path d="M6 3v18M10 8h5M10 12h5" />
         </svg>
       );
+    case "closet": // 옷걸이
+      return (
+        <svg {...common}>
+          <path d="M12 7a2 2 0 1 1 2-2" />
+          <path d="M12 7v1.5L3.5 15a1.5 1.5 0 0 0 1 2.6h15a1.5 1.5 0 0 0 1-2.6L12 8.5" />
+        </svg>
+      );
     case "history": // 별
       return (
         <svg {...common}>
@@ -71,7 +78,7 @@ export function BottomNav() {
                 <Link
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-w-16 flex-col items-center gap-0.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                  className={`flex min-w-14 flex-col items-center gap-0.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                     active ? "text-brand-strong" : "text-ink/45 hover:text-ink/70"
                   }`}
                 >
