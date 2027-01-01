@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureCurrentUser } from "@/lib/auth";
+import { addWrongNotesFromAttempts, getWrongNotes } from "@/lib/storage";
 import {
   clearQuizRun,
   loadQuizProgress,
   saveQuizProblems,
   saveQuizProgress,
 } from "@/lib/quiz-state";
-import type { QuizSession } from "@/types/problem";
+import type { Attempt, QuizSession } from "@/types/problem";
 
 function memoryStorage(): Storage & { writes: number } {
   const data = new Map<string, string>();
@@ -73,5 +74,30 @@ describe("ensureCurrentUser", () => {
     const writes = storage.writes;
     expect(ensureCurrentUser().id).toBe(first.id);
     expect(storage.writes).toBe(writes);
+  });
+});
+
+describe("wrong notes", () => {
+  function wrong(prompt: string, answeredAt: number): Attempt {
+    return {
+      problemId: `p-${answeredAt}`,
+      topicId: "addition",
+      prompt,
+      userAnswer: "1",
+      correctAnswer: "2",
+      displayAnswer: "2",
+      isCorrect: false,
+      explanation: "",
+      answeredAt,
+      inputType: "number",
+    };
+  }
+
+  it("keeps one note per problem when the same problem is missed again", () => {
+    addWrongNotesFromAttempts([wrong("1 + 1 = ?", 1), wrong("2 + 2 = ?", 2)]);
+    addWrongNotesFromAttempts([wrong("1 + 1 = ?", 3), wrong("1 + 1 = ?", 4)]);
+    const notes = getWrongNotes();
+    expect(notes.map((n) => n.prompt).sort()).toEqual(["1 + 1 = ?", "2 + 2 = ?"]);
+    expect(notes.find((n) => n.prompt === "1 + 1 = ?")?.savedAt).toBe(4);
   });
 });

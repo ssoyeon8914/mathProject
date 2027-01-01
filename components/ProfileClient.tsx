@@ -3,7 +3,8 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
-import { shortUserId } from "@/lib/auth";
+import { shortUserId, validateDisplayName } from "@/lib/auth";
+import { josa } from "@/lib/problems/utils";
 import { DISPLAY_NAME_MAX } from "@/types/user";
 
 export function ProfileClient() {
@@ -22,7 +23,7 @@ export function ProfileClient() {
       setError(result.error ?? "이름을 확인해 주세요.");
       return;
     }
-    setMessage(`${name.trim()}(으)로 시작했어요!`);
+    setMessage(`${josa(validateDisplayName(name).value, "으로/로")} 시작했어요!`);
     setName("");
   }
 
@@ -100,7 +101,7 @@ export function ProfileClient() {
                   type="button"
                   onClick={() => {
                     selectNamedUser(profile);
-                    setMessage(`${profile.displayName}(으)로 바꿨어요.`);
+                    setMessage(`${josa(profile.displayName, "으로/로")} 바꿨어요.`);
                     setError(null);
                   }}
                   className={`rounded-full px-4 py-2 text-sm font-bold transition ${

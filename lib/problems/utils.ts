@@ -80,10 +80,35 @@ const DIGIT_FINAL: { has: boolean; rieul: boolean }[] = [
   { has: false, rieul: false }, // 구
 ];
 
+/**
+ * 숫자 뒤에 붙는 단위를 읽었을 때 마지막 소리의 받침.
+ * 그램·킬로그램만 받침(ㅁ)이 있고, 미터·리터·도·퍼센트 등은 받침이 없다.
+ */
+const UNIT_FINAL: Record<string, { has: boolean; rieul: boolean }> = {
+  kg: { has: true, rieul: false }, // 킬로그램
+  g: { has: true, rieul: false }, // 그램
+  km: { has: false, rieul: false }, // 킬로미터
+  m: { has: false, rieul: false }, // 미터
+  cm: { has: false, rieul: false }, // 센티미터
+  mm: { has: false, rieul: false }, // 밀리미터
+  "cm²": { has: false, rieul: false }, // 제곱센티미터
+  "cm³": { has: false, rieul: false }, // 세제곱센티미터
+  L: { has: false, rieul: false }, // 리터
+  mL: { has: false, rieul: false }, // 밀리리터
+  "°": { has: false, rieul: false }, // 도
+  "%": { has: false, rieul: false }, // 퍼센트
+};
+
+const UNIT_SUFFIX = /\d(kg|km|cm²|cm³|cm|mm|mL|g|m|L|°|%)$/;
+
 /** 단어·숫자를 읽었을 때 마지막 소리의 받침. 판단할 수 없으면 null. */
 function finalSound(word: string): { has: boolean; rieul: boolean } | null {
   const text = word.trim();
   if (!text) return null;
+
+  // 2kg → "2 킬로그램"처럼 단위를 읽는다
+  const unit = text.match(UNIT_SUFFIX);
+  if (unit) return UNIT_FINAL[unit[1]];
 
   // 분수 a/b 는 "b분의 a"로 읽으므로 분자 기준
   const fraction = text.match(/^(\d+)\/\d+$/);
@@ -121,7 +146,12 @@ export function josa(word: string | number, pair: keyof typeof JOSA_FORMS): stri
   const text = String(word);
   const [withFinal, withoutFinal] = JOSA_FORMS[pair];
   const sound = finalSound(text);
-  if (!sound) return `${text}${withFinal}(${withoutFinal})`;
+  if (!sound) {
+    // 받침을 알 수 없으면 관용 표기로 둘 다 보여 준다: 은(는), (으)로, (이)에요
+    if (pair === "으로/로") return `${text}(으)로`;
+    if (pair === "이에요/예요") return `${text}(이)에요`;
+    return `${text}${withFinal}(${withoutFinal})`;
+  }
   if (pair === "으로/로") return text + (sound.has && !sound.rieul ? withFinal : withoutFinal);
   return text + (sound.has ? withFinal : withoutFinal);
 }

@@ -89,42 +89,92 @@ function generateAverage(_grade: Grade, difficulty: Difficulty): Problem {
 }
 
 // ── 가능성 ────────────────────────────────────────────────────
-function generatePossibility(): Problem {
-  const scenarios = [
-    {
-      prompt: "주사위 한 개를 던질 때 7이 나올 가능성을 수로 나타내면? (0, 0.5, 1 중에서)",
+type PossibilityScenario = { event: string; answer: "0" | "0.5" | "1"; reason: string };
+
+const BALL_COLORS = ["빨간", "파란", "노란"] as const;
+
+/** 일이 일어날 가능성(0·0.5·1) 상황. 수와 색을 바꿔 여러 문제를 만든다. */
+function possibilityScenarios(): PossibilityScenario[] {
+  const list: PossibilityScenario[] = [];
+  for (const n of [7, 8, 9, 10]) {
+    list.push({
+      event: `주사위 한 개를 던질 때 ${josa(n, "이/가")} 나올`,
       answer: "0",
-      explanation: "주사위에는 7이 없으므로 절대 일어나지 않아요. 가능성은 0이에요.",
-    },
+      reason: `주사위 눈은 1~6뿐이라 ${josa(n, "은/는")} 나오지 않아요. 가능성은 0이에요.`,
+    });
+  }
+  list.push(
     {
-      prompt: "동전 한 개를 던질 때 그림 면이 나올 가능성을 수로 나타내면? (0, 0.5, 1 중에서)",
-      answer: "0.5",
-      explanation: "그림 면과 숫자 면의 가능성이 반반이므로 0.5(=1/2)예요.",
-    },
-    {
-      prompt: "주사위 한 개를 던질 때 1 이상 6 이하의 수가 나올 가능성을 수로 나타내면? (0, 0.5, 1 중에서)",
+      event: "주사위 한 개를 던질 때 1 이상 6 이하의 수가 나올",
       answer: "1",
-      explanation: "주사위 눈은 항상 1~6이므로 반드시 일어나요. 가능성은 1이에요.",
+      reason: "주사위 눈은 항상 1~6이므로 반드시 일어나요. 가능성은 1이에요.",
     },
     {
-      prompt: "빨간 공만 든 주머니에서 공 한 개를 꺼낼 때 빨간 공이 나올 가능성을 수로 나타내면? (0, 0.5, 1 중에서)",
-      answer: "1",
-      explanation: "빨간 공만 있으므로 반드시 빨간 공이 나와요. 가능성은 1이에요.",
-    },
-    {
-      prompt: "숫자 카드 1, 2 중에서 한 장을 뽑을 때 1이 나올 가능성을 수로 나타내면? (0, 0.5, 1 중에서)",
+      event: "주사위 한 개를 던질 때 홀수가 나올",
       answer: "0.5",
-      explanation: "1과 2가 나올 가능성이 반반이므로 0.5(=1/2)예요.",
+      reason: "홀수(1, 3, 5)와 짝수(2, 4, 6)가 3개씩이라 반반이에요. 가능성은 0.5예요.",
     },
-  ];
-  const s = pickFrom(scenarios);
+    {
+      event: "주사위 한 개를 던질 때 짝수가 나올",
+      answer: "0.5",
+      reason: "짝수(2, 4, 6)와 홀수(1, 3, 5)가 3개씩이라 반반이에요. 가능성은 0.5예요.",
+    },
+    {
+      event: "동전 한 개를 던질 때 그림 면이 나올",
+      answer: "0.5",
+      reason: "그림 면과 숫자 면의 가능성이 반반이므로 0.5(=1/2)예요.",
+    },
+    {
+      event: "동전 한 개를 던질 때 숫자 면이 나올",
+      answer: "0.5",
+      reason: "숫자 면과 그림 면의 가능성이 반반이므로 0.5(=1/2)예요.",
+    },
+  );
+  for (const color of BALL_COLORS) {
+    list.push({
+      event: `${color} 공만 든 주머니에서 공 한 개를 꺼낼 때 ${color} 공이 나올`,
+      answer: "1",
+      reason: `${color} 공만 있으므로 반드시 ${color} 공이 나와요. 가능성은 1이에요.`,
+    });
+    for (const other of BALL_COLORS) {
+      if (other === color) continue;
+      list.push({
+        event: `${color} 공만 든 주머니에서 공 한 개를 꺼낼 때 ${other} 공이 나올`,
+        answer: "0",
+        reason: `주머니에 ${other} 공이 없으므로 절대 나오지 않아요. 가능성은 0이에요.`,
+      });
+      for (const k of [1, 2, 3, 4, 5]) {
+        list.push({
+          event: `${color} 공 ${k}개와 ${other} 공 ${k}개가 든 주머니에서 공 한 개를 꺼낼 때 ${color} 공이 나올`,
+          answer: "0.5",
+          reason: `두 색 공의 수가 같아서 가능성이 반반이에요. 가능성은 0.5예요.`,
+        });
+      }
+    }
+  }
+  for (const [a, b] of [[1, 2], [3, 4], [5, 6]]) {
+    list.push({
+      event: `숫자 카드 ${a}, ${b} 중에서 한 장을 뽑을 때 ${josa(a, "이/가")} 나올`,
+      answer: "0.5",
+      reason: `${josa(a, "과/와")} ${josa(b, "이/가")} 나올 가능성이 반반이므로 0.5(=1/2)예요.`,
+    });
+  }
+  return list;
+}
+
+const POSSIBILITY_SCENARIOS = possibilityScenarios();
+
+function generatePossibility(): Problem {
+  // 0.5 상황이 가장 많으므로, 답(0·0.5·1)을 먼저 고르고 상황을 골라 답이 한쪽으로 쏠리지 않게 한다.
+  const answer = pickFrom(["0", "0.5", "1"] as const);
+  const s = pickFrom(POSSIBILITY_SCENARIOS.filter((x) => x.answer === answer));
   return {
     id: createProblemId("poss"),
     topicId: "possibility",
-    prompt: s.prompt,
+    prompt: `${s.event} 가능성을 수로 나타내면? (0, 0.5, 1 중에서)`,
     answer: s.answer,
     displayAnswer: s.answer,
-    explanation: s.explanation,
+    explanation: s.reason,
     inputType: "number",
     allowDecimalInput: true,
     promptLayout: "story",

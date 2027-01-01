@@ -128,7 +128,11 @@ export function addWrongNotesFromAttempts(attempts: Attempt[]): void {
     resolved: false,
   }));
 
-  writeJson(wrongNotesKey(), [...additions, ...existing].slice(0, MAX_WRONG_NOTES));
+  // 같은 문제를 또 틀리면 노트를 하나 더 쌓지 않고, 아직 안 푼 이전 노트를 최신 것으로 바꾼다.
+  const latest = new Map<string, WrongNoteItem>();
+  for (const note of additions) latest.set(note.prompt, note);
+  const kept = existing.filter((n) => n.resolved || !latest.has(n.prompt));
+  writeJson(wrongNotesKey(), [...latest.values(), ...kept].slice(0, MAX_WRONG_NOTES));
 }
 
 export function markWrongNoteResolved(id: string): void {

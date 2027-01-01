@@ -29,10 +29,30 @@ function sideRange(difficulty: Difficulty, grade: Grade): { min: number; max: nu
 }
 
 function generateShapeFacts(grade: Grade): Problem {
-  const shape = pick(grade <= 2 ? BASIC_SHAPES : SHAPES);
+  const shapes = grade <= 2 ? BASIC_SHAPES : SHAPES;
   const askSides = Math.random() < 0.5;
-  const answer = askSides ? shape.sides : shape.vertices;
   const label = askSides ? "변" : "꼭짓점";
+
+  // 두 도형의 변·꼭짓점을 모두 세는 문제 (한 자리 수 덧셈)
+  if (Math.random() < 0.5) {
+    const first = pick(shapes);
+    const second = pick(shapes.filter((s) => s.name !== first.name));
+    const a = askSides ? first.sides : first.vertices;
+    const b = askSides ? second.sides : second.vertices;
+    return {
+      id: createProblemId("geo"),
+      topicId: "geometry",
+      prompt: `${josa(first.name, "과/와")} ${second.name}의 ${josa(label, "을/를")} 모두 세면 몇 개일까요?`,
+      answer: String(a + b),
+      displayAnswer: String(a + b),
+      explanation: `${first.name}의 ${josa(label, "은/는")} ${a}개, ${second.name}의 ${josa(label, "은/는")} ${b}개이므로 ${a} + ${b} = ${a + b}개예요.`,
+      inputType: "number",
+      promptLayout: "story",
+    };
+  }
+
+  const shape = pick(shapes);
+  const answer = askSides ? shape.sides : shape.vertices;
 
   return {
     id: createProblemId("geo"),
@@ -135,64 +155,64 @@ const CONVERSIONS: ConversionTemplate[] = [
   {
     grades: [2, 3, 4, 5, 6],
     build: (n) => ({
-      prompt: `${n}m는 몇 cm일까요?`,
+      prompt: `${josa(`${n}m`, "은/는")} 몇 cm일까요?`,
       answer: n * 100,
       unit: "cm",
-      explanation: `1m = 100cm이므로 ${n} × 100 = ${n * 100}cm예요.`,
+      explanation: `1m = 100cm이므로 ${n} × 100 = ${josa(`${n * 100}cm`, "이에요/예요")}.`,
     }),
   },
   {
     grades: [2, 3, 4, 5, 6],
     build: (n) => ({
-      prompt: `${n * 100}cm는 몇 m일까요?`,
+      prompt: `${josa(`${n * 100}cm`, "은/는")} 몇 m일까요?`,
       answer: n,
       unit: "m",
-      explanation: `100cm = 1m이므로 ${n * 100} ÷ 100 = ${n}m예요.`,
+      explanation: `100cm = 1m이므로 ${n * 100} ÷ 100 = ${josa(`${n}m`, "이에요/예요")}.`,
     }),
   },
   {
     grades: [2, 3, 4, 5, 6],
     build: (n) => ({
-      prompt: `${n}cm는 몇 mm일까요?`,
+      prompt: `${josa(`${n}cm`, "은/는")} 몇 mm일까요?`,
       answer: n * 10,
       unit: "mm",
-      explanation: `1cm = 10mm이므로 ${n} × 10 = ${n * 10}mm예요.`,
+      explanation: `1cm = 10mm이므로 ${n} × 10 = ${josa(`${n * 10}mm`, "이에요/예요")}.`,
     }),
   },
   {
     grades: [3, 4, 5, 6],
     build: (n) => ({
-      prompt: `${n}kg는 몇 g일까요?`,
+      prompt: `${josa(`${n}kg`, "은/는")} 몇 g일까요?`,
       answer: n * 1000,
       unit: "g",
-      explanation: `1kg = 1000g이므로 ${n} × 1000 = ${n * 1000}g예요.`,
+      explanation: `1kg = 1000g이므로 ${n} × 1000 = ${josa(`${n * 1000}g`, "이에요/예요")}.`,
     }),
   },
   {
     grades: [3, 4, 5, 6],
     build: (n) => ({
-      prompt: `${n * 1000}g는 몇 kg일까요?`,
+      prompt: `${josa(`${n * 1000}g`, "은/는")} 몇 kg일까요?`,
       answer: n,
       unit: "kg",
-      explanation: `1000g = 1kg이므로 ${n * 1000} ÷ 1000 = ${n}kg예요.`,
+      explanation: `1000g = 1kg이므로 ${n * 1000} ÷ 1000 = ${josa(`${n}kg`, "이에요/예요")}.`,
     }),
   },
   {
     grades: [4, 5, 6],
     build: (n) => ({
-      prompt: `${n}L는 몇 mL일까요?`,
+      prompt: `${josa(`${n}L`, "은/는")} 몇 mL일까요?`,
       answer: n * 1000,
       unit: "mL",
-      explanation: `1L = 1000mL이므로 ${n} × 1000 = ${n * 1000}mL예요.`,
+      explanation: `1L = 1000mL이므로 ${n} × 1000 = ${josa(`${n * 1000}mL`, "이에요/예요")}.`,
     }),
   },
   {
     grades: [4, 5, 6],
     build: (n) => ({
-      prompt: `${n * 1000}mL는 몇 L일까요?`,
+      prompt: `${josa(`${n * 1000}mL`, "은/는")} 몇 L일까요?`,
       answer: n,
       unit: "L",
-      explanation: `1000mL = 1L이므로 ${n * 1000} ÷ 1000 = ${n}L예요.`,
+      explanation: `1000mL = 1L이므로 ${n * 1000} ÷ 1000 = ${josa(`${n}L`, "이에요/예요")}.`,
     }),
   },
 ];

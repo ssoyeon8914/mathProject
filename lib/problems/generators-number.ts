@@ -313,14 +313,14 @@ function generateFractionDecimal(_grade: Grade, difficulty: Difficulty): Problem
   const den = pickFrom(dens);
   const num = randomInt(1, den - 1);
   const value = num / den;
-  const simplified = simplifyFraction(num, den);
+  // 2/4, 6/10처럼 약분되지 않은 분수도 그대로 낸다 (문제 종류를 늘리고, 같은 값이 되는 것도 익힌다)
   return {
     id: createProblemId("fd"),
     topicId: "fraction-decimal",
-    prompt: `${josa(`${simplified.num}/${simplified.den}`, "을/를")} 소수로 나타내면 얼마일까요?`,
+    prompt: `${josa(`${num}/${den}`, "을/를")} 소수로 나타내면 얼마일까요?`,
     answer: formatDecimal(value, 3),
     displayAnswer: formatDecimal(value, 3),
-    explanation: `${simplified.num} ÷ ${simplified.den} = ${josa(formatDecimal(value, 3), "이에요/예요")}.`,
+    explanation: `${num} ÷ ${den} = ${josa(formatDecimal(value, 3), "이에요/예요")}.`,
     inputType: "number",
     allowDecimalInput: true,
     promptLayout: "story",
