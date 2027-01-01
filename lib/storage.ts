@@ -132,6 +132,8 @@ export function addWrongNotesFromAttempts(attempts: Attempt[]): void {
     allowDecimalInput: a.allowDecimalInput,
     allowNegativeInput: a.allowNegativeInput,
     steps: a.steps,
+    visual: a.visual,
+    choices: a.choices,
     savedAt: a.answeredAt,
     resolved: false,
   }));

@@ -170,3 +170,18 @@ export function formatUserAnswer(answer: string): string {
   const m = answer.trim().match(/^(\d+)\s+(\d+\/\d+)$/);
   return m ? `${josa(Number(m[1]), "과/와")} ${m[2]}` : answer;
 }
+
+/**
+ * 보기 3개(정답 + 헷갈리기 쉬운 오답 2개)를 작은 수부터 순서대로 만든다.
+ * 오답은 정답 가까이(±1·±2, 큰 수는 ±10·±100)에서 고르고 음수는 뺀다.
+ */
+export function makeChoices(answer: number): string[] {
+  const offsets =
+    answer < 20 ? [-2, -1, 1, 2] : answer < 100 ? [-10, -2, -1, 1, 2, 10] : [-100, -10, 10, 100];
+  const pool = offsets.map((o) => answer + o).filter((n) => n >= 0);
+  const picked = new Set<number>([answer]);
+  while (picked.size < 3 && pool.length > 0) {
+    picked.add(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  }
+  return [...picked].sort((x, y) => x - y).map(String);
+}

@@ -1,0 +1,43 @@
+/**
+ * 문제 글을 소리 내어 읽기 좋게 바꾼다. 기호는 한국어 낱말로, 분수 a/b는 "b분의 a"로 읽는다.
+ * 예: "3/4 + 1/4 = ?" → "4분의 3 더하기 4분의 1, 답은 얼마일까요"
+ */
+export function toSpeechText(prompt: string): string {
+  return prompt
+    .replace(/(\d+)과 (\d+)\/(\d+)/g, "$1과 $3분의 $2")
+    .replace(/(\d+)와 (\d+)\/(\d+)/g, "$1와 $3분의 $2")
+    .replace(/(\d+)\/(\d+)/g, "$2분의 $1")
+    .replace(/\s*=\s*\?\s*$/, ", 답은 얼마일까요")
+    .replace(/\+/g, " 더하기 ")
+    .replace(/[−-]/g, " 빼기 ")
+    .replace(/×/g, " 곱하기 ")
+    .replace(/÷/g, " 나누기 ")
+    .replace(/□/g, " 네모 ")
+    .replace(/=/g, " 는 ")
+    .replace(/—/g, ", ")
+    .replace(/cm²/g, "제곱센티미터")
+    .replace(/cm³/g, "세제곱센티미터")
+    .replace(/\s+/g, " ")
+    .replace(/\s+([,.?])/g, "$1")
+    .trim();
+}
+
+/** 브라우저가 소리 읽기(Web Speech)를 지원하는지 */
+export function canSpeak(): boolean {
+  return typeof window !== "undefined" && "speechSynthesis" in window;
+}
+
+/** 한국어로 읽어 준다. 읽는 중이면 멈추고 처음부터 다시 읽는다. */
+export function speak(text: string): void {
+  if (!canSpeak()) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "ko-KR";
+  utterance.rate = 0.9;
+  window.speechSynthesis.speak(utterance);
+}
+
+/** 읽던 소리를 멈춘다 (다음 문제로 넘어갈 때) */
+export function stopSpeaking(): void {
+  if (canSpeak()) window.speechSynthesis.cancel();
+}
