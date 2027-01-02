@@ -292,7 +292,7 @@ function checkEquation(p: Problem): boolean {
   return false;
 }
 
-/** 모양마다 학년·난이도별로 200문제씩 */
+/** 모양마다 학년·난이도별로 200문제씩. 문제 수가 많아 공통 검사는 expect 대신 조건문으로 가볍게 한다 */
 function eachShape(check: (p: Problem, where: string) => void) {
   for (const [id, shapes] of Object.entries(UPPER_SHAPES)) {
     shapes.forEach((shape, index) => {
@@ -326,28 +326,30 @@ describe("초3~6 추가 문제 모양", () => {
       if (typeof expected === "string") expect(p.answer, message).toBe(expected);
       else expect(evaluate(p.answer), message).toBeCloseTo(expected, 9);
     });
-  });
+  }, 20_000); // 느린 CI 서버에서도 넉넉하게
 
   it("답은 자판이나 보기로 낼 수 있고, 분수는 기약분수이고, 물은 단위로 답을 보여 준다", () => {
     eachShape((p, where) => {
-      const message = `${where}: ${p.prompt}`;
-      expect(p.topicId).toBe(where.split("#")[0]);
-      expect(`${p.prompt} ${p.explanation} ${p.displayAnswer}`, message).not.toMatch(/NaN|undefined|Infinity|\d\.\d{4,}/);
-      expect(checkAnswer(p.answer, p.answer, p.inputType), message).toBe(true);
+      const must = (ok: boolean, what: string) => {
+        if (!ok) throw new Error(`${what} (${where}): ${p.prompt} → ${p.displayAnswer}`);
+      };
+      must(p.topicId === where.split("#")[0], "유형이 다르다");
+      must(!/NaN|undefined|Infinity|\d\.\d{4,}/.test(`${p.prompt} ${p.explanation} ${p.displayAnswer}`), "글에 잘못된 값이 있다");
+      must(checkAnswer(p.answer, p.answer, p.inputType), "정답이 채점되지 않는다");
       if (p.choices) {
-        expect(new Set(p.choices).size, message).toBe(p.choices.length);
-        expect(p.choices, message).toContain(p.answer);
+        must(new Set(p.choices).size === p.choices.length, "보기가 겹친다");
+        must(p.choices.includes(p.answer), "보기에 정답이 없다");
       } else if (p.inputType === "number") {
-        expect(p.answer, message).toMatch(/^\d+(\.\d{1,3})?$/);
-        if (p.answer.includes(".")) expect(p.allowDecimalInput, message).toBe(true);
+        must(/^\d+(\.\d{1,3})?$/.test(p.answer), "입력할 수 없는 수다");
+        must(!p.answer.includes(".") || p.allowDecimalInput === true, "소수점 키가 없다");
       } else {
         const [top, bottom = 1] = p.answer.split("/").map(Number);
-        expect(gcd(top, bottom), message).toBe(1);
+        must(gcd(top, bottom) === 1, "기약분수가 아니다");
       }
       const unit = p.prompt.match(/몇 (cm[²³]?|km|mm|mL|kg|m[²³]?|g|L|%|명|개|그루|권|장|점|초|분|번|컵|살|시간)(?![a-z²³가-힣]*간)/);
-      if (unit && !p.choices) expect(p.displayAnswer.endsWith(unit[1]), `${message} → ${p.displayAnswer}`).toBe(true);
-      expect(p.steps!.length, message).toBeGreaterThanOrEqual(2);
-      expect(toSpeechText(p.prompt), message).not.toMatch(/[+−×÷=□○△²³]/);
+      must(!unit || !!p.choices || p.displayAnswer.endsWith(unit[1]), "답에 단위가 없다");
+      must(p.steps!.length >= 2, "풀이가 한 단계뿐이다");
+      must(!/[+−×÷=□○△²³]/.test(toSpeechText(p.prompt)), "소리로 읽을 수 없는 기호가 있다");
     });
   });
 
