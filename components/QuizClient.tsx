@@ -435,12 +435,15 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
         ...(showNegative ? [{ label: "−", ariaLabel: "음수 부호", onPress: toggleNegative }] : []),
       ];
 
+  // 그림이 있는 중고등 문제는 휴대폰에서 그림을 보며 답을 쓸 수 있게 촘촘히 놓는다
+  const compact = !!current.visual && isSecondary(config.grade);
+
   return (
     // 넓은 화면은 2단(문제 | 자판·풀이). 보기 고르기는 보기와 확인 버튼이 붙어 있어야 해서 1단으로 둔다
     <div
       className={`mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-8 md:max-w-2xl ${
         current.choices ? "" : "lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center lg:gap-x-8"
-      }`}
+      } ${compact ? "quiz-compact max-sm:gap-2 max-sm:pt-2 max-sm:pb-3" : ""}`}
     >
       <div className="flex items-center justify-between gap-2 text-sm font-bold text-ink/70 lg:col-span-full">
         <Link href="/" className="rounded-lg px-1 py-1 hover:text-ink" title="나가도 이어서 풀 수 있어요">
@@ -470,14 +473,14 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
         <ProgressBar results={session.attempts.map((a) => a.isCorrect)} total={problems.length} current={index} />
       </div>
 
-      <section className="animate-fade-in px-1 pt-4 pb-2 text-center" key={current.id}>
+      <section className={`animate-fade-in px-1 pt-4 pb-2 text-center ${compact ? "max-sm:pt-0 max-sm:pb-0" : ""}`} key={current.id}>
         <div className="flex items-center justify-center gap-2">
           {topicName && <p className="text-sm font-bold text-ink/70">{topicName}</p>}
           {speechReady && (
             <button
               type="button"
               onClick={() => speak(toSpeechText(current.prompt))}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-300 text-lg shadow-[0_3px_0_#e0a800] active:translate-y-0.5"
+              className={`flex h-9 w-9 items-center justify-center rounded-xl bg-amber-300 text-lg shadow-[0_3px_0_#e0a800] active:translate-y-0.5 ${compact ? "max-sm:h-8 max-sm:w-8" : ""}`}
               aria-label="문제 읽어 주기"
               title="문제 읽어 주기"
             >
@@ -488,18 +491,18 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
         <p
           className={`mt-2 font-[family-name:var(--font-display)] whitespace-pre-line text-ink ${
             current.promptLayout === "story" ? "text-2xl leading-relaxed sm:text-[1.7rem]" : "text-5xl sm:text-6xl"
-          }`}
+          } ${compact ? "max-sm:mt-1 max-sm:text-lg max-sm:leading-snug" : ""}`}
         >
           {current.prompt}
         </p>
 
         {current.visual && (
-          <div className="mt-5">
-            <ProblemVisual key={current.id} visual={current.visual} />
+          <div className={`mt-5 ${compact ? "max-sm:mt-2" : ""}`}>
+            <ProblemVisual key={current.id} visual={current.visual} compact={compact} />
           </div>
         )}
 
-        <div className="mt-7 flex min-h-[7rem] flex-col items-center justify-center gap-3">
+        <div className={`mt-7 flex min-h-[7rem] flex-col items-center justify-center gap-3 ${compact ? "max-sm:mt-2 max-sm:min-h-[3.25rem] max-sm:gap-1.5" : ""}`}>
           {current.choices ? (
             <div
               className={`grid w-full gap-3 ${longChoices ? "grid-cols-1" : current.choices.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
@@ -562,6 +565,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
                 denominator={fracDen}
                 activePart={fracPart}
                 onSelectPart={setFracPart}
+                compact={compact}
               />
               {!feedback && (
                 <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-ink/70">
@@ -581,7 +585,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
             </>
           ) : (
             <div
-              className="min-w-[10rem] border-b-4 border-brand px-4 pb-1 font-[family-name:var(--font-display)] text-5xl tabular-nums text-brand-strong"
+              className={`min-w-[10rem] border-b-4 border-brand px-4 pb-1 font-[family-name:var(--font-display)] text-5xl tabular-nums text-brand-strong ${compact ? "max-sm:text-4xl" : ""}`}
               aria-live="polite"
               aria-label={answer ? `입력한 답 ${answer}` : "답을 입력하세요"}
             >
@@ -606,7 +610,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
           secondary={isSecondary(config.grade)}
         />
       ) : (
-        <div className="rounded-3xl bg-white p-3 shadow-[0_4px_0_var(--color-surface-line)]">
+        <div className={`rounded-3xl bg-white p-3 shadow-[0_4px_0_var(--color-surface-line)] ${compact ? "max-sm:p-2" : ""}`}>
           {isExpression ? (
             <ExpressionKeypad onInsert={insertToken} onBackspace={backspace} onClear={clearAll} />
           ) : (

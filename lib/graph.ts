@@ -120,3 +120,44 @@ export function graphLayout(graph: Graph) {
   const at = ({ x, y }: Point): Point => ({ x: ((x - x0) / (x1 - x0)) * GRAPH_SIZE.width, y: ((y1 - y) / (y1 - y0)) * GRAPH_SIZE.height });
   return { x: [x0, x1] as [number, number], y: [y0, y1] as [number, number], at };
 }
+
+/** 이름을 적어 볼 자리. 앞에 있을수록 먼저 고른다 */
+const AROUND: [number, number][] = [[0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [-1, 0]];
+
+/** 점의 이름 자리(그림 위의 위치). 곡선·축·선과 다른 이름에 가장 덜 걸리는 쪽을 고른다 */
+export function pointNameSpots(graph: Graph): Point[] {
+  if (!graph.points?.length) return [];
+  const { x, y, at } = graphLayout(graph);
+  const { width, height } = GRAPH_SIZE;
+  /** 선을 count칸으로 나눈 점들 */
+  const line = (a: Point, b: Point, count = 100) => Array.from({ length: count + 1 }, (_, i) => ({ x: a.x + ((b.x - a.x) * i) / count, y: a.y + ((b.y - a.y) * i) / count }));
+  const origin = at({ x: 0, y: 0 });
+  const ink = [
+    ...tracePoints(graph.curve, x, y).flatMap((part) => part.map(at).flatMap((q, i, all) => (i ? line(all[i - 1], q, 4) : [q]))),
+    ...line({ x: 0, y: origin.y }, { x: width, y: origin.y }), ...line({ x: origin.x, y: 0 }, { x: origin.x, y: height }),
+    ...(graph.segments ?? []).flatMap(([a, b]) => line(at(a), at(b))),
+    ...(graph.guides ?? []).flatMap((guide) => {
+      if ("x" in guide) return line(at({ x: guide.x, y: y[0] }), at({ x: guide.x, y: y[1] }));
+      const [slope, through] = "slope" in guide ? [guide.slope, guide.through] : [0, { x: 0, y: guide.y }];
+      const [a, b] = x.map((v) => at({ x: v, y: through.y + slope * (v - through.x) }));
+      return line(a, b);
+    }),
+    ...graph.points.map(at),
+  ];
+  // 축의 이름과 원점 O도 피한다 (자리는 components/GraphVisual.tsx와 같다)
+  const taken: Point[] = [{ x: origin.x + 9, y: 8 }, { x: width - 6, y: origin.y + (origin.y > height - 16 ? -10 : 10) }, { x: origin.x - 8, y: origin.y + 9 }];
+  const names: Point[] = [];
+  for (const point of graph.points) {
+    const q = at(point);
+    const order = point.y > 0 ? AROUND.map(([u, v]) => [u, -v]) : AROUND;
+    const spots = order.map(([u, v]) => ({ x: q.x + u * 12, y: q.y + v * (u ? 11 : 14) }));
+    const near = ink.filter((p) => Math.abs(p.x - q.x) < 20 && Math.abs(p.y - q.y) < 24);
+    const cost = (s: Point) =>
+      near.filter((p) => Math.abs(p.x - s.x) < 7 && Math.abs(p.y - s.y) < 8).length
+      + [...taken, ...names].filter((n) => Math.abs(n.x - s.x) < 13 && Math.abs(n.y - s.y) < 14).length * 1000
+      + (s.x < 8 || s.x > width - 8 || s.y < 8 || s.y > height - 8 ? 500 : 0);
+    const costs = spots.map(cost);
+    names.push(spots[costs.indexOf(Math.min(...costs))]);
+  }
+  return names;
+}

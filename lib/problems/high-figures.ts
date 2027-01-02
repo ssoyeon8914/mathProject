@@ -181,7 +181,9 @@ export function slicedBall() {
   const H: Spot = [0, 0, -depth];
   return space({
     points: [{ at: [0, 0, 0], label: "C" }], sphere: 1,
-    edges: [...closed(ring), { from: [0, 0, 0], to: H, style: "dash" }, { from: [0, 0, 0], to: [0, radius, -depth], style: "dash" }, { from: H, to: [0, radius, -depth], style: "main", label: "?" }],
+    edges: [...closed(ring), { from: [0, 0, 0], to: H, style: "dash" }, { from: [0, 0, 0], to: [0, radius, -depth], style: "dash" }, { from: H, to: [0, radius, -depth], style: "main" }],
+    // 자른 원 안은 좁아서 반지름이 끝나는 구 바깥쪽에 적는다
+    asked: [0, radius + 0.16, -depth],
     plane: [[1.3, -1.3, -depth], [-1.3, -1.3, -depth], [-1.3, 1.3, -depth], [1.3, 1.3, -depth]],
   });
 }

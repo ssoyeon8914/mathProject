@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fit, project, type SpaceFigure, type Spot, triangleCorners } from "@/lib/figure";
-import { curveValue, GRAPH_SIZE, type Graph, graphLayout, isFunction, type Point, tracePoints } from "@/lib/graph";
+import { curveValue, GRAPH_SIZE, type Graph, graphLayout, isFunction, type Point, pointNameSpots, tracePoints } from "@/lib/graph";
 import { valueOf } from "@/lib/problems/formula-reader";
 import { fitsLevel, HIGH_SHAPES } from "@/lib/problems/generators-high-shapes";
 import type { Difficulty, Problem } from "@/types/problem";
@@ -64,6 +64,24 @@ describe("고등 추가 문제 모양의 그림", () => {
         else must(Array.from({ length: 61 }, (_, i) => x[0] + ((x[1] - x[0]) * i) / 60).filter((v) => inside(at({ x: v, y: guide.through.y + guide.slope * (v - guide.through.x) }))).length >= 5, "직선이 거의 보이지 않는다");
       }
     });
+  });
+
+  it("점의 이름은 화면 안에서 서로, 그리고 곡선과 겹치지 않는다", () => {
+    let [names, touching] = [0, 0];
+    eachGraph((g, _p, must) => {
+      const { x, y, at } = graphLayout(g);
+      const spots = pointNameSpots(g);
+      const curve = tracePoints(g.curve, x, y).flat().map(at);
+      spots.forEach((s, i) => {
+        must(s.x >= 4 && s.x <= GRAPH_SIZE.width - 4 && s.y >= 4 && s.y <= GRAPH_SIZE.height - 4, "이름이 화면 밖");
+        must(spots.slice(i + 1).every((n) => Math.abs(n.x - s.x) >= 9 || Math.abs(n.y - s.y) >= 11), "이름이 겹친다");
+        names++;
+        if (curve.some((q) => Math.abs(q.x - s.x) < 4 && Math.abs(q.y - s.y) < 5)) touching++;
+      });
+    });
+    expect(names).toBeGreaterThan(1000);
+    // 선이 몰린 곳에서는 드물게 스칠 수 있다
+    expect(touching / names).toBeLessThan(0.02);
   });
 
   it("함수의 그래프는 문제에 적힌 식과 같다", () => {
