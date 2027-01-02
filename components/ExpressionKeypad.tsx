@@ -18,7 +18,7 @@ const ROWS: [string, string, string][][] = [
 /** 중고등 "식" 자판: 숫자 + 문자(x, y) + 연산 기호 + 괄호 */
 export function ExpressionKeypad({ onInsert, onBackspace, onClear }: Props) {
   return (
-    <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="식 자판">
+    <div className="expression-keys grid grid-cols-5 gap-1.5" role="group" aria-label="식 자판">
       {ROWS.flat().map(([label, token, name]) => (
         <button
           key={label}
@@ -35,7 +35,7 @@ export function ExpressionKeypad({ onInsert, onBackspace, onClear }: Props) {
       <button type="button" onClick={onBackspace} className="keypad-btn keypad-btn-muted min-h-[3rem]" aria-label="한 글자 지우기">
         ⌫
       </button>
-      <button type="button" onClick={onClear} className="keypad-btn keypad-btn-muted col-span-5 min-h-[2.5rem] text-sm">
+      <button type="button" onClick={onClear} className="keypad-btn keypad-btn-muted key-clear col-span-5 min-h-[2.5rem] text-sm">
         전체 지우기
       </button>
     </div>

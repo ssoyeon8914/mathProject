@@ -437,13 +437,15 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
 
   // 그림이 있는 중고등 문제는 휴대폰에서 그림을 보며 답을 쓸 수 있게 촘촘히 놓는다
   const compact = !!current.visual && isSecondary(config.grade);
+  // "y = ?"는 답 칸 앞에도 적혀 있어 작은 휴대폰에서는 문제에서 뺀다 (quiz-ask)
+  const ask = isExpression ? (/\ny = \?$/.exec(current.prompt)?.[0] ?? "") : "";
 
   return (
     // 넓은 화면은 2단(문제 | 자판·풀이). 보기 고르기는 보기와 확인 버튼이 붙어 있어야 해서 1단으로 둔다
     <div
       className={`mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-8 md:max-w-2xl ${
         current.choices ? "" : "lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center lg:gap-x-8"
-      } ${compact ? "quiz-compact max-sm:gap-2 max-sm:pt-2 max-sm:pb-3" : ""}`}
+      } ${isSecondary(config.grade) ? "quiz-tight" : ""} ${compact ? "quiz-compact max-sm:gap-2 max-sm:pt-2 max-sm:pb-3" : ""}`}
     >
       <div className="flex items-center justify-between gap-2 text-sm font-bold text-ink/70 lg:col-span-full">
         <Link href="/" className="rounded-lg px-1 py-1 hover:text-ink" title="나가도 이어서 풀 수 있어요">
@@ -473,8 +475,8 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
         <ProgressBar results={session.attempts.map((a) => a.isCorrect)} total={problems.length} current={index} />
       </div>
 
-      <section className={`animate-fade-in px-1 pt-4 pb-2 text-center ${compact ? "max-sm:pt-0 max-sm:pb-0" : ""}`} key={current.id}>
-        <div className="flex items-center justify-center gap-2">
+      <section className={`quiz-question animate-fade-in px-1 pt-4 pb-2 text-center ${compact ? "max-sm:pt-0 max-sm:pb-0" : ""}`} key={current.id}>
+        <div className="quiz-topic flex items-center justify-center gap-2">
           {topicName && <p className="text-sm font-bold text-ink/70">{topicName}</p>}
           {speechReady && (
             <button
@@ -489,11 +491,12 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
           )}
         </div>
         <p
-          className={`mt-2 font-[family-name:var(--font-display)] whitespace-pre-line text-ink ${
+          className={`quiz-prompt mt-2 font-[family-name:var(--font-display)] whitespace-pre-line text-ink ${
             current.promptLayout === "story" ? "text-2xl leading-relaxed sm:text-[1.7rem]" : "text-5xl sm:text-6xl"
           } ${compact ? "max-sm:mt-1 max-sm:text-lg max-sm:leading-snug" : ""}`}
         >
-          {current.prompt}
+          {ask ? current.prompt.slice(0, -ask.length) : current.prompt}
+          {ask && <span className="quiz-ask">{ask}</span>}
         </p>
 
         {current.visual && (
@@ -502,7 +505,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
           </div>
         )}
 
-        <div className={`mt-7 flex min-h-[7rem] flex-col items-center justify-center gap-3 ${compact ? "max-sm:mt-2 max-sm:min-h-[3.25rem] max-sm:gap-1.5" : ""}`}>
+        <div className={`quiz-answer ${isFraction ? "quiz-answer-fraction" : ""} mt-7 flex min-h-[7rem] flex-col items-center justify-center gap-3 ${compact ? "max-sm:mt-2 max-sm:min-h-[3.25rem] max-sm:gap-1.5" : ""}`}>
           {current.choices ? (
             <div
               className={`grid w-full gap-3 ${longChoices ? "grid-cols-1" : current.choices.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
@@ -610,7 +613,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
           secondary={isSecondary(config.grade)}
         />
       ) : (
-        <div className={`rounded-3xl bg-white p-3 shadow-[0_4px_0_var(--color-surface-line)] ${compact ? "max-sm:p-2" : ""}`}>
+        <div className={`${current.choices ? "" : "quiz-pad"} rounded-3xl bg-white p-3 shadow-[0_4px_0_var(--color-surface-line)] ${compact ? "max-sm:p-2" : ""}`}>
           {isExpression ? (
             <ExpressionKeypad onInsert={insertToken} onBackspace={backspace} onClear={clearAll} />
           ) : (
@@ -621,7 +624,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
           <button
             type="button"
             onClick={submit}
-            className={`btn-primary w-full text-lg ${current.choices ? "" : "mt-3"}`}
+            className={`btn-primary key-submit w-full text-lg ${current.choices ? "" : "mt-3"}`}
             disabled={buildAnswer() === null}
           >
             {current.choices
