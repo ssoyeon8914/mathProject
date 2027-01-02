@@ -104,7 +104,7 @@ node scripts/users.mjs admin push                # 운영 환경 Secret USERS �
 - `app/` — 페이지 (홈, 풀이, 결과, 오답노트, 성적, 프로필, 진도, 옷장)
 - `components/` — UI 컴포넌트 (탐험 지도 `AdventureMap`, 그림 풀이 `ProblemVisual`, 식 자판 `ExpressionKeypad`, 캐릭터 `Kongi` 등)
 - `lib/curriculum/` — 학년·유형 메타데이터 (정거장 기호, 앞 단원)
-- `lib/problems/` — 문제 생성기(초등 · 초3~6 추가 모양 `generators-upper.ts` · `generators-secondary.ts`·`generators-middle.ts` 중학 · `generators-ninth.ts` 중3 · `generators-high*.ts` 고1~고3) · 채점 · 식 파서(`expression.ts`)
+- `lib/problems/` — 문제 생성기(초등 · 초3~6 추가 모양 `generators-upper.ts` · `generators-secondary.ts`·`generators-middle.ts` 중학 · `generators-ninth.ts` 중3 · `generators-high*.ts` 고1~고3, 고등 추가 모양은 `generators-high-shapes.ts`) · 채점 · 식 파서(`expression.ts`)
 - `lib/adventure.ts` — 탐험 지도·기술 트리(별, 지금 여기, 잠금)
 - `lib/growth.ts` — 간식·레벨·아이템
 - `lib/dashboard.ts` — 진도·약한 유형 집계

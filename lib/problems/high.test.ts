@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { TOPICS } from "@/lib/curriculum/topics";
-import { checkAnswer } from "@/lib/problems/checker";
 import { formula, integrate, valueOf } from "@/lib/problems/formula-reader";
 import { HIGH1_GENERATORS } from "@/lib/problems/generators-high";
 import { HIGH2_GENERATORS } from "@/lib/problems/generators-high2";
 import { HIGH3_GENERATORS } from "@/lib/problems/generators-high3";
-import { josa } from "@/lib/problems/utils";
-import { toSpeechText } from "@/lib/speech";
+import { checkText } from "@/lib/problems/text-check";
 import type { Difficulty, Grade, Problem } from "@/types/problem";
 
 const DIFFS: Difficulty[] = ["easy", "medium", "hard"];
@@ -63,25 +61,8 @@ describe("고등 유형 공통", () => {
   it("답을 자판으로 입력할 수 있고, 글과 조사가 바르며, 소리로 읽을 수 있다", () => {
     for (const [, generators] of BY_GRADE) for (const id of Object.keys(generators)) {
       each(id, (p) => {
-        const must = (ok: boolean, what: string) => {
-          if (!ok) throw new Error(`${what}: ${p.prompt} → ${p.displayAnswer} / ${p.explanation} / ${toSpeechText(p.prompt)}`);
-        };
-        const text = `${p.prompt} ${p.explanation}`;
-        must(p.topicId === id, "유형이 다르다");
-        must(checkAnswer(p.answer, p.answer, p.inputType), "정답이 채점되지 않는다");
-        must(!/NaN|undefined|Infinity|\d\.\d{4,}|− −|\+ −|\(이\)|\(가\)|\(를\)/.test(`${text} ${p.displayAnswer}`), "글에 잘못된 값이 있다");
-        if (p.choices) must(new Set(p.choices).size === p.choices.length && p.choices.includes(p.answer), "보기가 잘못됐다");
-        else if (p.inputType === "number") {
-          must(!p.answer.startsWith("-") || p.allowNegativeInput === true, "− 키가 없다");
-          must(!p.answer.includes(".") || p.allowDecimalInput === true, "소수점 키가 없다");
-        } else if (p.inputType === "fraction") must(!p.answer.startsWith("-"), "분수 답이 음수다");
-        else must(/^[\dxy+\-()^.]+$/.test(p.answer) && !/\^[^2]/.test(p.answer), "자판에 없는 글자가 답에 있다");
-        must(p.steps!.length >= 2, "풀이가 한 단계뿐이다");
-        for (const m of text.matchAll(/(?<![\d/.])(\d+(?:\/\d+)?)(\)?)(을|를|과|와|으로|로|이|가|은|는)(?![가-힣])/g)) {
-          const pair = ["을/를", "과/와", "으로/로", "이/가", "은/는"].find((v) => v.split("/").includes(m[3]))!;
-          must(josa(m[1], pair as "을/를") === `${m[1]}${m[3]}`, `조사가 틀렸다(${m[0]})`);
-        }
-        must(!/[+−×÷=□○√±∠∑∫∘∩∪≠≤≥′″…αβθΠ|/⁰-⁹²³¹ˣⁿ⁺⁻₀-₉ₙₖ]|sin|cos|log|ln/.test(toSpeechText(p.prompt)), "소리로 읽을 수 없는 기호가 있다");
+        expect(p.topicId).toBe(id);
+        checkText(p);
       });
     }
   }, 20000);

@@ -152,6 +152,8 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
   const current = problems[index];
   const isFraction = current?.inputType === "fraction";
   const isExpression = current?.inputType === "expression";
+  // 문장처럼 긴 보기는 한 줄에 하나씩 놓는다
+  const longChoices = current?.choices?.some((c) => c.length > 12) ?? false;
   const isTextChoice = current?.inputType === "choice";
   const showDecimal = !!current?.allowDecimalInput;
   const showNegative = !!current?.allowNegativeInput;
@@ -500,7 +502,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
         <div className="mt-7 flex min-h-[7rem] flex-col items-center justify-center gap-3">
           {current.choices ? (
             <div
-              className={`grid w-full gap-3 ${current.choices.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
+              className={`grid w-full gap-3 ${longChoices ? "grid-cols-1" : current.choices.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
               role="radiogroup"
               aria-label="보기"
             >
@@ -527,7 +529,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
                         ?.querySelector<HTMLButtonElement>(`[data-choice="${all[next]}"]`)
                         ?.focus();
                     }}
-                    className={`h-24 rounded-3xl font-[family-name:var(--font-display)] transition active:translate-y-1 ${
+                    className={`${longChoices ? "h-16" : "h-24"} rounded-3xl font-[family-name:var(--font-display)] transition active:translate-y-1 ${
                       choice.length > 4 ? "text-xl break-keep" : isTextChoice && choice.length > 2 ? "text-2xl" : "text-4xl"
                     } ${
                       chosen
