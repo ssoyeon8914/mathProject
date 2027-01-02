@@ -18,6 +18,7 @@ import { DATA_GENERATORS } from "./generators-data";
 import { SECONDARY_GENERATORS } from "./generators-secondary";
 import { EARLY_GENERATORS } from "./generators-early";
 import { MIDDLE_GENERATORS } from "./generators-middle";
+import { NINTH_GENERATORS } from "./generators-ninth";
 import { UPPER_SHAPES } from "./generators-upper";
 
 type Generator = (grade: Grade, difficulty: Difficulty) => Problem;
@@ -229,6 +230,7 @@ const GENERATORS: Record<string, Generator> = {
   ...SECONDARY_GENERATORS,
   ...EARLY_GENERATORS,
   ...MIDDLE_GENERATORS,
+  ...NINTH_GENERATORS,
 };
 
 /** 초3~6에서 추가 문제 모양을 낼 비율. 나머지는 유형의 기본 모양이 나온다 */

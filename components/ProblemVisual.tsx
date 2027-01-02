@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import type { LabeledValue, ProblemVisual as Visual } from "@/types/problem";
-import { Clock, Isosceles, LShape, Parallel, Plane, RightTriangle, Spinner, Zigzag } from "@/components/FigureVisuals";
+import { BoxPlot, Chord, Clock, Inscribed, Isosceles, LShape, Parabola, Parallel, Plane, RightTriangle, Scatter, Spinner, Zigzag } from "@/components/FigureVisuals";
 
 /** 그림이 있어야 풀 수 있는 문제인지 (나머지 그림은 풀이를 돕는 것) */
 export function needsPicture(visual: Visual): boolean {
-  return ["clock", "lengths", "ruler", "chart", "plane", "spinner", "lShape"].includes(visual.kind);
+  return ["clock", "lengths", "ruler", "chart", "plane", "spinner", "lShape", "parabola", "boxPlot", "scatter"].includes(visual.kind);
 }
 
 /** 사과 하나. 누르면 몇 번째로 셌는지 숫자가 뜬다. */
@@ -392,7 +392,12 @@ export function ProblemVisual({ visual }: { visual: Visual }) {
       {visual.kind === "parallel" && <Parallel given={visual.given} x={visual.x} />}
       {visual.kind === "zigzag" && <Zigzag a={visual.a} b={visual.b} />}
       {visual.kind === "isosceles" && <Isosceles apexAngle={visual.apexAngle} apex={visual.apex} base={visual.base} />}
-      {visual.kind === "rightTriangle" && <RightTriangle width={visual.width} height={visual.height} labels={visual.labels} />}
+      {visual.kind === "rightTriangle" && <RightTriangle width={visual.width} height={visual.height} labels={visual.labels} corners={visual.corners} />}
+      {visual.kind === "parabola" && <Parabola a={visual.a} h={visual.h} k={visual.k} mark={visual.mark} />}
+      {visual.kind === "chord" && <Chord half={visual.half} gap={visual.gap} labels={visual.labels} />}
+      {visual.kind === "inscribed" && <Inscribed angle={visual.angle} labels={visual.labels} />}
+      {visual.kind === "boxPlot" && <BoxPlot min={visual.min} q1={visual.q1} median={visual.median} q3={visual.q3} max={visual.max} />}
+      {visual.kind === "scatter" && <Scatter dots={visual.dots} />}
       {visual.kind === "fractionBars" && (
         <FractionBars op={visual.op} den={visual.den} a={visual.a} b={visual.b} />
       )}

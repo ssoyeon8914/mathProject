@@ -31,6 +31,13 @@ describe("toSpeechText", () => {
     expect(toSpeechText("7x − 4 = −46 일 때")).toBe("7x 빼기 4는 마이너스 46 일 때");
   });
 
+  it("근호·삼각비·글 속의 음수를 읽는다", () => {
+    expect(toSpeechText("2√3 + √12 = ?")).toBe("2 루트 3 더하기 루트 12, 답은 얼마일까요");
+    expect(toSpeechText("6/√3의 분모")).toBe("루트 3분의 6의 분모");
+    expect(toSpeechText("sin 30° × cos 60° = ?")).toBe("사인 30° 곱하기 코사인 60°, 답은 얼마일까요");
+    expect(toSpeechText("한 근이 −7일 때")).toBe("한 근이 마이너스 7일 때");
+  });
+
   it("keeps story prompts readable", () => {
     expect(toSpeechText("사과가 12개 있어요. 5개를 먹었어요.")).toBe("사과가 12개 있어요. 5개를 먹었어요.");
   });

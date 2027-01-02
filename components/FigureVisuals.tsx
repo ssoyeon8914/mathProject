@@ -72,15 +72,15 @@ export function Clock({ hour, minute }: { hour: number; minute: number }) {
   );
 }
 
-export function Plane({ x, y, label, slope }: { x: number; y: number; label: string; slope?: number }) {
-  const at = (px: number, py: number): Point => ({ x: 120 + px * 17, y: 120 - py * 17 });
-  const ticks = Array.from({ length: 13 }, (_, i) => i - 6);
-  const point = at(x, y);
-  // 직선은 좌표평면 안쪽까지만
-  const reach = slope === undefined ? 0 : Math.min(6.4, 6.4 / Math.abs(slope));
+const PLANE_TICKS = Array.from({ length: 13 }, (_, i) => i - 6);
+/** 좌표평면(−6~6)의 점을 그림 위의 위치로 */
+const planeAt = (px: number, py: number): Point => ({ x: 120 + px * 17, y: 120 - py * 17 });
+
+function PlaneGrid({ children }: { children: ReactNode }) {
+  const at = planeAt;
   return (
     <Figure label="좌표평면" viewBox="0 0 240 240">
-      {ticks.map((t) => (
+      {PLANE_TICKS.map((t) => (
         <g key={t}>
           <Segment from={at(t, -6)} to={at(t, 6)} color="#dde2ee" width={1} />
           <Segment from={at(-6, t)} to={at(6, t)} color="#dde2ee" width={1} />
@@ -91,16 +91,48 @@ export function Plane({ x, y, label, slope }: { x: number; y: number; label: str
       <Label at={at(6.7, -0.6)} size={11}>x</Label>
       <Label at={at(0.6, 6.5)} size={11}>y</Label>
       <Label at={at(-0.4, -0.5)} size={9}>O</Label>
-      {ticks.filter((t) => t !== 0 && t % 2 === 0).map((t) => (
+      {PLANE_TICKS.filter((t) => t !== 0 && t % 2 === 0).map((t) => (
         <g key={t}>
           <Label at={at(t, -0.5)} size={9}>{t < 0 ? `−${-t}` : t}</Label>
           <Label at={at(-0.5, t)} size={9}>{t < 0 ? `−${-t}` : t}</Label>
         </g>
       ))}
-      {slope !== undefined && <Segment from={at(-reach, -reach * slope)} to={at(reach, reach * slope)} color="#1971c2" width={2.5} />}
+      {children}
+    </Figure>
+  );
+}
+
+export function Plane({ x, y, label, slope }: { x: number; y: number; label: string; slope?: number }) {
+  const point = planeAt(x, y);
+  // 직선은 좌표평면 안쪽까지만
+  const reach = slope === undefined ? 0 : Math.min(6.4, 6.4 / Math.abs(slope));
+  return (
+    <PlaneGrid>
+      {slope !== undefined && <Segment from={planeAt(-reach, -reach * slope)} to={planeAt(reach, reach * slope)} color="#1971c2" width={2.5} />}
       <circle cx={point.x} cy={point.y} r="4.5" fill={MARK} />
       <Label at={{ x: point.x + (x > 0 ? 11 : -11), y: point.y - 10 }} color={MARK}>{label}</Label>
-    </Figure>
+    </PlaneGrid>
+  );
+}
+
+export function Parabola({ a, h, k, mark }: { a: number; h: number; k: number; mark?: Point }) {
+  // 좌표평면 안에 들어오는 x만 그린다
+  const edge = a > 0 ? 6.4 : -6.4;
+  const reach = Math.sqrt((edge - k) / a);
+  const points = Array.from({ length: 41 }, (_, i) => h - reach + (reach * i) / 20)
+    .filter((x) => Math.abs(x) <= 6.4)
+    .map((x) => planeAt(x, a * (x - h) ** 2 + k));
+  const at = mark && planeAt(mark.x, mark.y);
+  return (
+    <PlaneGrid>
+      <polyline points={points.map((q) => `${q.x},${q.y}`).join(" ")} fill="none" stroke="#1971c2" strokeWidth="2.5" strokeLinejoin="round" />
+      {mark && at && (
+        <>
+          <circle cx={at.x} cy={at.y} r="4.5" fill={MARK} />
+          <Label at={{ x: at.x + (mark.x > h ? 13 : -13), y: at.y }} color={MARK}>P</Label>
+        </>
+      )}
+    </PlaneGrid>
   );
 }
 
@@ -164,7 +196,9 @@ export function Isosceles({ apexAngle, apex, base }: { apexAngle: number; apex: 
   );
 }
 
-export function RightTriangle({ width, height, labels }: { width: number; height: number; labels: { width: string; height: string; hypotenuse: string } }) {
+export function RightTriangle({ width, height, labels, corners }: {
+  corners?: { right: string; acute: string; top: string };
+  width: number; height: number; labels: { width: string; height: string; hypotenuse: string } }) {
   const scale = Math.min(190 / width, 130 / height);
   const [w, h] = [width * scale, height * scale];
   const corner = { x: 150 - w / 2, y: 150 };
@@ -176,6 +210,13 @@ export function RightTriangle({ width, height, labels }: { width: number; height
       <Label at={{ x: corner.x + w / 2, y: corner.y + 16 }} color={color(labels.width)}>{labels.width}</Label>
       <Label at={{ x: corner.x - 26, y: corner.y - h / 2 }} color={color(labels.height)}>{labels.height}</Label>
       <Label at={{ x: corner.x + w / 2 + 24, y: corner.y - h / 2 - 12 }} color={color(labels.hypotenuse)}>{labels.hypotenuse}</Label>
+      {corners && (
+        <>
+          <Label at={{ x: corner.x - 11, y: corner.y + 9 }}>{corners.right}</Label>
+          <Label at={{ x: corner.x + w + 8 + corners.acute.length * 4, y: corner.y + 9 }}>{corners.acute}</Label>
+          <Label at={{ x: corner.x, y: corner.y - h - 11 }}>{corners.top}</Label>
+        </>
+      )}
     </Figure>
   );
 }
@@ -217,6 +258,103 @@ export function LShape({ width, height, cutWidth, cutHeight }: { width: number; 
       <Label at={{ x: left - 22, y: top + h / 2 }} size={12}>{height}cm</Label>
       <Label at={{ x: left + w - cw / 2, y: top - 11 }} size={12}>{cutWidth}cm</Label>
       <Label at={{ x: left + w + 22, y: top + ch / 2 }} size={12}>{cutHeight}cm</Label>
+    </Figure>
+  );
+}
+
+/** 원의 현 AB와 중심 O에서 내린 수선 */
+export function Chord({ half, gap, labels }: { half: number; gap: number; labels: { radius: string; gap: string; chord: string } }) {
+  const scale = 78 / Math.hypot(half, gap);
+  const center = { x: 110, y: 92 };
+  const foot = { x: center.x, y: center.y + gap * scale };
+  const [a, b] = [{ x: center.x - half * scale, y: foot.y }, { x: center.x + half * scale, y: foot.y }];
+  const color = (text: string) => (text === "?" ? MARK : INK);
+  return (
+    <Figure label="원과 현" viewBox="0 0 220 200">
+      <circle cx={center.x} cy={center.y} r="78" fill="none" stroke={INK} strokeWidth="2" />
+      <Segment from={a} to={b} />
+      <Segment from={center} to={foot} />
+      <Segment from={center} to={b} />
+      <path d={`M${foot.x - 8} ${foot.y} v-8 h8`} fill="none" stroke={INK} />
+      <circle cx={center.x} cy={center.y} r="3" fill={INK} />
+      <Label at={{ x: center.x - 4, y: center.y - 11 }}>O</Label>
+      <Label at={{ x: a.x - 10, y: a.y + 6 }}>A</Label>
+      <Label at={{ x: b.x + 10, y: b.y + 6 }}>B</Label>
+      <Label at={{ x: (center.x + b.x) / 2 + 16, y: (center.y + b.y) / 2 - 9 }} size={12} color={color(labels.radius)}>{labels.radius}</Label>
+      <Label at={{ x: center.x - 18, y: (center.y + foot.y) / 2 }} size={12} color={color(labels.gap)}>{labels.gap}</Label>
+      <Label at={{ x: center.x, y: 188 }} size={12} color={color(labels.chord)}>{`AB = ${labels.chord}`}</Label>
+    </Figure>
+  );
+}
+
+/** 호 AB(아래쪽)에 대한 중심각과 원주각 */
+export function Inscribed({ angle, labels }: { angle: number; labels: { center: string; edge: string } }) {
+  const center = { x: 110, y: 100 };
+  const [a, b] = [toward(center, 270 - angle, 80), toward(center, 270 + angle, 80)];
+  const top = toward(center, 90, 80);
+  return (
+    <Figure label="원주각과 중심각" viewBox="0 0 220 205">
+      <circle cx={center.x} cy={center.y} r="80" fill="none" stroke={INK} strokeWidth="2" />
+      {[a, b].map((q, i) => (
+        <g key={i}>
+          <Segment from={top} to={q} />
+          <Segment from={center} to={q} color="#1971c2" />
+          <Label at={toward(center, i ? 270 + angle : 270 - angle, 92)}>{i ? "B" : "A"}</Label>
+        </g>
+      ))}
+      {/* 중심각을 적지 않은 그림은 이등변삼각형 OAB의 밑각을 묻는다 */}
+      {!labels.center && <Segment from={a} to={b} color="#1971c2" />}
+      <circle cx={center.x} cy={center.y} r="3" fill={INK} />
+      <Label at={{ x: center.x, y: center.y - 11 }}>O</Label>
+      <Label at={{ x: top.x, y: top.y - 11 }}>P</Label>
+      <AngleMark at={top} start={270 - angle / 2} end={270 + angle / 2} text={labels.edge} />
+      {labels.center && <AngleMark at={center} start={270 - angle} end={270 + angle} text={labels.center} />}
+    </Figure>
+  );
+}
+
+/** 상자그림: 0~20 눈금 위에 최솟값·사분위수·최댓값 */
+export function BoxPlot({ min, q1, median, q3, max }: { min: number; q1: number; median: number; q3: number; max: number }) {
+  const x = (v: number) => 20 + v * 14;
+  return (
+    <Figure label="상자그림" viewBox="0 0 320 130">
+      {Array.from({ length: 21 }, (_, v) => (
+        <g key={v}>
+          <line x1={x(v)} x2={x(v)} y1="15" y2="100" stroke="#dde2ee" />
+          {v % 2 === 0 && <Label at={{ x: x(v), y: 114 }} size={11}>{v}</Label>}
+        </g>
+      ))}
+      <Segment from={{ x: x(0), y: 100 }} to={{ x: x(20), y: 100 }} width={1.5} />
+      <Segment from={{ x: x(min), y: 55 }} to={{ x: x(q1), y: 55 }} />
+      <Segment from={{ x: x(q3), y: 55 }} to={{ x: x(max), y: 55 }} />
+      <rect x={x(q1)} y="33" width={x(q3) - x(q1)} height="44" fill="#d0ebff" stroke={INK} strokeWidth="2" />
+      <Segment from={{ x: x(median), y: 33 }} to={{ x: x(median), y: 77 }} color={MARK} width={3} />
+      {[min, max].map((v) => (
+        <Segment key={v} from={{ x: x(v), y: 45 }} to={{ x: x(v), y: 65 }} />
+      ))}
+    </Figure>
+  );
+}
+
+/** 산점도: 국어(가로)·영어(세로) 1~10점 */
+export function Scatter({ dots }: { dots: Point[] }) {
+  const at = (x: number, y: number): Point => ({ x: 34 + x * 20, y: 224 - y * 20 });
+  const marks = Array.from({ length: 11 }, (_, i) => i);
+  return (
+    <Figure label="산점도" viewBox="0 0 250 262">
+      {marks.map((v) => (
+        <g key={v}>
+          <Segment from={at(v, 0)} to={at(v, 10)} color={v ? "#dde2ee" : INK} width={1} />
+          <Segment from={at(0, v)} to={at(10, v)} color={v ? "#dde2ee" : INK} width={1} />
+          <Label at={{ x: at(v, 0).x, y: 236 }} size={10}>{v}</Label>
+          {v > 0 && <Label at={{ x: 23, y: at(0, v).y }} size={10}>{v}</Label>}
+        </g>
+      ))}
+      <Label at={{ x: 134, y: 252 }} size={11}>국어(점)</Label>
+      <Label at={{ x: 28, y: 9 }} size={11}>영어(점)</Label>
+      {dots.map((q) => (
+        <circle key={`${q.x},${q.y}`} cx={at(q.x, q.y).x} cy={at(q.x, q.y).y} r="5" fill="#1971c2" />
+      ))}
     </Figure>
   );
 }
