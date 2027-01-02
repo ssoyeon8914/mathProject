@@ -118,7 +118,9 @@ function ArrowLine({ from, to, color }: { from: Point; to: Point; color: string 
 export function Vectors({ figure }: { figure: VectorFigure }) {
   const zero = { x: 0, y: 0 };
   const ends = figure.arrows.map((arrow) => ({ from: arrow.from ?? zero, to: { x: (arrow.from?.x ?? 0) + arrow.x, y: (arrow.from?.y ?? 0) + arrow.y } }));
-  const { at } = fit([zero, ...ends.flatMap((e) => [e.from, e.to]), ...(figure.spots ?? []), ...(figure.dashes ?? []).flat()], WIDTH, HEIGHT, 26);
+  // 화살표 끝의 이름이 길면 그만큼 옆으로 띄우고 좌우를 비운다
+  const side = Math.max(26, ...figure.arrows.map((arrow) => (arrow.label.length > 2 ? 2 * halfWidth(arrow.label) + 12 : 0)));
+  const { at } = fit([zero, ...ends.flatMap((e) => [e.from, e.to]), ...(figure.spots ?? []), ...(figure.dashes ?? []).flat()], WIDTH, HEIGHT, 26, side);
   const origin = at(zero);
   const [first, second] = ends.map((e) => at(e.to));
   return (
@@ -127,8 +129,8 @@ export function Vectors({ figure }: { figure: VectorFigure }) {
         <>
           <Line from={{ x: 6, y: origin.y }} to={{ x: WIDTH - 6, y: origin.y }} color={GUIDE} width={1.2} />
           <Line from={{ x: origin.x, y: 6 }} to={{ x: origin.x, y: HEIGHT - 6 }} color={GUIDE} width={1.2} />
-          <Name at={{ x: WIDTH - 8, y: origin.y + 11 }} size={11}>x</Name>
-          <Name at={{ x: origin.x + 10, y: 9 }} size={11}>y</Name>
+          <Name at={{ x: WIDTH - 8, y: origin.y + 11 }} size={12}>x</Name>
+          <Name at={{ x: origin.x + 10, y: 9 }} size={12}>y</Name>
         </>
       )}
       {figure.dashes?.map(([from, to], i) => <Line key={i} from={at(from)} to={at(to)} color={GUIDE} width={1.6} dash />)}
@@ -143,9 +145,9 @@ export function Vectors({ figure }: { figure: VectorFigure }) {
           <Name at={away(at(spot), origin, 13)}>{spot.label}</Name>
         </g>
       ))}
-      <Name at={figure.axes ? { x: origin.x - 9, y: origin.y + 10 } : away(origin, middle(toward(origin, first, 10), toward(origin, second ?? first, 10)), 11)} size={11}>O</Name>
+      <Name at={figure.axes ? { x: origin.x - 9, y: origin.y + 10 } : away(origin, middle(toward(origin, first, 10), toward(origin, second ?? first, 10)), 11)} size={12}>O</Name>
       {ends.map(({ from, to }, i) => (
-        <Name key={i} at={away(at(to), at(from), 12)} color={figure.arrows[i].result ? MARK : LINE} size={14}>{figure.arrows[i].label}</Name>
+        <Name key={i} at={nameAt(at(to), at(from), figure.arrows[i].label)} color={figure.arrows[i].result ? MARK : LINE} size={14}>{figure.arrows[i].label}</Name>
       ))}
     </Frame>
   );
@@ -172,7 +174,7 @@ export function Space({ figure }: { figure: SpaceFigure }) {
       {ends.length > 0 && AXES.map(([name], i) => (
         <g key={name}>
           <Line from={show(ends[2 * i + 1])} to={show(ends[2 * i])} color={GUIDE} width={1.2} />
-          <Name at={away(show(ends[2 * i]), origin, 8)} size={11}>{name}</Name>
+          <Name at={away(show(ends[2 * i]), origin, 8)} size={12}>{name}</Name>
         </g>
       ))}
       {sphere > 0 && (
@@ -185,6 +187,7 @@ export function Space({ figure }: { figure: SpaceFigure }) {
         <Line key={i} from={show(edge.from)} to={show(edge.to)} color={edge.style === "main" ? MARK : edge.style === "dash" ? GUIDE : LINE} width={edge.style === "dash" ? 1.4 : 2.4} dash={edge.style === "dash"} />
       ))}
       {edges.map((edge, i) => edge.label && <Name key={i} at={beside(show(edge.from), show(edge.to), above, edge.label)} color={edge.style === "main" ? MARK : INK}>{edge.label}</Name>)}
+      {figure.asked && <Name at={show(figure.asked)} color={MARK}>?</Name>}
       {points.map((point, i) => (
         <g key={point.label}>
           <circle cx={spots[i].x} cy={spots[i].y} r="3.5" fill={INK} />

@@ -31,6 +31,8 @@ export type SpaceFigure = {
   /** 옅게 칠한 평면 */
   plane?: Spot[];
   planeLabel?: string;
+  /** 구하는 길이의 ?를 변 옆이 아니라 여기에 적는다 */
+  asked?: Spot;
   /** 좌표축의 길이 */
   axes?: number;
   /** 그림 둘레의 여백(기본 20). 바깥쪽에 길이를 적을 때 넓힌다 */

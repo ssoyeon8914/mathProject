@@ -77,6 +77,13 @@ body {
 }
 
 /* 입체 버튼: 아래 그림자가 눌리면 줄어든다 */
+/* 그림이 있는 중고등 문제: 휴대폰에서 자판을 낮춘다 (누르기 편한 44px는 지킨다) */
+@media (max-width: 639px) {
+  .quiz-compact .keypad-btn {
+    min-height: 2.75rem;
+  }
+}
+
 .btn-primary {
   display: inline-flex;
   align-items: center;

@@ -1,4 +1,4 @@
-import { type Graph, curveValue, GRAPH_SIZE, graphLayout, isFunction, type Point, tracePoints } from "@/lib/graph";
+import { type Graph, curveValue, GRAPH_SIZE, graphLayout, isFunction, type Point, pointNameSpots, tracePoints } from "@/lib/graph";
 
 const INK = "#26283b";
 const CURVE = "#1971c2";
@@ -47,6 +47,7 @@ export function GraphFigure({ graph }: { graph: Graph }) {
     const room = (q: number) => Math.min(...taken.map((t) => Math.abs(t - q)));
     return { x: beside, y: room(22) >= room(height - 8) ? 22 : height - 8 };
   };
+  const names = pointNameSpots(graph);
   return (
     <svg viewBox={`-6 -6 ${width + 12} ${height + 12}`} className="mx-auto w-full max-w-sm" role="img" aria-label="그래프">
       <svg width={width} height={height}>
@@ -68,20 +69,20 @@ export function GraphFigure({ graph }: { graph: Graph }) {
           return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={MARK} strokeWidth="1.8" />;
         })}
       </svg>
-      {showX && <Text at={{ x: width - 2, y: origin.y + (origin.y > height - 16 ? -10 : 10) }} size={11}>{nameX}</Text>}
-      {showY && <Text at={{ x: origin.x + 9, y: 4 }} size={11}>{nameY}</Text>}
-      {showX && showY && <Text at={{ x: origin.x - 8, y: origin.y + 9 }} size={10}>O</Text>}
+      {showX && <Text at={{ x: width - 2, y: origin.y + (origin.y > height - 16 ? -10 : 10) }} size={12}>{nameX}</Text>}
+      {showY && <Text at={{ x: origin.x + (nameY.length > 1 ? 5 + nameY.length * 7 : 9), y: 4 }} size={12}>{nameY}</Text>}
+      {showX && showY && <Text at={{ x: origin.x - 8, y: origin.y + 9 }} size={12}>O</Text>}
       {graph.guides?.map((guide, i) => {
         if (!guide.label) return null;
         const q = "x" in guide ? besideLine(guide.x) : "y" in guide ? { x: 24, y: at({ x: 0, y: guide.y }).y - 9 } : at(guide.through);
         return <Text key={i} at={q}>{guide.label}</Text>;
       })}
-      {graph.points?.map((point) => {
+      {graph.points?.map((point, i) => {
         const q = at(point);
         return (
           <g key={point.label}>
             <circle cx={q.x} cy={q.y} r="4" fill={MARK} />
-            <Text at={point.x === 0 && curve.type !== "poly" ? { x: q.x + 13, y: q.y } : { x: q.x, y: q.y + (point.y > 0 ? -13 : 14) }} color={MARK} size={13}>{point.label}</Text>
+            <Text at={names[i]} color={MARK} size={13}>{point.label}</Text>
           </g>
         );
       })}

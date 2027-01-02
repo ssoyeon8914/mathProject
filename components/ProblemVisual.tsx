@@ -375,9 +375,16 @@ function Histogram({ items }: { items: LabeledValue[] }) {
   );
 }
 
-export function ProblemVisual({ visual }: { visual: Visual }) {
+const DRAWN_KINDS = ["graph", "triangle", "vectors", "space"];
+/** 눈금 숫자를 읽어야 해서 덜 줄이는 그림 */
+const TICKED_KINDS = ["scatter", "plane", "parabola"];
+
+/** compact: 휴대폰에서 문제와 자판이 한 화면에 들어오게 낮게 그린다 */
+export function ProblemVisual({ visual, compact = false }: { visual: Visual; compact?: boolean }) {
+  const size = DRAWN_KINDS.includes(visual.kind) ? "max-sm:[&>svg]:max-w-[16rem]" : TICKED_KINDS.includes(visual.kind) ? "max-sm:[&_svg]:max-h-[15rem]" : "max-sm:[&_svg]:max-h-[12rem]";
+  const small = compact ? `max-sm:p-2 ${size}` : "";
   return (
-    <div className="rounded-3xl bg-white p-4 shadow-[0_3px_0_var(--color-surface-line)]" aria-label="그림으로 보기">
+    <div className={`rounded-3xl bg-white p-4 shadow-[0_3px_0_var(--color-surface-line)] ${small}`} aria-label="그림으로 보기">
       {visual.kind === "objects" && <Objects op={visual.op} a={visual.a} b={visual.b} />}
       {visual.kind === "array" && <ArrayGroups each={visual.each} groups={visual.groups} />}
       {visual.kind === "balance" && <Balance xCount={visual.xCount} ones={visual.ones} right={visual.right} />}
