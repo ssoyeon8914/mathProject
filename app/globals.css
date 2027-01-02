@@ -234,7 +234,7 @@ body {
 }
 
 /*
- * 작은 휴대폰의 중고등 문제 풀이: 문제·그림·자판이 스크롤 없이 한 화면에 들어오게 한다.
+ * 작은 휴대폰의 문제 풀이: 문제·그림·자판이 스크롤 없이 한 화면에 들어오게 한다.
  * 확인 버튼을 자판의 마지막 줄에 넣고, 단원 이름은 접고 읽어 주기 버튼만 오른쪽에 둔다.
  */
 @media (max-width: 639px) and (max-height: 850px) {
@@ -326,6 +326,35 @@ body {
   }
 }
 
+/* 그림이 있는 초등 문제: 글자와 그림은 되도록 크게 두고 빈 여백부터 줄인다 */
+@media (max-width: 639px) and (max-height: 850px) {
+  .quiz-kid-figure .quiz-question > :has(> [aria-label="그림으로 보기"]) {
+    margin-top: 0.5rem;
+  }
+  .quiz-kid-figure [aria-label="그림으로 보기"] {
+    padding: 0.625rem;
+  }
+  .quiz-kid-figure .quiz-answer {
+    margin-top: 0.5rem;
+    min-height: 3.5rem;
+  }
+  .quiz-kid-figure .many-groups {
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: center;
+  }
+  .quiz-kid-figure .many-groups > div {
+    gap: 0.125rem;
+  }
+  .quiz-kid-figure .many-groups > div > span {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+  .quiz-kid-figure .many-groups > p {
+    width: 100%;
+  }
+}
+
 /* 더 낮은 화면: 푸는 동안 맨 위 머리글을 숨긴다 (나가기는 문제 위에 있다) */
 @media (max-width: 639px) and (max-height: 740px) {
   body:has(.quiz-tight) > header {
@@ -349,13 +378,31 @@ body {
   .quiz-tight.quiz-compact [aria-label="그림으로 보기"] {
     padding: 0.375rem;
   }
-  .quiz-tight.quiz-compact {
+  .quiz-tight:is(.quiz-compact, .quiz-kid-figure) {
     gap: 0.25rem;
     padding-bottom: 0.25rem;
   }
-  .quiz-tight.quiz-compact .quiz-pad {
+  .quiz-tight:is(.quiz-compact, .quiz-kid-figure) .quiz-pad {
     row-gap: 0.25rem;
     padding-block: 0.375rem;
+  }
+  .quiz-kid-figure [aria-label="그림으로 보기"] svg {
+    max-height: 11rem;
+  }
+  .quiz-kid-figure .quiz-answer {
+    margin-top: 0.25rem;
+    min-height: 3rem;
+  }
+  .quiz-kid-figure .quiz-answer:not(.quiz-answer-fraction) > div:not(.grid) {
+    font-size: 2.25rem;
+    line-height: 1.15;
+  }
+  .quiz-kid-figure .quiz-answer-fraction button[aria-pressed]:not(.rounded-full) {
+    padding-block: 0.125rem;
+    font-size: 1.875rem;
+  }
+  .quiz-kid-figure [role="radiogroup"] > button {
+    height: 4.5rem;
   }
   /* 분수 칸 옆에 대분수 단추와 안내를 둔다 */
   .quiz-tight .quiz-answer-fraction {

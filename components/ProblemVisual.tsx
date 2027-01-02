@@ -82,7 +82,8 @@ function Objects({ op, a, b }: { op: "+" | "−"; a: number; b: number }) {
 /** 곱셈: each개씩 groups묶음 */
 function ArrayGroups({ each, groups }: { each: number; groups: number }) {
   return (
-    <div className="flex flex-col items-center gap-1.5">
+    // 묶음이 많으면 작은 휴대폰에서는 두 줄로 놓는다 (app/globals.css의 quiz-kid-figure)
+    <div className={`flex flex-col items-center gap-1.5 ${groups > 4 ? "many-groups" : ""}`}>
       {Array.from({ length: groups }, (_, g) => (
         <div key={g} className="flex gap-1 rounded-full bg-brand-soft px-2 py-1">
           {Array.from({ length: each }, (_, i) => (
