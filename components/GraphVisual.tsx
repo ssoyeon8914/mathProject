@@ -1,4 +1,4 @@
-import { type Graph, curveValue, GRAPH_SIZE, graphLayout, type Point, tracePoints } from "@/lib/graph";
+import { type Graph, curveValue, GRAPH_SIZE, graphLayout, isFunction, type Point, tracePoints } from "@/lib/graph";
 
 const INK = "#26283b";
 const CURVE = "#1971c2";
@@ -30,16 +30,22 @@ export function GraphFigure({ graph }: { graph: Graph }) {
   const [showX, showY] = [origin.y >= 0 && origin.y <= height, origin.x >= 0 && origin.x <= width];
   const [nameX, nameY] = graph.axes ?? ["x", "y"];
   const { curve, shade } = graph;
-  const shaded = shade && curve.type !== "ellipse" && curve.type !== "parabola" && curve.type !== "hyperbola"
-    ? [{ x: shade[0], y: 0 }, ...Array.from({ length: 61 }, (_, i) => shade[0] + ((shade[1] - shade[0]) * i) / 60).map((v) => ({ x: v, y: curveValue(curve, v) })), { x: shade[1], y: 0 }]
+  /** 칠하는 부분의 다른 쪽 경계 */
+  const edge = (v: number) => (graph.shadeTo ?? []).reduce((acc, c) => acc * v + c, 0);
+  const shaded = shade && isFunction(curve)
+    ? [{ x: shade[0], y: edge(shade[0]) }, ...Array.from({ length: 61 }, (_, i) => shade[0] + ((shade[1] - shade[0]) * i) / 60).map((v) => ({ x: v, y: curveValue(curve, v) })), { x: shade[1], y: edge(shade[1]) }]
     : undefined;
   /** 세로선의 이름은 위와 아래 중 x축과 곡선에서 더 먼 쪽에 적는다 */
   const besideLine = (v: number): Point => {
-    // 점근선의 오른쪽 곡선은 k > 0이면 위로, k < 0이면 아래로 뻗는다
-    if (curve.type === "rational") return { x: at({ x: v, y: 0 }).x + 20, y: curve.k > 0 ? height - 8 : 22 };
-    const taken = [origin.y, ...(!["ellipse", "parabola", "hyperbola"].includes(curve.type) ? [at({ x: v, y: curveValue(curve as Parameters<typeof curveValue>[0], v) }).y] : [])].filter(Number.isFinite);
+    const line = at({ x: v, y: 0 }).x;
+    // 오른쪽에 y축이 바로 붙어 있으면 왼쪽에 적는다
+    const right = !(origin.x > line && origin.x < line + 42);
+    const beside = line + (right ? 20 : -20);
+    // 점근선의 오른쪽 곡선은 k > 0이면 위로, k < 0이면 아래로 뻗고 왼쪽은 그 반대다
+    if (curve.type === "rational") return { x: beside, y: curve.k > 0 === right ? height - 8 : 22 };
+    const taken = [origin.y, ...(isFunction(curve) ? [at({ x: v, y: curveValue(curve, v) }).y] : [])].filter(Number.isFinite);
     const room = (q: number) => Math.min(...taken.map((t) => Math.abs(t - q)));
-    return { x: at({ x: v, y: 0 }).x + 20, y: room(22) >= room(height - 8) ? 22 : height - 8 };
+    return { x: beside, y: room(22) >= room(height - 8) ? 22 : height - 8 };
   };
   return (
     <svg viewBox={`-6 -6 ${width + 12} ${height + 12}`} className="mx-auto w-full max-w-sm" role="img" aria-label="그래프">
