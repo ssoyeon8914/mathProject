@@ -54,6 +54,15 @@ describe("홈 — 탐험 지도", () => {
     click("곱셈 시작하기");
     expect(loadQuizConfig()).toMatchObject({ topicId: "multiplication", difficulty: "hard", problemCount: 5 });
   });
+
+  it("제한 시간은 학년·난이도·문제 수에 맞춰 보여 주고, 켜면 그 시간으로 시작한다", async () => {
+    await renderWithAuth(<HomeClient />);
+    expect(screen.getByLabelText("제한 시간 5분")).toBeTruthy(); // 2학년 쉬움 10문제
+    click("어려움");
+    fireEvent.click(screen.getByLabelText("제한 시간 8분 20초"));
+    click("수 세기와 비교 시작하기");
+    expect(loadQuizConfig()).toMatchObject({ timed: true, timeLimitSeconds: 500 });
+  });
 });
 
 describe("홈 — 이어 풀기", () => {

@@ -14,6 +14,7 @@ import { rovingIndex } from "@/lib/roving";
 import { InstallApp } from "@/components/InstallApp";
 import { buildTopicProgress } from "@/lib/dashboard";
 import { DEFAULT_PROBLEM_COUNT } from "@/lib/session";
+import { timeLimitLabel, timeLimitSeconds } from "@/lib/time-limit";
 import { loadUnfinishedRun, saveQuizConfig, saveQuizProblems } from "@/lib/quiz-state";
 import {
   getPracticePrefs,
@@ -96,7 +97,7 @@ export function HomeClient() {
       difficulty,
       problemCount,
       timed,
-      timeLimitSeconds: timed ? problemCount * 30 : undefined,
+      timeLimitSeconds: timed ? timeLimitSeconds(atGrade, difficulty, problemCount) : undefined,
       mode: "practice",
     });
     router.push("/quiz");
@@ -334,7 +335,7 @@ export function HomeClient() {
               onChange={(e) => pick({ timed: e.target.checked })}
               className="h-4 w-4 accent-brand"
             />
-            제한 시간
+            제한 시간 {timeLimitLabel(timeLimitSeconds(grade, difficulty, problemCount))}
           </label>
         </div>
 
