@@ -1,3 +1,4 @@
+import type { Graph } from "@/lib/graph";
 import type { Reward } from "@/types/growth";
 
 export type Difficulty = "easy" | "medium" | "hard";
@@ -56,7 +57,9 @@ export type ProblemVisual =
   /** 산점도: 국어(x)·영어(y) 점수 1~10점 */
   | { kind: "scatter"; dots: { x: number; y: number }[] }
   /** 이름을 붙인 행렬들 */
-  | { kind: "matrix"; items: { name: string; rows: number[][] }[] };
+  | { kind: "matrix"; items: { name: string; rows: number[][] }[] }
+  /** 함수의 그래프·이차곡선 */
+  | ({ kind: "graph" } & Graph);
 
 export type LabeledValue = { label: string; value: number };
 

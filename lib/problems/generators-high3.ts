@@ -2,7 +2,8 @@
 import { josa, pickFrom, randomInt, shuffle } from "./utils";
 import { coef, joinTerm, nonZero, num, p, paren } from "./generators-secondary";
 import { ask, askFraction, type Generator, level, quadratic, SIGNED } from "./generators-ninth";
-import { combinations, factorial, sub, sup } from "./generators-high";
+import type { Graph } from "@/lib/graph";
+import { combinations, factorial, graph, sub, sup } from "./generators-high";
 import { fractionText, integralText } from "./generators-high2";
 
 /** 소수 계산 오차를 없앤다 */
@@ -329,6 +330,26 @@ const integrationTechnique: Generator = (_g, d) => {
 /** [a, b, c]: 타원은 a² = b² + c², 쌍곡선은 c² = a² + b² */
 const TRIPLE = [[5, 4, 3], [5, 3, 4], [10, 8, 6], [10, 6, 8], [13, 12, 5], [13, 5, 12], [15, 12, 9], [15, 9, 12], [17, 15, 8], [17, 8, 15], [25, 24, 7], [25, 7, 24]];
 
+/** 초점과 곡선 위의 점이 보이는 이차곡선 그림. 가로·세로 비율은 같게 둔다 */
+const parabolaGraph = (axis: "x" | "y", p: number, more: Partial<Graph> = {}) => {
+  const [near, far] = [-1.8 * p, 4.2 * p].sort((m, n) => m - n);
+  const side: [number, number] = [-3.6 * Math.abs(p), 3.6 * Math.abs(p)];
+  const focus = axis === "x" ? { x: p, y: 0 } : { x: 0, y: p };
+  return graph({ curve: { type: "parabola", axis, p }, x: axis === "x" ? [near, far] : side, y: axis === "x" ? side : [near, far], equal: true, points: [{ ...focus, label: "F" }], ...more });
+};
+/** withPoint이면 곡선 위의 점 P와 두 초점을 잇는다 */
+const centerGraph = (type: "ellipse" | "hyperbola", a: number, b: number, withPoint: boolean, more: Partial<Graph> = {}) => {
+  const c = Math.sqrt(type === "ellipse" ? Math.abs(a * a - b * b) : a * a + b * b);
+  const [F, G] = type === "ellipse" && b > a ? [{ x: 0, y: c }, { x: 0, y: -c }] : [{ x: c, y: 0 }, { x: -c, y: 0 }];
+  const P = type === "ellipse" ? { x: a * Math.cos(0.9), y: b * Math.sin(0.9) } : { x: a * Math.cosh(0.9), y: b * Math.sinh(0.9) };
+  const reach = type === "ellipse" ? [1.2 * a, 1.2 * b] : [Math.max(1.5 * c, 1.15 * P.x), Math.max(0.9 * c, 1.3 * P.y)];
+  return graph({
+    curve: { type, a, b }, x: [-reach[0], reach[0]], y: [-reach[1], reach[1]], equal: true,
+    points: [{ ...F, label: "F" }, { ...G, label: "F′" }, ...(withPoint ? [{ ...P, label: "P" }] : [])],
+    segments: withPoint ? [[P, F], [P, G]] : [], ...more,
+  });
+};
+
 const conic: Generator = (_g, d) => {
   const id = "conic";
   const kind = pickFrom(level(d, ["focus", "ellipseSum"], ["focus", "directrix", "ellipseSum", "ellipseFocus", "hyperDiff"], ["ellipseFocus", "hyperFocus", "asymptote", "parabolaDistance", "tangent"]));
@@ -337,33 +358,39 @@ const conic: Generator = (_g, d) => {
   const curve = across ? `y² = ${num(4 * q)}x` : `x² = ${num(4 * q)}y`;
   const axis = across ? "x" : "y";
   const [big, one, two] = pickFrom(TRIPLE);
-  if (kind === "focus") return ask(id, `포물선 ${curve}의 초점의 ${axis}좌표는?`, q, "", [`${across ? "y² = 4px" : "x² = 4py"}의 초점은 ${across ? "(p, 0)" : "(0, p)"}`, `4p = ${num(4 * q)}이므로 p = ${num(q)}`], SIGNED);
-  if (kind === "directrix") return ask(id, `포물선 ${curve}의 준선의 방정식은 ${axis} = k예요. k의 값은?`, -q, "", [`${across ? "y² = 4px" : "x² = 4py"}의 준선은 ${axis} = −p`, `4p = ${num(4 * q)}, p = ${num(q)}이므로 k = ${num(-q)}`], SIGNED);
+  if (kind === "focus") return ask(id, `포물선 ${curve}의 초점의 ${axis}좌표는?`, q, "", [`${across ? "y² = 4px" : "x² = 4py"}의 초점은 ${across ? "(p, 0)" : "(0, p)"}`, `4p = ${num(4 * q)}이므로 p = ${num(q)}`], { ...SIGNED, ...parabolaGraph(axis, q) });
+  if (kind === "directrix") return ask(id, `포물선 ${curve}의 준선의 방정식은 ${axis} = k예요. k의 값은?`, -q, "", [`${across ? "y² = 4px" : "x² = 4py"}의 준선은 ${axis} = −p`, `4p = ${num(4 * q)}, p = ${num(q)}이므로 k = ${num(-q)}`], { ...SIGNED, ...parabolaGraph(axis, q, { guides: [across ? { x: -q, label: "x = k" } : { y: -q, label: "y = k" }] }) });
   if (kind === "parabolaDistance") {
     const [f, x] = [randomInt(1, 6), randomInt(1, 12)];
-    return ask(id, `포물선 y² = ${4 * f}x 위의 점 P의 x좌표가 ${x}일 때, 점 P에서 초점까지의 거리는?`, x + f, "", [`초점까지의 거리는 준선 x = −${f}까지의 거리와 같아요.`, `${x} + ${f} = ${x + f}`]);
+    return ask(id, `포물선 y² = ${4 * f}x 위의 점 P의 x좌표가 ${x}일 때, 점 P에서 초점까지의 거리는?`, x + f, "", [`초점까지의 거리는 준선 x = −${f}까지의 거리와 같아요.`, `${x} + ${f} = ${x + f}`], parabolaGraph("x", f, {
+      x: [-1.6 * f, Math.max(1.3 * x, 2.5 * f)], y: [-2.5 * Math.sqrt(f * x), 2.5 * Math.sqrt(f * x)], guides: [{ x: -f }],
+      points: [{ x: f, y: 0, label: "F" }, { x, y: 2 * Math.sqrt(f * x), label: "P" }], segments: [[{ x, y: 2 * Math.sqrt(f * x) }, { x: f, y: 0 }]],
+    }));
   }
   if (kind === "tangent") {
     // y² = 4px 위의 점 (pt², 2pt)에서 접선의 x절편은 −pt²
     const [f, t] = [randomInt(1, 4), nonZero(-3, 3)];
-    return ask(id, `포물선 y² = ${4 * f}x 위의 점 (${f * t * t}, ${num(2 * f * t)})에서의 접선이 x축과 만나는 점의 x좌표는?`, -f * t * t, "", [`접선의 방정식은 ${num(2 * f * t)}y = ${2 * f}(x + ${f * t * t})`, `y = 0을 넣으면 x = ${num(-f * t * t)}`], SIGNED);
+    return ask(id, `포물선 y² = ${4 * f}x 위의 점 (${f * t * t}, ${num(2 * f * t)})에서의 접선이 x축과 만나는 점의 x좌표는?`, -f * t * t, "", [`접선의 방정식은 ${num(2 * f * t)}y = ${2 * f}(x + ${f * t * t})`, `y = 0을 넣으면 x = ${num(-f * t * t)}`], { ...SIGNED, ...parabolaGraph("x", f, {
+      x: [-1.5 * f * t * t, 1.8 * f * t * t], y: [-3 * f * Math.abs(t), 3 * f * Math.abs(t)],
+      points: [{ x: f * t * t, y: 2 * f * t, label: "P" }], guides: [{ through: { x: f * t * t, y: 2 * f * t }, slope: 1 / t }],
+    }) });
   }
   if (kind === "ellipseSum") {
     const [a, b] = shuffle(Array.from({ length: 11 }, (_, i) => i + 2)).slice(0, 2);
     const long = Math.max(a, b);
-    return ask(id, `타원 x²/${a * a} + y²/${b * b} = 1 위의 점 P에서 두 초점까지의 거리의 합은?`, 2 * long, "", ["두 초점까지의 거리의 합은 장축의 길이와 같아요.", `${long * long} = ${long}²이므로 2 × ${long} = ${2 * long}`]);
+    return ask(id, `타원 x²/${a * a} + y²/${b * b} = 1 위의 점 P에서 두 초점까지의 거리의 합은?`, 2 * long, "", ["두 초점까지의 거리의 합은 장축의 길이와 같아요.", `${long * long} = ${long}²이므로 2 × ${long} = ${2 * long}`], centerGraph("ellipse", a, b, true));
   }
   if (kind === "ellipseFocus") {
     const [x, y] = across ? [big, one] : [one, big];
-    return ask(id, `타원 x²/${x * x} + y²/${y * y} = 1의 두 초점 사이의 거리는?`, 2 * two, "", [`c² = ${big * big} − ${one * one} = ${two * two}이므로 c = ${two}`, `두 초점 사이의 거리는 2 × ${two} = ${2 * two}`]);
+    return ask(id, `타원 x²/${x * x} + y²/${y * y} = 1의 두 초점 사이의 거리는?`, 2 * two, "", [`c² = ${big * big} − ${one * one} = ${two * two}이므로 c = ${two}`, `두 초점 사이의 거리는 2 × ${two} = ${2 * two}`], centerGraph("ellipse", x, y, false));
   }
   if (kind === "hyperDiff") {
     const [a, b] = [randomInt(2, 12), randomInt(2, 9)];
-    return ask(id, `쌍곡선 x²/${a * a} − y²/${b * b} = 1 위의 점 P에서 두 초점까지의 거리의 차는?`, 2 * a, "", ["두 초점까지의 거리의 차는 주축의 길이와 같아요.", `${a * a} = ${a}²이므로 2 × ${a} = ${2 * a}`]);
+    return ask(id, `쌍곡선 x²/${a * a} − y²/${b * b} = 1 위의 점 P에서 두 초점까지의 거리의 차는?`, 2 * a, "", ["두 초점까지의 거리의 차는 주축의 길이와 같아요.", `${a * a} = ${a}²이므로 2 × ${a} = ${2 * a}`], centerGraph("hyperbola", a, b, true));
   }
-  if (kind === "hyperFocus") return ask(id, `쌍곡선 x²/${one * one} − y²/${two * two} = 1의 두 초점 사이의 거리는?`, 2 * big, "", [`c² = ${one * one} + ${two * two} = ${big * big}이므로 c = ${big}`, `두 초점 사이의 거리는 2 × ${big} = ${2 * big}`]);
+  if (kind === "hyperFocus") return ask(id, `쌍곡선 x²/${one * one} − y²/${two * two} = 1의 두 초점 사이의 거리는?`, 2 * big, "", [`c² = ${one * one} + ${two * two} = ${big * big}이므로 c = ${big}`, `두 초점 사이의 거리는 2 × ${big} = ${2 * big}`], centerGraph("hyperbola", one, two, false));
   const [a, b] = [randomInt(2, 9), randomInt(2, 9)];
-  return askFraction(id, `쌍곡선 x²/${a * a} − y²/${b * b} = 1의 점근선 중 기울기가 양수인 직선의 기울기는?`, b, a, [`점근선은 y = (b/a)x와 y = −(b/a)x예요. a = ${a}, b = ${b}`, `기울기는 ${fractionText(b, a)}`]);
+  return askFraction(id, `쌍곡선 x²/${a * a} − y²/${b * b} = 1의 점근선 중 기울기가 양수인 직선의 기울기는?`, b, a, [`점근선은 y = (b/a)x와 y = −(b/a)x예요. a = ${a}, b = ${b}`, `기울기는 ${fractionText(b, a)}`], centerGraph("hyperbola", a, b, false, { points: undefined, guides: [b / a, -b / a].map((slope) => ({ through: { x: 0, y: 0 }, slope })) }));
 };
 
 const pair = (v: number[]) => `(${v.map(num).join(", ")})`;

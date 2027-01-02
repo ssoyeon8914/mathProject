@@ -1,7 +1,12 @@
 /** 고1 문제: 공통수학1(다항식·복소수·방정식과 부등식·경우의 수·행렬), 공통수학2(도형의 방정식·집합과 명제·함수) */
+import type { Graph } from "@/lib/graph";
+import type { Problem } from "@/types/problem";
 import { josa, makeStory, pickFrom, randomInt, shuffle } from "./utils";
 import { coef, joinTerm, linearAnswer, linearDisplay, nonZero, num, p, paren } from "./generators-secondary";
 import { ask, choose, factor, type Generator, level, quadratic, SIGNED, TRIPLES, vertexForm } from "./generators-ninth";
+
+/** 그래프 그림을 문제에 붙인다 */
+export const graph = (g: Graph) => ({ visual: { kind: "graph" as const, ...g } });
 
 const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 const SUB = "₀₁₂₃₄₅₆₇₈₉";
@@ -19,9 +24,9 @@ export function poly(coefficients: number[], v = "x"): string {
 }
 export const valueAt = (coefficients: number[], x: number) => coefficients.reduce((acc, c) => acc * x + c, 0);
 /** 다항식으로 답하는 문제 (자판에 있는 x, x²까지만) */
-export function askPoly(topicId: string, prompt: string, coefficients: number[], lead: string, steps: string[]) {
+export function askPoly(topicId: string, prompt: string, coefficients: number[], lead: string, steps: string[], extra: Partial<Problem> = {}) {
   const text = poly(coefficients);
-  return makeStory(topicId, { prompt, answer: text.replace(/−/g, "-").replace(/²/g, "^2").replace(/\s/g, ""), displayAnswer: `${lead}${text}`, inputType: "expression", steps });
+  return makeStory(topicId, { prompt, answer: text.replace(/−/g, "-").replace(/²/g, "^2").replace(/\s/g, ""), displayAnswer: `${lead}${text}`, inputType: "expression", steps, ...extra });
 }
 
 export const factorial = (n: number): number => (n <= 1 ? 1 : n * factorial(n - 1));
@@ -166,7 +171,7 @@ const quadraticInequality: Generator = (_g, d) => {
     const isMax = Math.random() < 0.5;
     const ends = [left, right].map((x) => a * (x - h) ** 2 + k);
     const value = isMax ? Math.max(...ends, k) : Math.min(...ends, k);
-    return ask(id, `${num(left)} ≤ x ≤ ${num(right)}에서 이차함수 y = ${quadratic(a, -2 * a * h, a * h * h + k)}의 ${isMax ? "최댓값" : "최솟값"}은?`, value, "", [`y = ${vertexForm(a, h, k)}이므로 꼭짓점의 y좌표는 ${num(k)}`, `양 끝의 값은 ${num(ends[0])}, ${num(ends[1])}이므로 ${isMax ? "최댓값" : "최솟값"}은 ${josa(num(value), "이에요/예요")}.`], SIGNED);
+    return ask(id, `${num(left)} ≤ x ≤ ${num(right)}에서 이차함수 y = ${quadratic(a, -2 * a * h, a * h * h + k)}의 ${isMax ? "최댓값" : "최솟값"}은?`, value, "", [`y = ${vertexForm(a, h, k)}이므로 꼭짓점의 y좌표는 ${num(k)}`, `양 끝의 값은 ${num(ends[0])}, ${num(ends[1])}이므로 ${isMax ? "최댓값" : "최솟값"}은 ${josa(num(value), "이에요/예요")}.`], { ...SIGNED, ...graph({ curve: { type: "poly", c: [a, -2 * a * h, a * h * h + k] }, x: [left - 1, right + 1], guides: [{ x: left }, { x: right }] }) });
   }
   if (kind === "always") {
     const h = randomInt(2, 12);
@@ -175,10 +180,11 @@ const quadraticInequality: Generator = (_g, d) => {
   const a = randomInt(-7, 5);
   const b = a + randomInt(2, 8);
   const text = quadratic(1, -(a + b), a * b);
+  const picture = graph({ curve: { type: "poly", c: [1, -(a + b), a * b] }, x: [a - (b - a) * 0.35, b + (b - a) * 0.35] });
   if (kind === "count") {
     const strict = Math.random() < 0.5;
     const count = b - a + (strict ? -1 : 1);
-    return ask(id, `이차부등식 ${text} ${strict ? "<" : "≤"} 0을 만족시키는 정수 x는 모두 몇 개일까요?`, count, "개", [`인수분해하면 해는 ${num(a)} ${strict ? "<" : "≤"} x ${strict ? "<" : "≤"} ${num(b)}`, `정수는 ${count}개`]);
+    return ask(id, `이차부등식 ${text} ${strict ? "<" : "≤"} 0을 만족시키는 정수 x는 모두 몇 개일까요?`, count, "개", [`인수분해하면 해는 ${num(a)} ${strict ? "<" : "≤"} x ${strict ? "<" : "≤"} ${num(b)}`, `정수는 ${count}개`], picture);
   }
   const inside = Math.random() < 0.5;
   const between = (x: number, y: number) => `${num(x)} < x < ${num(y)}`;
@@ -186,7 +192,7 @@ const quadraticInequality: Generator = (_g, d) => {
   // 부호를 거꾸로 읽은 보기. 해가 원점 대칭이면 겹치므로 한 칸 옮긴다
   const [fa, fb] = a + b === 0 ? [a - 1, b - 1] : [-b, -a];
   const answer = inside ? between(a, b) : outside(a, b);
-  return choose(id, `이차부등식 ${text} ${inside ? "<" : ">"} 0의 해는?`, answer, shuffle([between(a, b), outside(a, b), between(fa, fb), outside(fa, fb)]), [`x = ${num(a)}, x = ${num(b)}에서 0이 돼요.`, `그래프가 x축보다 ${inside ? "아래" : "위"}에 있는 범위는 ${answer}`]);
+  return choose(id, `이차부등식 ${text} ${inside ? "<" : ">"} 0의 해는?`, answer, shuffle([between(a, b), outside(a, b), between(fa, fb), outside(fa, fb)]), [`x = ${num(a)}, x = ${num(b)}에서 0이 돼요.`, `그래프가 x축보다 ${inside ? "아래" : "위"}에 있는 범위는 ${answer}`], picture);
 };
 
 const permutation: Generator = (_g, d) => {
@@ -371,22 +377,28 @@ const rationalFunction: Generator = (_g, d) => {
   const id = "rational-function";
   const kind = pickFrom(level(d, ["asymptote", "root"], ["asymptote", "root", "value", "domain"], ["divide", "domain", "root", "rootMax"]));
   const [k, h, v] = [nonZero(-9, 9), nonZero(-8, 8), nonZero(-8, 8)];
+  /** 두 축과 점근선이 모두 보이게 */
+  const hyperbola = (top: number, labels: [string?, string?] = []) => {
+    const s = Math.max(2.5 * Math.sqrt(Math.abs(top)), 1.25 * Math.abs(h), 1.25 * Math.abs(v));
+    return graph({ curve: { type: "rational", k: top, p: h, q: v }, x: [h - s, h + s], y: [v - s, v + s], guides: [{ x: h, label: labels[0] }, { y: v, label: labels[1] }] });
+  };
+  const rootCurve = (a: number, width: number, guides: Graph["guides"] = []) => graph({ curve: { type: "root", a, b: -a * h, c: v }, x: [h - width * 0.25, h + width], guides });
   const askX = Math.random() < 0.5;
   if (kind === "asymptote") {
-    return ask(id, `유리함수 y = ${num(k)}/(x${joinTerm(-h)})${joinTerm(v)}의 그래프의 점근선은 x = a, y = b예요. ${askX ? "a" : "b"}의 값은?`, askX ? h : v, "", ["y = k/(x − p) + q의 점근선은 x = p, y = q예요.", `점근선은 x = ${num(h)}, y = ${num(v)}이므로 ${askX ? "a" : "b"} = ${num(askX ? h : v)}`], SIGNED);
+    return ask(id, `유리함수 y = ${num(k)}/(x${joinTerm(-h)})${joinTerm(v)}의 그래프의 점근선은 x = a, y = b예요. ${askX ? "a" : "b"}의 값은?`, askX ? h : v, "", ["y = k/(x − p) + q의 점근선은 x = p, y = q예요.", `점근선은 x = ${num(h)}, y = ${num(v)}이므로 ${askX ? "a" : "b"} = ${num(askX ? h : v)}`], { ...SIGNED, ...hyperbola(k, ["x = a", "y = b"]) });
   }
   if (kind === "divide") {
     const top = k - h * v;
-    return ask(id, `유리함수 y = (${linearDisplay(v, top)})/(x${joinTerm(-h)})의 그래프의 점근선은 x = a, y = b예요. ${askX ? "a" : "b"}의 값은?`, askX ? h : v, "", [`분자를 나누면 y = ${num(k)}/(x${joinTerm(-h)})${joinTerm(v)}`, `점근선은 x = ${num(h)}, y = ${num(v)}이므로 ${askX ? "a" : "b"} = ${num(askX ? h : v)}`], SIGNED);
+    return ask(id, `유리함수 y = (${linearDisplay(v, top)})/(x${joinTerm(-h)})의 그래프의 점근선은 x = a, y = b예요. ${askX ? "a" : "b"}의 값은?`, askX ? h : v, "", [`분자를 나누면 y = ${num(k)}/(x${joinTerm(-h)})${joinTerm(v)}`, `점근선은 x = ${num(h)}, y = ${num(v)}이므로 ${askX ? "a" : "b"} = ${num(askX ? h : v)}`], { ...SIGNED, ...hyperbola(k, ["x = a", "y = b"]) });
   }
   if (kind === "value") {
     const q = nonZero(-5, 5);
     const gap = nonZero(-4, 4);
-    return ask(id, `유리함수 y = ${num(q * gap)}/(x${joinTerm(-h)})${joinTerm(v)}에서 x = ${num(h + gap)}일 때, y의 값은?`, q + v, "", [`분모는 ${num(h + gap)}${joinTerm(-h)} = ${num(gap)}`, `${num(q * gap)} ÷ ${paren(gap)}${joinTerm(v)} = ${num(q + v)}`], SIGNED);
+    return ask(id, `유리함수 y = ${num(q * gap)}/(x${joinTerm(-h)})${joinTerm(v)}에서 x = ${num(h + gap)}일 때, y의 값은?`, q + v, "", [`분모는 ${num(h + gap)}${joinTerm(-h)} = ${num(gap)}`, `${num(q * gap)} ÷ ${paren(gap)}${joinTerm(v)} = ${num(q + v)}`], { ...SIGNED, ...hyperbola(q * gap) });
   }
   if (kind === "domain") {
     const a = randomInt(2, 5);
-    return ask(id, `무리함수 y = √(${a}x${joinTerm(-a * h)})${joinTerm(v)}의 정의역은 x ≥ a예요. a의 값은?`, h, "", ["근호 안이 0 이상이어야 해요.", `${a}x${joinTerm(-a * h)} ≥ 0이므로 x ≥ ${num(h)}`], SIGNED);
+    return ask(id, `무리함수 y = √(${a}x${joinTerm(-a * h)})${joinTerm(v)}의 정의역은 x ≥ a예요. a의 값은?`, h, "", ["근호 안이 0 이상이어야 해요.", `${a}x${joinTerm(-a * h)} ≥ 0이므로 x ≥ ${num(h)}`], { ...SIGNED, ...rootCurve(a, 8, [{ x: h, label: "x = a" }]) });
   }
   const s = randomInt(1, 9);
   if (kind === "rootMax") {
@@ -394,9 +406,9 @@ const rationalFunction: Generator = (_g, d) => {
     const high = h + randomInt(4, 7) ** 2;
     const isMax = Math.random() < 0.5;
     const value = Math.sqrt((isMax ? high : low) - h) + v;
-    return ask(id, `${num(low)} ≤ x ≤ ${num(high)}에서 함수 y = √(x${joinTerm(-h)})${joinTerm(v)}의 ${isMax ? "최댓값" : "최솟값"}은?`, value, "", ["x가 커질수록 함숫값도 커져요.", `x = ${num(isMax ? high : low)}일 때 √${(isMax ? high : low) - h}${joinTerm(v)} = ${num(value)}`], SIGNED);
+    return ask(id, `${num(low)} ≤ x ≤ ${num(high)}에서 함수 y = √(x${joinTerm(-h)})${joinTerm(v)}의 ${isMax ? "최댓값" : "최솟값"}은?`, value, "", ["x가 커질수록 함숫값도 커져요.", `x = ${num(isMax ? high : low)}일 때 √${(isMax ? high : low) - h}${joinTerm(v)} = ${num(value)}`], { ...SIGNED, ...rootCurve(1, (high - h) * 1.2, [{ x: low }, { x: high }]) });
   }
-  return ask(id, `무리함수 y = √(x${joinTerm(-h)})${joinTerm(v)}에서 x = ${num(h + s * s)}일 때, y의 값은?`, s + v, "", [`근호 안은 ${num(h + s * s)}${joinTerm(-h)} = ${s * s}`, `√${s * s}${joinTerm(v)} = ${num(s + v)}`], SIGNED);
+  return ask(id, `무리함수 y = √(x${joinTerm(-h)})${joinTerm(v)}에서 x = ${num(h + s * s)}일 때, y의 값은?`, s + v, "", [`근호 안은 ${num(h + s * s)}${joinTerm(-h)} = ${s * s}`, `√${s * s}${joinTerm(v)} = ${num(s + v)}`], { ...SIGNED, ...rootCurve(1, Math.max(8, s * s * 1.3)) });
 };
 
 export const HIGH1_GENERATORS: Record<string, Generator> = {
