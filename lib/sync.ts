@@ -3,6 +3,7 @@
  *
  * - 화면은 늘 기기 저장소만 읽고 쓴다. 그래서 인터넷이 없어도 그대로 풀 수 있다.
  * - 앱을 열 때·다시 볼 때·인터넷이 연결될 때·기록이 바뀌고 3초 뒤: 받기 → 합치기(lib/merge.js) → 달라졌으면 올리기.
+ * - 아직 아무것도 안 한 기본 프로필("나")은 올리지 않는다. 두 기기에서 동시에 처음 로그인해도 "나"가 둘이 되지 않게 한다.
  * - 늘 전체를 비교하므로 "아직 못 올린 기록" 표시가 필요 없다. 올리지 못했으면 다음 번에 저절로 올라간다.
  * - 이 기기에서 마지막으로 고른 설정(practice-prefs)과 마지막 세션은 동기화하지 않는다.
  */
@@ -59,8 +60,10 @@ const syncedKey = (accountId: string) => `math-kids:account:${accountId}:synced`
 
 /** 이 기기에서 이 계정을 한 번이라도 동기화했는지 */
 export function hasSynced(accountId: string): boolean {
-  return read<boolean>(syncedKey(accountId), false);
+  return Boolean(read<boolean | "waiting">(syncedKey(accountId), false));
 }
+/** 이 기기의 아이가 서버의 아이와 이어졌는지. 서버에 아직 아이가 없었으면 "waiting"으로 두고 다음에 잇는다 */
+const isLinked = (accountId: string) => read<boolean | "waiting">(syncedKey(accountId), false) === true;
 
 function readRecord(childId: string): ChildRecord {
   const growth = read<Growth | null>(recordKey(childId, "growth"), null);
@@ -86,9 +89,21 @@ function removeRecords(childId: string) {
   for (const key of Object.keys(localStorage)) if (key.startsWith(`math-kids:${childId}:`)) localStorage.removeItem(key);
 }
 
+/** 이름·학년을 정하지도, 문제를 풀지도 않은 기본 프로필인지 */
+function isUntouched(child: Child): boolean {
+  const { scores, notes, growth } = readRecord(child.id);
+  return child.name === "나" && !child.updatedAt && scores.length === 0 && notes.length === 0 && !growth;
+}
+const isSolving = (child: Child) => localStorage.getItem(recordKey(child.id, "quiz-problems")) !== null;
+
+/** 서버에 없는 기본 프로필 중 아직 올리지 않을 것: 하나뿐인 빈 "나", 첫 세트를 푸는 중인 "나" */
+function heldBack(remote: SyncDoc | null, children: Child[]): Child | undefined {
+  return children.find((c) => isUntouched(c) && (children.length === 1 || isSolving(c)) && !remote?.children.some((r) => r.id === c.id));
+}
+
 /**
- * 이 기기의 첫 동기화: 기기마다 따로 만든 아이 프로필을 서버의 같은 아이와 잇는다.
- * - 아무것도 안 한 기본 프로필("나")은 서버에 아이가 있으면 버린다.
+ * 아직 서버와 잇지 않은 기기: 기기마다 따로 만든 아이 프로필을 서버의 같은 아이와 잇는다.
+ * - 아무것도 안 한 기본 프로필("나")은 서버에 아이가 있으면 버린다(첫 세트를 푸는 중이면 둔다).
  * - 이름이 같으면 같은 아이로 본다. 기본 이름 "나"는 형제일 수도 있어 학년까지 같을 때만 잇는다.
  */
 function adopt(accountId: string, remote: SyncDoc) {
@@ -102,15 +117,10 @@ function adopt(accountId: string, remote: SyncDoc) {
       next.push(child);
       continue;
     }
-    const record = readRecord(child.id);
-    const empty = record.scores.length === 0 && record.notes.length === 0 && !record.growth;
-    if (child.name === "나" && !child.updatedAt && empty) {
-      removeRecords(child.id);
-      continue;
-    }
     const twin = remote.children.find((c) => !taken.has(c.id) && c.name === child.name && (c.name !== "나" || c.grade === child.grade));
     if (!twin) {
-      next.push(child);
+      if (isUntouched(child) && !isSolving(child)) removeRecords(child.id);
+      else next.push(child);
       continue;
     }
     taken.add(twin.id);
@@ -125,10 +135,10 @@ function adopt(accountId: string, remote: SyncDoc) {
   write(key, next);
 }
 
-/** 서버 기록을 이 기기 기록과 합쳐 저장한다. 중간에 끊기지 않게 한 번에(동기 코드로) 처리한다 */
-export function applyRemote(accountId: string, remote: SyncDoc | null): { merged: SyncDoc; changed: boolean } {
+/** 서버 기록을 이 기기 기록과 합쳐 저장한다. 중간에 끊기지 않게 한 번에(동기 코드로) 처리한다. upload: 서버에 있어야 할 기록 */
+export function applyRemote(accountId: string, remote: SyncDoc | null): { upload: SyncDoc; changed: boolean } {
   const before = snapshot(accountId);
-  if (remote && !hasSynced(accountId)) adopt(accountId, remote);
+  if (remote && !isLinked(accountId)) adopt(accountId, remote);
   const local = snapshot(accountId);
   const merged = mergeState(remote, local) as SyncDoc;
   const changed = stable(before) !== stable(merged);
@@ -145,8 +155,10 @@ export function applyRemote(accountId: string, remote: SyncDoc | null): { merged
     write(childrenKey({ id: accountId }), merged.children);
     for (const c of local.children) if (c.id in merged.deleted) removeRecords(c.id);
   }
-  write(syncedKey(accountId), true);
-  return { merged, changed };
+  const held = heldBack(remote, local.children);
+  write(syncedKey(accountId), remote?.children.length && !held ? true : "waiting");
+  const upload = held ? (mergeState(remote, { ...local, children: local.children.filter((c) => c !== held) }) as SyncDoc) : merged;
+  return { upload, changed };
 }
 
 // ── 서버와 주고받기 ──────────────────────────────────────────
@@ -183,9 +195,10 @@ async function syncOnce(accountId: string): Promise<boolean> {
     const remote = await request(accountId);
     const first = applyRemote(accountId, remote);
     let changed = first.changed;
-    if (!remote || stable(remote) !== stable(first.merged)) {
+    const nothing = !remote && first.upload.children.length === 0;
+    if (!nothing && stable(remote) !== stable(first.upload)) {
       // 그사이 다른 기기가 올린 것까지 합쳐진 결과를 받는다
-      changed = applyRemote(accountId, await request(accountId, putInit(accountId, first.merged))).changed || changed;
+      changed = applyRemote(accountId, await request(accountId, putInit(accountId, first.upload))).changed || changed;
     }
     setStatus("ok");
     return changed;
@@ -227,7 +240,8 @@ export function startSync(accountId: string, onChange: () => void): () => void {
   const visibility = () => {
     if (document.visibilityState === "visible") return sync();
     // 앱을 바로 닫는 경우: 아직 안 올린 것이 있으면 지금 올린다(실패해도 다음에 열 때 올라간다)
-    if (!timer || !hasSynced(accountId)) return;
+    // 아직 서버와 잇지 않았으면 받기부터 해야 하므로 다음에 열 때 올린다
+    if (!timer || !isLinked(accountId)) return;
     clearTimeout(timer);
     timer = undefined;
     const init = putInit(accountId, snapshot(accountId));
