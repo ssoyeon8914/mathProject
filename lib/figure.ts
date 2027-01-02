@@ -18,12 +18,14 @@ export type VectorFigure = {
   /** 앞의 두 화살표가 이루는 각: 글 또는 직각 표시 */
   angle?: string;
   axes?: boolean;
+  /** 이름을 적는 점 */
+  spots?: (Point & { label: string })[];
 };
 
 export type Spot = [number, number, number];
 export type SpaceFigure = {
-  /** up: 이름을 점 위에 적는다 (선 위의 점) */
-  points: { at: Spot; label: string; up?: boolean }[];
+  /** up: 이름을 점 위에 적는다 (선 위의 점), down: 바로 아래에 적는다 */
+  points: { at: Spot; label: string; up?: boolean; down?: boolean }[];
   /** main: 구하는 길이, dash: 보조선 */
   edges: { from: Spot; to: Spot; style?: "main" | "dash"; label?: string }[];
   /** 옅게 칠한 평면 */
@@ -31,6 +33,8 @@ export type SpaceFigure = {
   planeLabel?: string;
   /** 좌표축의 길이 */
   axes?: number;
+  /** 그림 둘레의 여백(기본 20). 바깥쪽에 길이를 적을 때 넓힌다 */
+  margin?: number;
   /** 원점을 중심으로 하는 구의 반지름 */
   sphere?: number;
 };
@@ -38,11 +42,11 @@ export type SpaceFigure = {
 /** x축은 왼쪽 아래(앞), y축은 오른쪽, z축은 위쪽으로 보이게 옮긴다 */
 export const project = ([x, y, z]: Spot): Point => ({ x: y - 0.45 * x, y: z - 0.35 * x });
 
-/** 점들이 모두 들어오게 크기를 맞추고, 위쪽이 +인 좌표를 그림 위의 위치로 바꾸는 함수를 만든다 */
-export function fit(points: Point[], width: number, height: number, margin: number) {
+/** 점들이 모두 들어오게 크기를 맞추고(side: 좌우 여백), 위쪽이 +인 좌표를 그림 위의 위치로 바꾸는 함수를 만든다 */
+export function fit(points: Point[], width: number, height: number, margin: number, side = margin) {
   const [xs, ys] = [points.map((q) => q.x), points.map((q) => q.y)];
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const scale = Math.min((width - 2 * margin) / (x1 - x0 || 1), (height - 2 * margin) / (y1 - y0 || 1));
+  const scale = Math.min((width - 2 * side) / (x1 - x0 || 1), (height - 2 * margin) / (y1 - y0 || 1));
   const at = (q: Point): Point => ({ x: width / 2 + (q.x - (x0 + x1) / 2) * scale, y: height / 2 - (q.y - (y0 + y1) / 2) * scale });
   return { at, scale };
 }

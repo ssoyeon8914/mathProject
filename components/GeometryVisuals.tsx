@@ -70,7 +70,9 @@ export function Triangle({ figure }: { figure: TriangleFigure }) {
   const corners = triangleCorners(figure);
   const { O, radius } = corners;
   const around = figure.circle ? [{ x: O.x - radius, y: O.y - radius }, { x: O.x + radius, y: O.y + radius }] : [];
-  const { at, scale } = fit([corners.A, corners.B, corners.C, ...around], WIDTH, HEIGHT, 26);
+  // 기운 변의 길이가 그림 밖으로 밀리지 않게 글자 길이만큼 좌우를 비운다
+  const side = Math.max(26, ...[figure.labels.b, figure.labels.c].map((text) => 2 * halfWidth(text ?? "") + 12));
+  const { at, scale } = fit([corners.A, corners.B, corners.C, ...around], WIDTH, HEIGHT, 26, side);
   const [A, B, C, center] = [corners.A, corners.B, corners.C, O].map(at);
   const inside = { x: (A.x + B.x + C.x) / 3, y: (A.y + B.y + C.y) / 3 };
   const { labels } = figure;
@@ -116,7 +118,7 @@ function ArrowLine({ from, to, color }: { from: Point; to: Point; color: string 
 export function Vectors({ figure }: { figure: VectorFigure }) {
   const zero = { x: 0, y: 0 };
   const ends = figure.arrows.map((arrow) => ({ from: arrow.from ?? zero, to: { x: (arrow.from?.x ?? 0) + arrow.x, y: (arrow.from?.y ?? 0) + arrow.y } }));
-  const { at } = fit([zero, ...ends.flatMap((e) => [e.from, e.to])], WIDTH, HEIGHT, 26);
+  const { at } = fit([zero, ...ends.flatMap((e) => [e.from, e.to]), ...(figure.spots ?? []), ...(figure.dashes ?? []).flat()], WIDTH, HEIGHT, 26);
   const origin = at(zero);
   const [first, second] = ends.map((e) => at(e.to));
   return (
@@ -135,6 +137,12 @@ export function Vectors({ figure }: { figure: VectorFigure }) {
         <ArrowLine key={i} from={at(from)} to={at(to)} color={figure.arrows[i].result ? MARK : LINE} />
       ))}
       {figure.angle && figure.angle !== "90°" && <Name at={toward(origin, middle(toward(origin, first, 10), toward(origin, second, 10)), 36)}>{figure.angle}</Name>}
+      {figure.spots?.map((spot) => (
+        <g key={spot.label}>
+          <circle cx={at(spot).x} cy={at(spot).y} r="3.5" fill={INK} />
+          <Name at={away(at(spot), origin, 13)}>{spot.label}</Name>
+        </g>
+      ))}
       <Name at={figure.axes ? { x: origin.x - 9, y: origin.y + 10 } : away(origin, middle(toward(origin, first, 10), toward(origin, second ?? first, 10)), 11)} size={11}>O</Name>
       {ends.map(({ from, to }, i) => (
         <Name key={i} at={away(at(to), at(from), 12)} color={figure.arrows[i].result ? MARK : LINE} size={14}>{figure.arrows[i].label}</Name>
@@ -149,10 +157,11 @@ export function Space({ figure }: { figure: SpaceFigure }) {
   const { points, edges, plane = [], axes = 0, sphere = 0 } = figure;
   const ends = axes ? AXES.flatMap(([, way]) => [1, -0.35].map((s) => way.map((v) => v * s * axes) as Spot)) : [];
   const ball = [{ x: -sphere, y: -sphere }, { x: sphere, y: sphere }];
-  const { at, scale } = fit([...[...points.map((q) => q.at), ...edges.flatMap((e) => [e.from, e.to]), ...plane, ...ends].map(project), ...(sphere ? ball : [])], WIDTH, HEIGHT, 20);
+  const { at, scale } = fit([...[...points.map((q) => q.at), ...edges.flatMap((e) => [e.from, e.to]), ...plane, ...ends].map(project), ...(sphere ? ball : [])], WIDTH, HEIGHT, figure.margin ?? 20);
   const show = (spot: Spot) => at(project(spot));
   const spots = points.map((q) => show(q.at));
-  const center = { x: spots.reduce((s, q) => s + q.x, 0) / spots.length, y: spots.reduce((s, q) => s + q.y, 0) / spots.length };
+  const around = spots.length > 1 || sphere > 0 ? spots : edges.flatMap((e) => [show(e.from), show(e.to)]);
+  const center = { x: around.reduce((s, q) => s + q.x, 0) / around.length, y: around.reduce((s, q) => s + q.y, 0) / around.length };
   const origin = show([0, 0, 0]);
   // 한 직선 위의 그림에서도 변의 이름이 늘 아래쪽에 오게 기준점을 조금 올린다
   const above = { x: center.x, y: center.y - 1 };
@@ -179,7 +188,7 @@ export function Space({ figure }: { figure: SpaceFigure }) {
       {points.map((point, i) => (
         <g key={point.label}>
           <circle cx={spots[i].x} cy={spots[i].y} r="3.5" fill={INK} />
-          <Name at={point.up ? { x: spots[i].x - 4, y: spots[i].y - 13 } : away(spots[i], spots.length > 1 ? center : above, 13)}>{point.label}</Name>
+          <Name at={point.up ? { x: spots[i].x - 4, y: spots[i].y - 13 } : point.down ? { x: spots[i].x, y: spots[i].y + 13 } : away(spots[i], spots.length > 1 ? center : above, 13)}>{point.label}</Name>
         </g>
       ))}
     </Frame>

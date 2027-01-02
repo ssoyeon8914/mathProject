@@ -194,9 +194,9 @@ const COS_60 = [[3, 8, 7], [5, 8, 7], [7, 15, 13], [8, 15, 13], [5, 21, 19], [16
 const COS_120 = [[3, 5, 7], [7, 8, 13], [5, 16, 19]];
 
 const sinOf = (degree: number) => Math.sin((degree * Math.PI) / 180);
-const triangle = (figure: TriangleFigure) => ({ visual: { kind: "triangle" as const, ...figure } });
+export const triangle = (figure: TriangleFigure) => ({ visual: { kind: "triangle" as const, ...figure } });
 /** 두 각과 변 a로 나머지 변을 구해 그린다 */
-const byAngles = (A: number, B: number, a: number, more: Omit<TriangleFigure, "a" | "b" | "c">) => triangle({ a, b: (a * sinOf(B)) / sinOf(A), c: (a * sinOf(A + B)) / sinOf(A), ...more });
+export const byAngles = (A: number, B: number, a: number, more: Omit<TriangleFigure, "a" | "b" | "c">) => triangle({ a, b: (a * sinOf(B)) / sinOf(A), c: (a * sinOf(A + B)) / sinOf(A), ...more });
 /** 두 변 b, c와 끼인각 A로 그린다 */
 const bySides = (b: number, c: number, A: number, side?: string) => triangle({
   a: Math.sqrt(b * b + c * c - 2 * b * c * Math.cos((A * Math.PI) / 180)), b, c, labels: { A: `${A}°`, b: `${b}cm`, c: `${c}cm`, a: side },

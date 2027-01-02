@@ -332,14 +332,14 @@ const integrationTechnique: Generator = (_g, d) => {
 const TRIPLE = [[5, 4, 3], [5, 3, 4], [10, 8, 6], [10, 6, 8], [13, 12, 5], [13, 5, 12], [15, 12, 9], [15, 9, 12], [17, 15, 8], [17, 8, 15], [25, 24, 7], [25, 7, 24]];
 
 /** 초점과 곡선 위의 점이 보이는 이차곡선 그림. 가로·세로 비율은 같게 둔다 */
-const parabolaGraph = (axis: "x" | "y", p: number, more: Partial<Graph> = {}) => {
+export const parabolaGraph = (axis: "x" | "y", p: number, more: Partial<Graph> = {}) => {
   const [near, far] = [-1.8 * p, 4.2 * p].sort((m, n) => m - n);
   const side: [number, number] = [-3.6 * Math.abs(p), 3.6 * Math.abs(p)];
   const focus = axis === "x" ? { x: p, y: 0 } : { x: 0, y: p };
   return graph({ curve: { type: "parabola", axis, p }, x: axis === "x" ? [near, far] : side, y: axis === "x" ? side : [near, far], equal: true, points: [{ ...focus, label: "F" }], ...more });
 };
 /** withPoint이면 곡선 위의 점 P와 두 초점을 잇는다 */
-const centerGraph = (type: "ellipse" | "hyperbola", a: number, b: number, withPoint: boolean, more: Partial<Graph> = {}) => {
+export const centerGraph = (type: "ellipse" | "hyperbola", a: number, b: number, withPoint: boolean, more: Partial<Graph> = {}) => {
   const c = Math.sqrt(type === "ellipse" ? Math.abs(a * a - b * b) : a * a + b * b);
   const [F, G] = type === "ellipse" && b > a ? [{ x: 0, y: c }, { x: 0, y: -c }] : [{ x: c, y: 0 }, { x: -c, y: 0 }];
   const P = type === "ellipse" ? { x: a * Math.cos(0.9), y: b * Math.sin(0.9) } : { x: a * Math.cosh(0.9), y: b * Math.sinh(0.9) };
@@ -400,7 +400,7 @@ const products = (a: number[], b: number[]) => a.map((v, i) => `${paren(v)} × $
 
 const vectors = (figure: VectorFigure) => ({ visual: { kind: "vectors" as const, ...figure } });
 /** 두 벡터를 이웃한 변으로 하는 평행사변형과 그 대각선. 두 벡터가 나란하면 그리지 않는다 */
-const parallelogram = ([ax, ay]: number[], [bx, by]: number[], names: [string, string, string], axes = true) => {
+export const parallelogram = ([ax, ay]: number[], [bx, by]: number[], names: [string, string, string], axes = true) => {
   const end = { x: ax + bx, y: ay + by };
   if (Math.abs(ax * by - ay * bx) < 0.12 * Math.hypot(ax, ay) * Math.hypot(bx, by)) return {};
   return vectors({

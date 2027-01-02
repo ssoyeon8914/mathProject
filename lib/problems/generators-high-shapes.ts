@@ -3,8 +3,12 @@ import type { Difficulty, Problem } from "@/types/problem";
 import { josa, pickFrom, randomInt, shuffle } from "./utils";
 import { coef, joinTerm, linearDisplay, nonZero, num, p, paren } from "./generators-secondary";
 import { ask, askFraction, choose, factor, quadratic, SIGNED, TRIPLES } from "./generators-ninth";
-import { askPoly, combinations, permutations, point, poly, sub, sup, valueAt } from "./generators-high";
-import { derive, fractionText, integralText } from "./generators-high2";
+import type { Spot } from "@/lib/figure";
+import type { Point } from "@/lib/graph";
+import { apart, axisDistance, bellTail, between, chordGraph, circleGraph, cuboid, cutPaper, focusTriangle, hyperbola, lineGraph, movedLine, nestedSquares, parallelLines, polyGraph, roads, rootGraph, shadow, slantedBox, slicedBall, tangentGraph, tangentLength } from "./high-figures";
+import { centerGraph, parabolaGraph, parallelogram } from "./generators-high3";
+import { askPoly, combinations, graph, permutations, point, poly, sub, sup, valueAt } from "./generators-high";
+import { byAngles, derive, fractionText, integralText, triangle } from "./generators-high2";
 
 /** levels: 나오는 난이도 (e 쉬움, m 보통, h 어려움) */
 export type HighShape = { levels: string; make: (id: string, d: Difficulty) => Problem };
@@ -102,25 +106,25 @@ const HIGH1: Record<string, HighShape[]> = {
       const strict = coin();
       const count = 2 * k + (strict ? -1 : 1);
       const mark = strict ? "<" : "≤";
-      return ask(id, `이차부등식 x² ${mark} ${josa(k * k, "을/를")} 만족시키는 정수 x는 모두 몇 개일까요?`, count, "개", [`x² − ${k * k} = (x + ${k})(x − ${k})이므로 −${k} ${mark} x ${mark} ${k}`, `0을 빠뜨리지 않고 세면 ${count}개`]);
+      return ask(id, `이차부등식 x² ${mark} ${josa(k * k, "을/를")} 만족시키는 정수 x는 모두 몇 개일까요?`, count, "개", [`x² − ${k * k} = (x + ${k})(x − ${k})이므로 −${k} ${mark} x ${mark} ${k}`, `0을 빠뜨리지 않고 세면 ${count}개`], polyGraph([1, 0, -k * k], -k, k));
     }),
     on("m", (id) => {
       const u = randomInt(1, 4);
       const v = u + randomInt(1, 5);
-      return ask(id, `똑바로 위로 던진 공의 t초 뒤 높이가 (${5 * (u + v)}t − 5t²)m예요. 공의 높이가 ${5 * u * v}m 이상인 시간은 몇 초 동안일까요?`, v - u, "초", [`${5 * (u + v)}t − 5t² ≥ ${5 * u * v}${p(5 * u * v, "을/를")} 정리하면 (t − ${u})(t − ${v}) ≤ 0`, `${u} ≤ t ≤ ${v}이므로 ${v} − ${u} = ${v - u}초`]);
+      return ask(id, `똑바로 위로 던진 공의 t초 뒤 높이가 (${5 * (u + v)}t − 5t²)m예요. 공의 높이가 ${5 * u * v}m 이상인 시간은 몇 초 동안일까요?`, v - u, "초", [`${5 * (u + v)}t − 5t² ≥ ${5 * u * v}${p(5 * u * v, "을/를")} 정리하면 (t − ${u})(t − ${v}) ≤ 0`, `${u} ≤ t ≤ ${v}이므로 ${v} − ${u} = ${v - u}초`], graph({ curve: { type: "poly", c: [-5, 5 * (u + v), 0] }, x: [-0.12 * (u + v), 1.1 * (u + v)], y: [-0.2 * 5 * u * v, 1.45 * (u + v) ** 2], guides: [{ y: 5 * u * v }], axes: ["t", "높이"] }));
     }),
     on("mh", (id) => {
       const u = nonZero(-7, 5);
       const v = draw(() => u + randomInt(1, 9), (w) => w !== 0 && w !== -u);
       const askA = coin();
       const value = askA ? -(u + v) : u * v;
-      return ask(id, `이차부등식 x² + ax + b < 0의 해가 ${num(u)} < x < ${num(v)}일 때, 상수 ${askA ? "a" : "b"}의 값은?`, value, "", [`왼쪽은 ${factor(1, -u)}${factor(1, -v)}${p(v, "으로/로")} 인수분해돼요.`, `전개하면 ${quadratic(1, -(u + v), u * v)}이므로 ${askA ? "a" : "b"} = ${num(value)}`], SIGNED);
+      return ask(id, `이차부등식 x² + ax + b < 0의 해가 ${num(u)} < x < ${num(v)}일 때, 상수 ${askA ? "a" : "b"}의 값은?`, value, "", [`왼쪽은 ${factor(1, -u)}${factor(1, -v)}${p(v, "으로/로")} 인수분해돼요.`, `전개하면 ${quadratic(1, -(u + v), u * v)}이므로 ${askA ? "a" : "b"} = ${num(value)}`], { ...SIGNED, ...polyGraph([1, -(u + v), u * v], u, v) });
     }),
     on("h", (id) => {
       const u = nonZero(-7, 3);
       const v = draw(() => u + randomInt(4, 10), (w) => w !== 0);
       const k = draw(() => randomInt(u, v - 2), (w) => w !== 0);
-      return ask(id, `연립부등식 ${minus(k)} > 0, ${quadratic(1, -(u + v), u * v)} ≤ 0을 만족시키는 정수 x는 모두 몇 개일까요?`, v - k, "개", [`첫째 부등식의 해는 x > ${num(k)}, 둘째 부등식의 해는 ${num(u)} ≤ x ≤ ${num(v)}`, `겹치는 부분은 ${num(k)} < x ≤ ${num(v)}이므로 ${v - k}개`]);
+      return ask(id, `연립부등식 ${minus(k)} > 0, ${quadratic(1, -(u + v), u * v)} ≤ 0을 만족시키는 정수 x는 모두 몇 개일까요?`, v - k, "개", [`첫째 부등식의 해는 x > ${num(k)}, 둘째 부등식의 해는 ${num(u)} ≤ x ≤ ${num(v)}`, `겹치는 부분은 ${num(k)} < x ≤ ${num(v)}이므로 ${v - k}개`], polyGraph([1, -(u + v), u * v], u, v, { guides: [{ x: k }] }));
     }),
   ],
   permutation: [
@@ -167,17 +171,17 @@ const HIGH1: Record<string, HighShape[]> = {
       const [m, n, x] = [nonZero(-4, 4), nonZero(-9, 9), randomInt(-4, 3)];
       const to = x + randomInt(1, 4);
       const [y, end] = [m * x + n, m * to + n];
-      return askPoly(id, `두 점 A${point(x, y)}, B${point(to, end)}${p(end, "을/를")} 지나는 직선의 방정식은?\ny = ?`, [m, n], "y = ", [`기울기는 (${num(end)} − ${paren(y)}) ÷ (${num(to)} − ${paren(x)}) = ${num(m)}`, `점 A의 좌표를 넣으면 y = ${poly([m, n])}`]);
+      return askPoly(id, `두 점 A${point(x, y)}, B${point(to, end)}${p(end, "을/를")} 지나는 직선의 방정식은?\ny = ?`, [m, n], "y = ", [`기울기는 (${num(end)} − ${paren(y)}) ÷ (${num(to)} − ${paren(x)}) = ${num(m)}`, `점 A의 좌표를 넣으면 y = ${poly([m, n])}`], lineGraph([m, n], [["A", x], ["B", to]]));
     }),
     on("mh", (id) => {
       const [m, n, dx, dy] = [nonZero(-4, 4), nonZero(-9, 9), nonZero(-5, 5), nonZero(-6, 6)];
       const moved = [m, n - m * dx + dy];
-      return askPoly(id, `직선 y = ${poly([m, n])}${p(n, "을/를")} x축의 방향으로 ${num(dx)}만큼, y축의 방향으로 ${num(dy)}만큼 평행이동한 직선의 방정식은?\ny = ?`, moved, "y = ", [`x 대신 ${minus(dx)}, y 대신 ${minus(dy, "y")}${p(dy, "을/를")} 넣어요.`, `${minus(dy, "y")} = ${m === 1 ? "" : m === -1 ? "−" : num(m)}${factor(1, -dx)}${joinTerm(n)}이므로 y = ${poly(moved)}`]);
+      return askPoly(id, `직선 y = ${poly([m, n])}${p(n, "을/를")} x축의 방향으로 ${num(dx)}만큼, y축의 방향으로 ${num(dy)}만큼 평행이동한 직선의 방정식은?\ny = ?`, moved, "y = ", [`x 대신 ${minus(dx)}, y 대신 ${minus(dy, "y")}${p(dy, "을/를")} 넣어요.`, `${minus(dy, "y")} = ${m === 1 ? "" : m === -1 ? "−" : num(m)}${factor(1, -dx)}${joinTerm(n)}이므로 y = ${poly(moved)}`], movedLine([m, n], moved[1]));
     }),
     on("m", (id) => {
       const [x, y, m] = [randomInt(-4, 4), randomInt(-5, 5), nonZero(-4, 4)];
       const [s, t] = [randomInt(1, 3), randomInt(4, 7)];
-      return ask(id, `세 점 A${point(x, y)}, B${point(x + s, y + m * s)}, C(${num(x + t)}, k)가 한 직선 위에 있을 때, k의 값은?`, y + m * t, "", [`직선 AB의 기울기는 ${num(m)}`, `k = ${num(y)}${joinTerm(m * t)} = ${num(y + m * t)}`], SIGNED);
+      return ask(id, `세 점 A${point(x, y)}, B${point(x + s, y + m * s)}, C(${num(x + t)}, k)가 한 직선 위에 있을 때, k의 값은?`, y + m * t, "", [`직선 AB의 기울기는 ${num(m)}`, `k = ${num(y)}${joinTerm(m * t)} = ${num(y + m * t)}`], { ...SIGNED, ...lineGraph([m, y - m * x], [["A", x], ["B", x + s], ["C", x + t]]) });
     }),
     on("h", (id) => {
       const [a, b, c] = pickFrom([[3, 4, 5], [4, 3, 5], [5, 12, 13], [6, 8, 10]]);
@@ -186,7 +190,7 @@ const HIGH1: Record<string, HighShape[]> = {
       const c2 = c1 + gap * c;
       const s = sign();
       const line = (k: number) => `${a}x${joinTerm(s * b, "y")}${joinTerm(k)} = 0`;
-      return ask(id, `평행한 두 직선 ${line(c1)}과 ${line(c2)} 사이의 거리는?`, gap, "", ["두 직선 ax + by + c = 0과 ax + by + d = 0 사이의 거리는 |c − d| ÷ √(a² + b²)예요.", `${gap * c} ÷ ${c} = ${gap}`]);
+      return ask(id, `평행한 두 직선 ${line(c1)}과 ${line(c2)} 사이의 거리는?`, gap, "", ["두 직선 ax + by + c = 0과 ax + by + d = 0 사이의 거리는 |c − d| ÷ √(a² + b²)예요.", `${gap * c} ÷ ${c} = ${gap}`], parallelLines(a, s * b, c1, c2));
     }),
   ],
   "circle-equation": [
@@ -195,16 +199,17 @@ const HIGH1: Record<string, HighShape[]> = {
       const [a, b] = [randomInt(-5, 5), randomInt(-5, 5)];
       const [u, v] = shuffle([dx, dy]).map((w) => w * sign());
       const given = `두 점 A${point(a - u, b - v)}, B${point(a + u, b + v)}${p(b + v, "을/를")} 지름의 양 끝으로 하는 원의`;
-      if (d === "medium") return ask(id, `${given} 반지름의 길이는?`, r, "", [`두 점의 x좌표의 차는 ${2 * Math.abs(u)}, y좌표의 차는 ${2 * Math.abs(v)}이므로 지름은 ${2 * r}`, `${2 * r} ÷ 2 = ${r}`], SIGNED);
+      const picture = circleGraph(a, b, r, [["A", a - u, b - v], ["B", a + u, b + v]], { segments: [[{ x: a - u, y: b - v }, { x: a + u, y: b + v }]] });
+      if (d === "medium") return ask(id, `${given} 반지름의 길이는?`, r, "", [`두 점의 x좌표의 차는 ${2 * Math.abs(u)}, y좌표의 차는 ${2 * Math.abs(v)}이므로 지름은 ${2 * r}`, `${2 * r} ÷ 2 = ${r}`], { ...SIGNED, ...picture });
       const askX = coin();
-      return ask(id, `${given} 중심의 ${askX ? "x" : "y"}좌표는?`, askX ? a : b, "", ["원의 중심은 지름의 중점이에요.", `중심은 ${point(a, b)}이므로 ${askX ? "x" : "y"}좌표는 ${is(askX ? a : b)}.`], SIGNED);
+      return ask(id, `${given} 중심의 ${askX ? "x" : "y"}좌표는?`, askX ? a : b, "", ["원의 중심은 지름의 중점이에요.", `중심은 ${point(a, b)}이므로 ${askX ? "x" : "y"}좌표는 ${is(askX ? a : b)}.`], { ...SIGNED, ...picture });
     }),
     on("mh", (id) => {
       const [x, y, far] = pickFrom(TRIPLES.slice(0, 4));
       const [a, b, r] = [nonZero(-5, 5), nonZero(-5, 5), randomInt(1, far - 1)];
       const P = [a + x * sign(), b + y * sign()];
       const isMax = coin();
-      return ask(id, `점 P${point(P[0], P[1])}${p(P[1], "과/와")} 원 ${circle(a, b)} = ${r * r} 위의 점 사이의 거리의 ${isMax ? "최댓값" : "최솟값"}은?`, isMax ? far + r : far - r, "", [`점 P와 원의 중심 ${point(a, b)} 사이의 거리는 √(${x * x} + ${y * y}) = ${far}, 반지름은 ${r}`, `${far} ${isMax ? "+" : "−"} ${r} = ${isMax ? far + r : far - r}`], SIGNED);
+      return ask(id, `점 P${point(P[0], P[1])}${p(P[1], "과/와")} 원 ${circle(a, b)} = ${r * r} 위의 점 사이의 거리의 ${isMax ? "최댓값" : "최솟값"}은?`, isMax ? far + r : far - r, "", [`점 P와 원의 중심 ${point(a, b)} 사이의 거리는 √(${x * x} + ${y * y}) = ${far}, 반지름은 ${r}`, `${far} ${isMax ? "+" : "−"} ${r} = ${isMax ? far + r : far - r}`], { ...SIGNED, ...circleGraph(a, b, r, [["P", P[0], P[1]], ["C", a, b]], { segments: [[{ x: P[0], y: P[1] }, { x: a, y: b }]] }) });
     }),
     on("h", (id) => {
       // 중심에서 점까지의 거리 d, 반지름 r, 접선의 길이가 모두 자연수
@@ -213,12 +218,12 @@ const HIGH1: Record<string, HighShape[]> = {
       const [[x, y], [r, length]] = [shuffle(pickFrom(legs).slice(0, 2)), shuffle(pickFrom(legs).slice(0, 2))];
       const [a, b] = [nonZero(-5, 5), nonZero(-5, 5)];
       const P = [a + x * sign(), b + y * sign()];
-      return ask(id, `점 P${point(P[0], P[1])}에서 원 ${circle(a, b)} = ${r * r}에 그은 접선의 길이는?`, length, "", [`점 P와 원의 중심 ${point(a, b)} 사이의 거리는 ${far}`, `접선은 반지름과 수직이므로 √(${far * far} − ${r * r}) = ${length}`], SIGNED);
+      return ask(id, `점 P${point(P[0], P[1])}에서 원 ${circle(a, b)} = ${r * r}에 그은 접선의 길이는?`, length, "", [`점 P와 원의 중심 ${point(a, b)} 사이의 거리는 ${far}`, `접선은 반지름과 수직이므로 √(${far * far} − ${r * r}) = ${length}`], { ...SIGNED, ...tangentLength(a, b, r, P[0], P[1]) });
     }),
     on("h", (id) => {
       const [far, half, r] = shuffle(TRIPLES.slice(0, 4).flatMap(([x, y, z]) => [[x, y, z], [y, x, z]]))[0];
       const [m, n, c] = pickFrom([[3, 4, 5], [4, 3, 5], [5, 12, 13]]);
-      return ask(id, `원 x² + y² = ${r * r}${p(r * r, "과/와")} 직선 ${m}x + ${n}y = ${far * c}${p(far * c, "이/가")} 두 점 A, B에서 만날 때, 선분 AB의 길이는?`, 2 * half, "", [`원의 중심과 직선 사이의 거리는 ${far * c} ÷ ${c} = ${far}`, `선분 AB의 절반은 √(${r * r} − ${far * far}) = ${half}이므로 길이는 ${2 * half}`], SIGNED);
+      return ask(id, `원 x² + y² = ${r * r}${p(r * r, "과/와")} 직선 ${m}x + ${n}y = ${far * c}${p(far * c, "이/가")} 두 점 A, B에서 만날 때, 선분 AB의 길이는?`, 2 * half, "", [`원의 중심과 직선 사이의 거리는 ${far * c} ÷ ${c} = ${far}`, `선분 AB의 절반은 √(${r * r} − ${far * far}) = ${half}이므로 길이는 ${2 * half}`], { ...SIGNED, ...chordGraph(r, m, n, far * c) });
     }),
   ],
   "set-logic": [
@@ -280,22 +285,22 @@ const HIGH1: Record<string, HighShape[]> = {
   "rational-function": [
     on("e", (id) => {
       const [h, n] = [nonZero(-9, 9), randomInt(1, 9)];
-      return ask(id, `함수 y = √(${minus(h)})의 그래프와 직선 y = ${n}${p(n, "이/가")} 만나는 점의 x좌표는?`, n * n + h, "", [`√(${minus(h)}) = ${n}이므로 근호 안은 ${n * n}`, `${minus(h)} = ${n * n}이므로 x = ${num(n * n + h)}`], SIGNED);
+      return ask(id, `함수 y = √(${minus(h)})의 그래프와 직선 y = ${n}${p(n, "이/가")} 만나는 점의 x좌표는?`, n * n + h, "", [`√(${minus(h)}) = ${n}이므로 근호 안은 ${n * n}`, `${minus(h)} = ${n * n}이므로 x = ${num(n * n + h)}`], { ...SIGNED, ...rootGraph(1, -h, n * n + h, { guides: [{ y: n }] }) });
     }),
     on("em", (id) => {
       const [h, v, gap, q] = [nonZero(-6, 6), nonZero(-6, 6), nonZero(-4, 4), nonZero(-5, 5)];
-      return ask(id, `유리함수 y = ${num(gap * q)}/x의 그래프를 x축의 방향으로 ${num(h)}만큼, y축의 방향으로 ${num(v)}만큼 평행이동한 그래프가 점 (${num(h + gap)}, k)를 지날 때, k의 값은?`, q + v, "", [`옮긴 그래프의 식은 y = ${num(gap * q)}/(${minus(h)})${joinTerm(v)}`, `x = ${num(h + gap)}${p(h + gap, "을/를")} 넣으면 ${num(gap * q)} ÷ ${paren(gap)}${joinTerm(v)} = ${num(q + v)}`], SIGNED);
+      return ask(id, `유리함수 y = ${num(gap * q)}/x의 그래프를 x축의 방향으로 ${num(h)}만큼, y축의 방향으로 ${num(v)}만큼 평행이동한 그래프가 점 (${num(h + gap)}, k)를 지날 때, k의 값은?`, q + v, "", [`옮긴 그래프의 식은 y = ${num(gap * q)}/(${minus(h)})${joinTerm(v)}`, `x = ${num(h + gap)}${p(h + gap, "을/를")} 넣으면 ${num(gap * q)} ÷ ${paren(gap)}${joinTerm(v)} = ${num(q + v)}`], { ...SIGNED, ...hyperbola(gap * q, h, v, h + gap) });
     }),
     on("mh", (id) => {
       const [a, x, y] = [nonZero(-5, 5), nonZero(-4, 6), randomInt(1, 7)];
       const b = y * y - a * x;
-      if (b === 0) return ask(id, `무리함수 y = √(ax)의 그래프가 점 (${num(x)}, ${y})${p(y, "을/를")} 지날 때, 상수 a의 값은?`, a, "", [`좌표를 넣고 양쪽을 제곱하면 ${coef(x, "a")} = ${y * y}`, `a = ${num(a)}`], SIGNED);
-      return ask(id, `무리함수 y = √(ax${joinTerm(b)})의 그래프가 점 (${num(x)}, ${y})${p(y, "을/를")} 지날 때, 상수 a의 값은?`, a, "", [`좌표를 넣고 양쪽을 제곱하면 ${coef(x, "a")}${joinTerm(b)} = ${y * y}`, `${coef(x, "a")} = ${num(a * x)}이므로 a = ${num(a)}`], SIGNED);
+      if (b === 0) return ask(id, `무리함수 y = √(ax)의 그래프가 점 (${num(x)}, ${y})${p(y, "을/를")} 지날 때, 상수 a의 값은?`, a, "", [`좌표를 넣고 양쪽을 제곱하면 ${coef(x, "a")} = ${y * y}`, `a = ${num(a)}`], { ...SIGNED, ...rootGraph(a, 0, x) });
+      return ask(id, `무리함수 y = √(ax${joinTerm(b)})의 그래프가 점 (${num(x)}, ${y})${p(y, "을/를")} 지날 때, 상수 a의 값은?`, a, "", [`좌표를 넣고 양쪽을 제곱하면 ${coef(x, "a")}${joinTerm(b)} = ${y * y}`, `${coef(x, "a")} = ${num(a * x)}이므로 a = ${num(a)}`], { ...SIGNED, ...rootGraph(a, b, x) });
     }),
     on("h", (id) => {
       const [h, v, gap, q] = draw(() => [nonZero(-6, 6), nonZero(-6, 6), nonZero(-4, 4), nonZero(-5, 5)], (w) => w[2] * w[3] !== w[0] * w[1]);
       const top = linearDisplay(v, gap * q - h * v);
-      return ask(id, `함수 f(x) = (${top})/(${minus(h)})에 대하여 f⁻¹(${num(q + v)})의 값은?`, h + gap, "", [`f⁻¹(${num(q + v)}) = k라 하면 f(k) = ${num(q + v)}`, `${top.replace("x", "k")} = ${paren(q + v)}(${minus(h, "k")})${p(h, "을/를")} 풀면 k = ${num(h + gap)}`], SIGNED);
+      return ask(id, `함수 f(x) = (${top})/(${minus(h)})에 대하여 f⁻¹(${num(q + v)})의 값은?`, h + gap, "", [`f⁻¹(${num(q + v)}) = k라 하면 f(k) = ${num(q + v)}`, `${top.replace("x", "k")} = ${paren(q + v)}(${minus(h, "k")})${p(h, "을/를")} 풀면 k = ${num(h + gap)}`], { ...SIGNED, ...hyperbola(gap * q, h, v) });
     }),
   ],
 };
@@ -389,8 +394,8 @@ const HIGH2: Record<string, HighShape[]> = {
     }),
     on("em", (id) => {
       const [a, h, k] = [randomInt(2, 5), nonZero(-9, 9), nonZero(-9, 9)];
-      if (coin()) return ask(id, `함수 y = ${a}ˣ${h > 0 ? "⁻" : "⁺"}${sup(Math.abs(h))}${joinTerm(k)}의 그래프의 점근선은 y = a예요. a의 값은?`, k, "", [`${a}ˣ${h > 0 ? "⁻" : "⁺"}${sup(Math.abs(h))} 부분은 0보다 크고 0에 한없이 가까워져요.`, `점근선은 y = ${num(k)}`], SIGNED);
-      return ask(id, `함수 y = log${sub(a)} (${minus(h)})${joinTerm(k)}의 그래프의 점근선은 x = a예요. a의 값은?`, h, "", ["진수가 0에 한없이 가까워지는 곳이 점근선이에요.", `${minus(h)} = 0에서 x = ${num(h)}`], SIGNED);
+      if (coin()) return ask(id, `함수 y = ${a}ˣ${h > 0 ? "⁻" : "⁺"}${sup(Math.abs(h))}${joinTerm(k)}의 그래프의 점근선은 y = a예요. a의 값은?`, k, "", [`${a}ˣ${h > 0 ? "⁻" : "⁺"}${sup(Math.abs(h))} 부분은 0보다 크고 0에 한없이 가까워져요.`, `점근선은 y = ${num(k)}`], { ...SIGNED, ...graph({ curve: { type: "exp", base: a, shift: -h, up: k }, x: [h - 5, h + 2], y: [Math.min(0, k) - 3, Math.max(0, k) + 9], guides: [{ y: k, label: "y = a" }] }) });
+      return ask(id, `함수 y = log${sub(a)} (${minus(h)})${joinTerm(k)}의 그래프의 점근선은 x = a예요. a의 값은?`, h, "", ["진수가 0에 한없이 가까워지는 곳이 점근선이에요.", `${minus(h)} = 0에서 x = ${num(h)}`], { ...SIGNED, ...graph({ curve: { type: "log", base: a, shift: -h, up: k }, x: [Math.min(0, h) - 3, Math.max(0, h) + 9], y: [Math.min(0, k) - 4, Math.max(0, k) + 4], guides: [{ x: h, label: "x = a" }] }) });
     }),
     on("mh", (id) => {
       const a = randomInt(2, 4);
@@ -399,12 +404,12 @@ const HIGH2: Record<string, HighShape[]> = {
       const isMax = from < 0 || coin();
       const x = isMax ? to : from;
       const value = a ** (x + 1) + k;
-      return ask(id, `${num(from)} ≤ x ≤ ${num(to)}에서 함수 y = ${a}ˣ⁺¹${joinTerm(k)}의 ${isMax ? "최댓값" : "최솟값"}은?`, value, "", ["밑이 1보다 크므로 x가 커질수록 함숫값도 커져요.", `x = ${num(x)}일 때 ${a ** (x + 1)}${joinTerm(k)} = ${num(value)}`], SIGNED);
+      return ask(id, `${num(from)} ≤ x ≤ ${num(to)}에서 함수 y = ${a}ˣ⁺¹${joinTerm(k)}의 ${isMax ? "최댓값" : "최솟값"}은?`, value, "", ["밑이 1보다 크므로 x가 커질수록 함숫값도 커져요.", `x = ${num(x)}일 때 ${a ** (x + 1)}${joinTerm(k)} = ${num(value)}`], { ...SIGNED, ...graph({ curve: { type: "exp", base: a, shift: 1, up: k }, x: [from - 1, to + 0.3], guides: [{ x: from }, { x: to }] }) });
     }),
     on("h", (id) => {
       const a = randomInt(2, 5);
       const [n, s] = [randomInt(2, a === 2 ? 6 : 3), nonZero(-5, 5)];
-      return ask(id, `부등식 (1/${a})ˣ${s > 0 ? "⁺" : "⁻"}${sup(Math.abs(s))} > 1/${a ** n}${p(1, "을/를")} 만족시키는 정수 x의 최댓값은?`, n - s - 1, "", [`1/${a ** n} = (1/${a})${sup(n)}이고 밑이 1보다 작으므로 부등호의 방향이 바뀌어 x${joinTerm(s)} < ${n}`, `x < ${num(n - s)}이므로 가장 큰 정수는 ${is(n - s - 1)}.`], SIGNED);
+      return ask(id, `부등식 (1/${a})ˣ${s > 0 ? "⁺" : "⁻"}${sup(Math.abs(s))} > 1/${a ** n}${p(1, "을/를")} 만족시키는 정수 x의 최댓값은?`, n - s - 1, "", [`1/${a ** n} = (1/${a})${sup(n)}이고 밑이 1보다 작으므로 부등호의 방향이 바뀌어 x${joinTerm(s)} < ${n}`, `x < ${num(n - s)}이므로 가장 큰 정수는 ${is(n - s - 1)}.`], { ...SIGNED, ...graph({ curve: { type: "exp", base: 1 / a, shift: s }, x: [n - s - 1.3, n - s + 4], y: [-0.25 / a ** n, 2.6 / a ** n], guides: [{ y: 1 / a ** n }] }) });
     }),
   ],
   "trig-function": [
@@ -428,7 +433,7 @@ const HIGH2: Record<string, HighShape[]> = {
       const first = Math.round(((fn === "sin" ? Math.asin(value) : Math.acos(value)) * 180) / Math.PI);
       const found = (fn === "sin" ? [(first + 360) % 360, 180 - first] : [first, 360 - first]).sort((x, y) => x - y);
       const small = coin();
-      return ask(id, `0° ≤ x < 360°일 때, 방정식 ${fn} x = ${text}의 해 중에서 가장 ${small ? "작은" : "큰"} 것은 몇 도일까요?`, found[small ? 0 : 1], "°", [`${fn} 값의 크기가 ${text.replace("−", "")}인 기준각을 찾고 부호가 맞는 사분면을 골라요.`, `해는 ${found[0]}°, ${found[1]}°이므로 가장 ${small ? "작은" : "큰"} 것은 ${found[small ? 0 : 1]}°`]);
+      return ask(id, `0° ≤ x < 360°일 때, 방정식 ${fn} x = ${text}의 해 중에서 가장 ${small ? "작은" : "큰"} 것은 몇 도일까요?`, found[small ? 0 : 1], "°", [`${fn} 값의 크기가 ${text.replace("−", "")}인 기준각을 찾고 부호가 맞는 사분면을 골라요.`, `해는 ${found[0]}°, ${found[1]}°이므로 가장 ${small ? "작은" : "큰"} 것은 ${found[small ? 0 : 1]}°`], graph({ curve: { type: "wave", fn, a: 1, b: 1, c: 0 }, x: [-0.3, 2 * Math.PI + 0.3], y: [-1.3, 1.3], guides: [{ y: value }] }));
     }),
     on("h", (id) => {
       const [a, b] = pickFrom([[5, 4], [4, 3], [6, 5], [7, 5], [7, 6], [8, 7], [9, 7], [9, 8], [10, 9], [11, 8]]);
@@ -439,18 +444,20 @@ const HIGH2: Record<string, HighShape[]> = {
     on("e", (id) => {
       const [A, R] = [pickFrom([30, 90, 150]), randomInt(2, 20)];
       const value = A === 90 ? 2 * R : R;
-      return ask(id, `삼각형 ABC의 외접원의 반지름이 ${R}cm이고 A = ${A}°일 때, a는 몇 cm일까요?`, value, "cm", ["사인법칙: a = 2R sin A", `2 × ${R} × ${A === 90 ? "1" : "1/2"} = ${cm(value)}`]);
+      return ask(id, `삼각형 ABC의 외접원의 반지름이 ${R}cm이고 A = ${A}°일 때, a는 몇 cm일까요?`, value, "cm", ["사인법칙: a = 2R sin A", `2 × ${R} × ${A === 90 ? "1" : "1/2"} = ${cm(value)}`], byAngles(A, (180 - A) * 0.4, value, { labels: { A: `${A}°`, a: "?" }, circle: true }));
     }),
     on("em", (id) => {
-      const [x, y, A] = [randomInt(2, 15), 2 * randomInt(1, 8), pickFrom([30, 150])];
-      return ask(id, `이웃한 두 변이 ${x}cm, ${y}cm이고 그 끼인각이 ${A}°인 평행사변형의 넓이는 몇 cm²일까요?`, (x * y) / 2, "cm²", ["평행사변형의 넓이 = 두 변의 곱 × sin(끼인각)", `${x} × ${y} × 1/2 = ${(x * y) / 2}cm²`]);
+      // 한 변이 너무 짧으면 그림에서 길이와 각의 글자가 붙는다
+      const [x, y] = draw(() => [randomInt(2, 15), 2 * randomInt(1, 8)], ([p, q]) => Math.max(p, q) <= 2.5 * Math.min(p, q));
+      const A = pickFrom([30, 150]);
+      return ask(id, `이웃한 두 변이 ${x}cm, ${y}cm이고 그 끼인각이 ${A}°인 평행사변형의 넓이는 몇 cm²일까요?`, (x * y) / 2, "cm²", ["평행사변형의 넓이 = 두 변의 곱 × sin(끼인각)", `${x} × ${y} × 1/2 = ${(x * y) / 2}cm²`], slantedBox(x, y, A));
     }),
     on("m", (id) => {
       const [a, b, c] = pickFrom([[2, 3, 4], [3, 4, 5], [4, 5, 6], [3, 5, 7], [5, 6, 7], [2, 4, 5], [5, 7, 8]]);
       const times = randomInt(2, 9);
       const i = randomInt(0, 2);
       const value = [a, b, c][i] * times;
-      return ask(id, `삼각형 ABC에서 sin A : sin B : sin C = ${a} : ${b} : ${c}이고 둘레가 ${(a + b + c) * times}cm일 때, ${"abc"[i]}는 몇 cm일까요?`, value, "cm", ["사인법칙에서 세 변의 비는 사인 값의 비와 같아요.", `${(a + b + c) * times} × ${[a, b, c][i]}/${a + b + c} = ${cm(value)}`]);
+      return ask(id, `삼각형 ABC에서 sin A : sin B : sin C = ${a} : ${b} : ${c}이고 둘레가 ${(a + b + c) * times}cm일 때, ${"abc"[i]}는 몇 cm일까요?`, value, "cm", ["사인법칙에서 세 변의 비는 사인 값의 비와 같아요.", `${(a + b + c) * times} × ${[a, b, c][i]}/${a + b + c} = ${cm(value)}`], triangle({ a, b, c, labels: { ["abc"[i]]: "?" } }));
     }),
     on("h", (id) => {
       const times = randomInt(1, 2);
@@ -458,7 +465,7 @@ const HIGH2: Record<string, HighShape[]> = {
       const [x, y, z] = shuffle([a, b, c]).map((v) => v * times);
       const s = (x + y + z) / 2;
       const S = area * times * times;
-      return ask(id, `세 변의 길이가 ${x}cm, ${y}cm, ${z}cm인 삼각형의 넓이는 몇 cm²일까요?`, S, "cm²", [`둘레의 절반은 s = ${s}이고, 헤론의 공식은 넓이 = √(s(s − a)(s − b)(s − c))예요.`, `√(${s} × ${s - x} × ${s - y} × ${s - z}) = ${S}cm²`]);
+      return ask(id, `세 변의 길이가 ${x}cm, ${y}cm, ${z}cm인 삼각형의 넓이는 몇 cm²일까요?`, S, "cm²", [`둘레의 절반은 s = ${s}이고, 헤론의 공식은 넓이 = √(s(s − a)(s − b)(s − c))예요.`, `√(${s} × ${s - x} × ${s - y} × ${s - z}) = ${S}cm²`], triangle({ a: x, b: y, c: z, labels: { a: cm(x), b: cm(y), c: cm(z) } }));
     }),
   ],
   sequence: [
@@ -549,7 +556,7 @@ const HIGH2: Record<string, HighShape[]> = {
       const [b, c] = [nonZero(-9, 9), nonZero(-9, 9)];
       const x = nonZero(-4, 4);
       const slope = 2 * k * x + b;
-      return ask(id, `곡선 y = ${quadratic(k, b, c)}에 접하고 기울기가 ${num(slope)}인 직선이 있어요. 접점의 x좌표는?`, x, "", [`y′ = ${linearDisplay(2 * k, b)}`, `${linearDisplay(2 * k, b)} = ${num(slope)}${p(slope, "을/를")} 풀면 x = ${num(x)}`], SIGNED);
+      return ask(id, `곡선 y = ${quadratic(k, b, c)}에 접하고 기울기가 ${num(slope)}인 직선이 있어요. 접점의 x좌표는?`, x, "", [`y′ = ${linearDisplay(2 * k, b)}`, `${linearDisplay(2 * k, b)} = ${num(slope)}${p(slope, "을/를")} 풀면 x = ${num(x)}`], { ...SIGNED, ...tangentGraph([k, b, c], x, slope) });
     }),
     on("h", (id) => {
       const f = [nonZero(-2, 2), nonZero(-4, 4), nonZero(-7, 7), nonZero(-9, 9)];
@@ -568,13 +575,13 @@ const HIGH2: Record<string, HighShape[]> = {
       const v = u + 2 * randomInt(1, 3);
       const askA = u + v !== 0 && coin();
       const value = askA ? (-3 * (u + v)) / 2 : 3 * u * v;
-      return ask(id, `함수 f(x) = x³ + ax² + bx가 x = ${num(u)}, x = ${num(v)}에서 극값을 가질 때, 상수 ${askA ? "a" : "b"}의 값은?`, value, "", [`f′(x) = 3x² + 2ax + b = 0의 두 근이 ${num(u)}, ${is(v)}.`, askA ? `두 근의 합에서 −2a/3 = ${num(u + v)}이므로 a = ${num(value)}` : `두 근의 곱에서 b/3 = ${num(u * v)}이므로 b = ${num(value)}`], SIGNED);
+      return ask(id, `함수 f(x) = x³ + ax² + bx가 x = ${num(u)}, x = ${num(v)}에서 극값을 가질 때, 상수 ${askA ? "a" : "b"}의 값은?`, value, "", [`f′(x) = 3x² + 2ax + b = 0의 두 근이 ${num(u)}, ${is(v)}.`, askA ? `두 근의 합에서 −2a/3 = ${num(u + v)}이므로 a = ${num(value)}` : `두 근의 곱에서 b/3 = ${num(u * v)}이므로 b = ${num(value)}`], { ...SIGNED, ...polyGraph([1, (-3 * (u + v)) / 2, 3 * u * v, 0], u, v, { guides: [{ x: u }, { x: v }] }) });
     }),
     on("mh", (id) => {
       const k = randomInt(1, 8);
       const volume = coin();
       const value = volume ? 16 * k ** 3 : k;
-      return ask(id, `한 변이 ${6 * k}cm인 정사각형 종이의 네 귀퉁이에서 같은 크기의 정사각형을 잘라 내고 접어 뚜껑 없는 상자를 만들어요. ${volume ? "상자의 부피의 최댓값은 몇 cm³일까요?" : "부피가 최대일 때, 잘라 낸 정사각형의 한 변은 몇 cm일까요?"}`, value, volume ? "cm³" : "cm", [`잘라 낸 한 변을 xcm라 하면 부피는 V = x(${6 * k} − 2x)², 0 < x < ${3 * k}`, `V′ = 0에서 x = ${k}일 때 최대이고, ${volume ? `부피는 ${k} × ${4 * k}² = ${value}cm³` : `한 변은 ${cm(k)}`}`]);
+      return ask(id, `한 변이 ${6 * k}cm인 정사각형 종이의 네 귀퉁이에서 같은 크기의 정사각형을 잘라 내고 접어 뚜껑 없는 상자를 만들어요. ${volume ? "상자의 부피의 최댓값은 몇 cm³일까요?" : "부피가 최대일 때, 잘라 낸 정사각형의 한 변은 몇 cm일까요?"}`, value, volume ? "cm³" : "cm", [`잘라 낸 한 변을 xcm라 하면 부피는 V = x(${6 * k} − 2x)², 0 < x < ${3 * k}`, `V′ = 0에서 x = ${k}일 때 최대이고, ${volume ? `부피는 ${k} × ${4 * k}² = ${value}cm³` : `한 변은 ${cm(k)}`}`], cutPaper(6 * k));
     }),
     on("h", (id) => {
       const [h, c] = [nonZero(-5, 5), nonZero(-9, 9)];
@@ -594,7 +601,7 @@ const HIGH2: Record<string, HighShape[]> = {
     on("mh", (id) => {
       const [a, b, c, e, k] = [nonZero(-5, 5), 3 * nonZero(-3, 3), nonZero(-8, 8), nonZero(-7, 7), randomInt(1, 3)];
       const value = 2 * ((b / 3) * k ** 3 + e * k);
-      return ask(id, integralText(`(${poly([a, b, c, e])})`, num(-k), k), value, "", ["구간이 0을 기준으로 대칭이면 홀수 차수인 항의 정적분은 0이에요.", `2 × (${num((b / 3) * k ** 3)}${joinTerm(e * k)}) = ${num(value)}`], SIGNED);
+      return ask(id, integralText(`(${poly([a, b, c, e])})`, num(-k), k), value, "", ["구간이 0을 기준으로 대칭이면 홀수 차수인 항의 정적분은 0이에요.", `2 × (${num((b / 3) * k ** 3)}${joinTerm(e * k)}) = ${num(value)}`], { ...SIGNED, ...polyGraph([a, b, c, e], -k, k, { shade: [-k, k] }) });
     }),
     on("h", (id) => {
       const u = randomInt(-3, 2);
@@ -602,7 +609,7 @@ const HIGH2: Record<string, HighShape[]> = {
       const v = u + gap;
       const [m, n] = [nonZero(-4, 4), nonZero(-6, 6)];
       const curve = [1, m - u - v, n + u * v];
-      return askFraction(id, `곡선 y = ${poly(curve)}${curve[2] ? p(curve[2], "과/와") : "와"} 직선 y = ${poly([m, n])}${p(n, "으로/로")} 둘러싸인 부분의 넓이는?`, gap ** 3, 6, [`두 식을 같게 놓으면 만나는 점은 x = ${num(u)}, x = ${num(v)}`, `넓이는 (x좌표의 차)³ ÷ 6 = ${gap ** 3}/6`]);
+      return askFraction(id, `곡선 y = ${poly(curve)}${curve[2] ? p(curve[2], "과/와") : "와"} 직선 y = ${poly([m, n])}${p(n, "으로/로")} 둘러싸인 부분의 넓이는?`, gap ** 3, 6, [`두 식을 같게 놓으면 만나는 점은 x = ${num(u)}, x = ${num(v)}`, `넓이는 (x좌표의 차)³ ÷ 6 = ${gap ** 3}/6`], between(curve, [m, n], u, v));
     }),
   ],
 };
@@ -624,7 +631,7 @@ const HIGH3: Record<string, HighShape[]> = {
     on("mh", (id) => {
       const [a, b, c, e] = [randomInt(1, 4), randomInt(1, 3), randomInt(1, 4), randomInt(1, 3)];
       const [x, y] = [combinations(a + b, a), combinations(c + e, c)];
-      return ask(id, `바둑판 모양의 길에서 Q는 P에서 오른쪽으로 ${a}칸, 위쪽으로 ${b}칸, R은 Q에서 오른쪽으로 ${c}칸, 위쪽으로 ${e}칸 떨어져 있어요. P에서 Q를 거쳐 R까지 최단 거리로 가는 경우의 수는?`, x * y, "가지", [`P에서 Q까지는 ${x}가지, Q에서 R까지는 ${y}가지`, `이어서 가므로 ${x} × ${y} = ${x * y}가지`]);
+      return ask(id, `바둑판 모양의 길에서 Q는 P에서 오른쪽으로 ${a}칸, 위쪽으로 ${b}칸, R은 Q에서 오른쪽으로 ${c}칸, 위쪽으로 ${e}칸 떨어져 있어요. P에서 Q를 거쳐 R까지 최단 거리로 가는 경우의 수는?`, x * y, "가지", [`P에서 Q까지는 ${x}가지, Q에서 R까지는 ${y}가지`, `이어서 가므로 ${x} × ${y} = ${x * y}가지`], roads(a, b, c, e));
     }),
     on("h", (id) => {
       const n = randomInt(3, 4);
@@ -720,7 +727,7 @@ const HIGH3: Record<string, HighShape[]> = {
       const k = randomInt(1, 2);
       const above = coin();
       const [tail, value] = [k === 1 ? 0.16 : 0.02, Math.round(total * (k === 1 ? 16 : 2)) / 100];
-      return ask(id, `학생 ${total}명의 점수가 평균 ${m}점, 표준편차 ${s}점인 정규분포를 따를 때, 점수가 ${above ? `${m + k * s}점 이상` : `${m - k * s}점 이하`}인 학생은 약 몇 명일까요? (P(0 ≤ Z ≤ 1) = 0.34, P(0 ≤ Z ≤ 2) = 0.48)`, value, "명", [`${above ? m + k * s : m - k * s}점은 평균에서 표준편차의 ${k}배만큼 떨어져 있으므로 확률은 0.5 − ${k === 1 ? 0.34 : 0.48} = ${tail}`, `${total} × ${tail} = ${value}명`], DECIMAL);
+      return ask(id, `학생 ${total}명의 점수가 평균 ${m}점, 표준편차 ${s}점인 정규분포를 따를 때, 점수가 ${above ? `${m + k * s}점 이상` : `${m - k * s}점 이하`}인 학생은 약 몇 명일까요? (P(0 ≤ Z ≤ 1) = 0.34, P(0 ≤ Z ≤ 2) = 0.48)`, value, "명", [`${above ? m + k * s : m - k * s}점은 평균에서 표준편차의 ${k}배만큼 떨어져 있으므로 확률은 0.5 − ${k === 1 ? 0.34 : 0.48} = ${tail}`, `${total} × ${tail} = ${value}명`], { ...DECIMAL, ...bellTail(k, above) });
     }),
     on("h", (id) => {
       const [root, sd] = [randomInt(2, 12), randomInt(1, 5)];
@@ -739,7 +746,7 @@ const HIGH3: Record<string, HighShape[]> = {
     }),
     on("mh", (id) => {
       const a = randomInt(2, 20);
-      return ask(id, `한 변이 ${a}cm인 정사각형의 각 변의 중점을 이어 정사각형을 그리고, 이 과정을 끝없이 되풀이해요. 처음 것까지 모든 정사각형의 넓이의 합은 몇 cm²일까요?`, 2 * a * a, "cm²", [`중점을 이은 정사각형의 넓이는 바로 앞 넓이의 1/2이므로 첫째항 ${a * a}, 공비 1/2인 등비급수예요.`, `${a * a} ÷ (1 − 1/2) = ${2 * a * a}cm²`]);
+      return ask(id, `한 변이 ${a}cm인 정사각형의 각 변의 중점을 이어 정사각형을 그리고, 이 과정을 끝없이 되풀이해요. 처음 것까지 모든 정사각형의 넓이의 합은 몇 cm²일까요?`, 2 * a * a, "cm²", [`중점을 이은 정사각형의 넓이는 바로 앞 넓이의 1/2이므로 첫째항 ${a * a}, 공비 1/2인 등비급수예요.`, `${a * a} ÷ (1 − 1/2) = ${2 * a * a}cm²`], nestedSquares(a));
     }),
     on("h", (id) => {
       const [k, a] = [randomInt(2, 9), nonZero(-9, 9)];
@@ -759,7 +766,7 @@ const HIGH3: Record<string, HighShape[]> = {
     on("h", (id) => {
       const [x, y, r] = pickFrom(TRIPLES.flatMap(([a, b, c]) => [[a, b, c], [b, a, c]]));
       const s = sign();
-      return askFraction(id, `원 x² + y² = ${r * r} 위의 점 ${vec(s * x, -s * y)}에서의 접선의 기울기는?`, x, y, ["양쪽을 x로 미분하면 2x + 2yy′ = 0이므로 y′ = −x/y", `−${paren(s * x)} ÷ ${paren(-s * y)} = ${fractionText(x, y)}`]);
+      return askFraction(id, `원 x² + y² = ${r * r} 위의 점 ${vec(s * x, -s * y)}에서의 접선의 기울기는?`, x, y, ["양쪽을 x로 미분하면 2x + 2yy′ = 0이므로 y′ = −x/y", `−${paren(s * x)} ÷ ${paren(-s * y)} = ${fractionText(x, y)}`], circleGraph(0, 0, r, [["P", s * x, -s * y]], { guides: [{ through: { x: s * x, y: -s * y }, slope: x / y }] }));
     }),
     on("h", (id) => {
       const [a, b, k] = [randomInt(1, 9), nonZero(-9, 9), nonZero(-3, 3)];
@@ -771,7 +778,7 @@ const HIGH3: Record<string, HighShape[]> = {
   "integration-technique": [
     on("em", (id) => {
       const [a, k] = [randomInt(1, 8), randomInt(1, 5)];
-      return askFraction(id, integralText(`${a === 1 ? "" : a}√x`, 0, k * k), 2 * a * k ** 3, 3, ["√x는 x의 1/2제곱이므로 부정적분은 2/3 × x√x", `${a === 1 ? "" : `${a} × `}2/3 × ${k ** 3} = ${fractionText(2 * a * k ** 3, 3)}`]);
+      return askFraction(id, integralText(`${a === 1 ? "" : a}√x`, 0, k * k), 2 * a * k ** 3, 3, ["√x는 x의 1/2제곱이므로 부정적분은 2/3 × x√x", `${a === 1 ? "" : `${a} × `}2/3 × ${k ** 3} = ${fractionText(2 * a * k ** 3, 3)}`], graph({ curve: { type: "root", a: a * a, b: 0, c: 0 }, x: [-0.15 * k * k, 1.25 * k * k], shade: [0, k * k] }));
     }),
     on("mh", (id) => {
       const [a, n] = [randomInt(1, 12), randomInt(1, 4)];
@@ -792,36 +799,36 @@ const HIGH3: Record<string, HighShape[]> = {
   conic: [
     on("e", (id) => {
       const q = nonZero(-9, 9);
-      return ask(id, `초점이 F(${num(q)}, 0)이고 준선이 x = ${num(-q)}인 포물선의 방정식은 y² = kx예요. k의 값은?`, 4 * q, "", ["초점이 (p, 0)이고 준선이 x = −p인 포물선은 y² = 4px", `k = 4 × ${paren(q)} = ${num(4 * q)}`], SIGNED);
+      return ask(id, `초점이 F(${num(q)}, 0)이고 준선이 x = ${num(-q)}인 포물선의 방정식은 y² = kx예요. k의 값은?`, 4 * q, "", ["초점이 (p, 0)이고 준선이 x = −p인 포물선은 y² = 4px", `k = 4 × ${paren(q)} = ${num(4 * q)}`], { ...SIGNED, ...parabolaGraph("x", q, { guides: [{ x: -q }] }) });
     }),
     on("em", (id) => {
       const [x, y] = draw(() => [randomInt(2, 12), randomInt(2, 12)], ([u, v]) => u !== v);
       const long = coin();
       const half = long ? Math.max(x, y) : Math.min(x, y);
-      return ask(id, `타원 x²/${x * x} + y²/${y * y} = 1의 ${long ? "장축" : "단축"}의 길이는?`, 2 * half, "", [`축의 길이는 2 × ${x} = ${2 * x}, 2 × ${y} = ${2 * y}`, `${long ? "긴 쪽이 장축" : "짧은 쪽이 단축"}이므로 ${2 * half}`]);
+      return ask(id, `타원 x²/${x * x} + y²/${y * y} = 1의 ${long ? "장축" : "단축"}의 길이는?`, 2 * half, "", [`축의 길이는 2 × ${x} = ${2 * x}, 2 × ${y} = ${2 * y}`, `${long ? "긴 쪽이 장축" : "짧은 쪽이 단축"}이므로 ${2 * half}`], centerGraph("ellipse", x, y, false, { points: undefined }));
     }),
     on("mh", (id) => {
       const [q, a, b] = [nonZero(-6, 6), nonZero(-7, 7), nonZero(-7, 7)];
       const askX = coin();
       const value = askX ? a + q : b;
-      return ask(id, `포물선 (${minus(b, "y")})² = ${num(4 * q)}(${minus(a)})의 초점의 ${askX ? "x" : "y"}좌표는?`, value, "", [`포물선 y² = ${num(4 * q)}x를 x축의 방향으로 ${num(a)}만큼, y축의 방향으로 ${num(b)}만큼 평행이동한 거예요.`, `초점 (${num(q)}, 0)은 ${vec(a + q, b)}${p(b, "으로/로")} 옮겨지므로 ${num(value)}`], SIGNED);
+      return ask(id, `포물선 (${minus(b, "y")})² = ${num(4 * q)}(${minus(a)})의 초점의 ${askX ? "x" : "y"}좌표는?`, value, "", [`포물선 y² = ${num(4 * q)}x를 x축의 방향으로 ${num(a)}만큼, y축의 방향으로 ${num(b)}만큼 평행이동한 거예요.`, `초점 (${num(q)}, 0)은 ${vec(a + q, b)}${p(b, "으로/로")} 옮겨지므로 ${num(value)}`], { ...SIGNED, ...graph({ curve: { type: "parabola", axis: "x", p: q, at: { x: a, y: b } }, x: [Math.min(0, a - Math.abs(q)) - 1, Math.max(0, a + Math.abs(q)) + 1].map((w) => w + 2 * q) as [number, number], y: [Math.min(0, b - 3 * Math.abs(q)) - 1, Math.max(0, b + 3 * Math.abs(q)) + 1], equal: true, points: [{ x: a + q, y: b, label: "F" }] }) });
     }),
     on("h", (id) => {
       const [x, y, a] = pickFrom(TRIPLES);
       const [b, c] = shuffle([x, y]);
-      if (coin()) return ask(id, `타원 x²/${a * a} + y²/${b * b} = 1의 두 초점 F, F′과 타원 위의 점 P를 이은 삼각형 PFF′의 둘레의 길이는?`, 2 * a + 2 * c, "", [`PF + PF′ = 2 × ${a} = ${2 * a}, FF′ = 2 × √(${a * a} − ${b * b}) = ${2 * c}`, `${2 * a} + ${2 * c} = ${2 * a + 2 * c}`]);
-      return ask(id, `두 점 F(${c}, 0), F′(−${c}, 0)에서의 거리의 합이 ${2 * a}인 타원이 x²/${a * a} + y²/k = 1일 때, 양수 k의 값은?`, b * b, "", [`2a = ${2 * a}이므로 a = ${a}, 초점에서 c = ${c}`, `k = a² − c² = ${a * a} − ${c * c} = ${b * b}`]);
+      if (coin()) return ask(id, `타원 x²/${a * a} + y²/${b * b} = 1의 두 초점 F, F′과 타원 위의 점 P를 이은 삼각형 PFF′의 둘레의 길이는?`, 2 * a + 2 * c, "", [`PF + PF′ = 2 × ${a} = ${2 * a}, FF′ = 2 × √(${a * a} − ${b * b}) = ${2 * c}`, `${2 * a} + ${2 * c} = ${2 * a + 2 * c}`], focusTriangle(a, b));
+      return ask(id, `두 점 F(${c}, 0), F′(−${c}, 0)에서의 거리의 합이 ${2 * a}인 타원이 x²/${a * a} + y²/k = 1일 때, 양수 k의 값은?`, b * b, "", [`2a = ${2 * a}이므로 a = ${a}, 초점에서 c = ${c}`, `k = a² − c² = ${a * a} − ${c * c} = ${b * b}`], centerGraph("ellipse", a, b, true));
     }),
   ],
   vector: [
     on("e", (id) => {
       const [A, B] = [[nonZero(-7, 7), nonZero(-7, 7)], [nonZero(-7, 7), nonZero(-7, 7)]];
       const i = randomInt(0, 1);
-      return ask(id, `두 점 A${vec(...A)}, B${vec(...B)}에 대하여 A에서 B로 향하는 벡터의 ${i ? "y" : "x"}성분은?`, B[i] - A[i], "", ["끝점의 좌표에서 시작점의 좌표를 빼요.", `${num(B[i])} − ${paren(A[i])} = ${num(B[i] - A[i])}`], SIGNED);
+      return ask(id, `두 점 A${vec(...A)}, B${vec(...B)}에 대하여 A에서 B로 향하는 벡터의 ${i ? "y" : "x"}성분은?`, B[i] - A[i], "", ["끝점의 좌표에서 시작점의 좌표를 빼요.", `${num(B[i])} − ${paren(A[i])} = ${num(B[i] - A[i])}`], { ...SIGNED, ...{ visual: { kind: "vectors" as const, arrows: [{ x: B[0] - A[0], y: B[1] - A[1], from: { x: A[0], y: A[1] }, label: "B", result: true }], spots: [{ x: A[0], y: A[1], label: "A" }], axes: true } } });
     }),
     on("m", (id) => {
       const [x, y, u, v, t] = [nonZero(-5, 5), nonZero(-5, 5), nonZero(-4, 4), nonZero(-4, 4), pickFrom([-3, -2, 2, 3, 4])];
-      return ask(id, `점 A${vec(x, y)}${p(y, "을/를")} 지나고 벡터 u = ${vec(u, v)}에 평행한 직선이 점 (${num(x + t * u)}, k)를 지날 때, k의 값은?`, y + t * v, "", [`x좌표가 ${num(t * u)}만큼 변했으므로 벡터 u의 ${num(t)}배만큼 움직였어요.`, `k = ${num(y)}${joinTerm(t * v)} = ${num(y + t * v)}`], SIGNED);
+      return ask(id, `점 A${vec(x, y)}${p(y, "을/를")} 지나고 벡터 u = ${vec(u, v)}에 평행한 직선이 점 (${num(x + t * u)}, k)를 지날 때, k의 값은?`, y + t * v, "", [`x좌표가 ${num(t * u)}만큼 변했으므로 벡터 u의 ${num(t)}배만큼 움직였어요.`, `k = ${num(y)}${joinTerm(t * v)} = ${num(y + t * v)}`], { ...SIGNED, ...{ visual: { kind: "vectors" as const, arrows: [{ x: u, y: v, label: "u" }], spots: [{ x, y, label: "A" }], dashes: [[{ x: x - Math.sign(t) * u, y: y - Math.sign(t) * v }, { x: x + t * u, y: y + t * v }]] as [Point, Point][], axes: true } } });
     }),
     on("mh", (id) => {
       const [u, v] = draw(() => [nonZero(-5, 5), nonZero(-5, 5)], ([x, y]) => Math.abs(x) !== Math.abs(y));
@@ -836,7 +843,7 @@ const HIGH3: Record<string, HighShape[]> = {
     on("h", (id) => {
       const [m, n, s] = draw(() => [randomInt(2, 8), randomInt(2, 8), randomInt(1, 15)], ([x, y, z]) => z > Math.abs(x - y) && z < x + y && (z * z - x * x - y * y) % 2 === 0);
       const value = (s * s - m * m - n * n) / 2;
-      return ask(id, `|a| = ${m}, |b| = ${n}, |a + b| = ${s}일 때, 내적 a·b의 값은?`, value, "", ["|a + b|² = |a|² + 2a·b + |b|²", `${s * s} = ${m * m} + 2a·b + ${n * n}이므로 a·b = ${num(value)}`], SIGNED);
+      return ask(id, `|a| = ${m}, |b| = ${n}, |a + b| = ${s}일 때, 내적 a·b의 값은?`, value, "", ["|a + b|² = |a|² + 2a·b + |b|²", `${s * s} = ${m * m} + 2a·b + ${n * n}이므로 a·b = ${num(value)}`], { ...SIGNED, ...parallelogram([m, 0], [value / m, Math.sqrt(n * n - (value / m) ** 2)], ["a", "b", "a + b"], false) });
     }),
   ],
   "space-coordinate": [
@@ -844,19 +851,23 @@ const HIGH3: Record<string, HighShape[]> = {
       const times = randomInt(1, 3);
       const [x, y, z, diagonal] = pickFrom(BOXES).map((v) => v * times);
       const edges = shuffle([x, y, z]);
-      return ask(id, `세 모서리의 길이가 ${edges.map(cm).join(", ")}인 직육면체의 대각선의 길이는 몇 cm일까요?`, diagonal, "cm", ["대각선의 길이 = √(가로² + 세로² + 높이²)", `√(${edges.map((v) => v * v).join(" + ")}) = ${cm(diagonal)}`]);
+      return ask(id, `세 모서리의 길이가 ${edges.map(cm).join(", ")}인 직육면체의 대각선의 길이는 몇 cm일까요?`, diagonal, "cm", ["대각선의 길이 = √(가로² + 세로² + 높이²)", `√(${edges.map((v) => v * v).join(" + ")}) = ${cm(diagonal)}`], cuboid(edges));
     }),
     on("m", (id) => {
       const [x, y, far] = pickFrom(TRIPLES);
       const pair = shuffle([x, y]).map((v) => v * sign());
       const [i, own] = [randomInt(0, 2), nonZero(-9, 9)];
+      // 그림에서 P와 수선의 발이 겹쳐 보이면 부호를 뒤집는다
+      const offset = [...pair];
+      offset.splice(i, 0, 0);
+      if (!apart([0, 0, 0], offset as Spot, 0.35 * far)) pair[0] *= -1;
       const P = [...pair];
       P.splice(i, 0, own);
-      return ask(id, `좌표공간에서 점 P${vec(...P)}${p(P[2], "과/와")} ${"xyz"[i]}축 사이의 거리는?`, far, "", [`${"xyz"[i]}축에 내린 수선의 발은 ${"xyz"[i]}좌표만 같으므로 나머지 두 좌표로 거리를 구해요.`, `√(${pair[0] ** 2} + ${pair[1] ** 2}) = ${far}`]);
+      return ask(id, `좌표공간에서 점 P${vec(...P)}${p(P[2], "과/와")} ${"xyz"[i]}축 사이의 거리는?`, far, "", [`${"xyz"[i]}축에 내린 수선의 발은 ${"xyz"[i]}좌표만 같으므로 나머지 두 좌표로 거리를 구해요.`, `√(${pair[0] ** 2} + ${pair[1] ** 2}) = ${far}`], axisDistance(P as Spot, i));
     }),
     on("mh", (id) => {
       const [S, length] = [2 * randomInt(2, 30), coin()];
-      return ask(id, length ? `길이가 ${S}cm인 선분이 평면 α와 이루는 각의 크기가 60°일 때, 이 선분의 α 위로의 정사영의 길이는 몇 cm일까요?` : `평면 α와 이루는 각의 크기가 60°인 평면 위에 넓이가 ${S}cm²인 도형이 있어요. 이 도형의 α 위로의 정사영의 넓이는 몇 cm²일까요?`, S / 2, length ? "cm" : "cm²", [`정사영의 ${length ? "길이 = 선분의 길이" : "넓이 = 도형의 넓이"} × cos θ`, `${S} × 1/2 = ${S / 2}${length ? "cm" : "cm²"}`]);
+      return ask(id, length ? `길이가 ${S}cm인 선분이 평면 α와 이루는 각의 크기가 60°일 때, 이 선분의 α 위로의 정사영의 길이는 몇 cm일까요?` : `평면 α와 이루는 각의 크기가 60°인 평면 위에 넓이가 ${S}cm²인 도형이 있어요. 이 도형의 α 위로의 정사영의 넓이는 몇 cm²일까요?`, S / 2, length ? "cm" : "cm²", [`정사영의 ${length ? "길이 = 선분의 길이" : "넓이 = 도형의 넓이"} × cos θ`, `${S} × 1/2 = ${S / 2}${length ? "cm" : "cm²"}`], shadow(S, length));
     }),
     on("h", (id) => {
       const [x, y, r] = pickFrom(TRIPLES);
@@ -865,7 +876,7 @@ const HIGH3: Record<string, HighShape[]> = {
       const C = Array.from({ length: 3 }, () => nonZero(-6, 6));
       C[i] = depth * sign();
       const parts = C.map((v, j) => `(${minus(v, "xyz"[j])})²`).join(" + ");
-      return ask(id, `구 ${parts} = ${r * r}${p(r * r, "과/와")} ${["yz평면", "zx평면", "xy평면"][i]}이 만나서 생기는 원의 반지름은?`, radius, "", [`구의 중심 ${vec(...C)}${p(C[2], "과/와")} 평면 사이의 거리는 ${depth}`, `√(${r * r} − ${depth * depth}) = ${radius}`]);
+      return ask(id, `구 ${parts} = ${r * r}${p(r * r, "과/와")} ${["yz평면", "zx평면", "xy평면"][i]}이 만나서 생기는 원의 반지름은?`, radius, "", [`구의 중심 ${vec(...C)}${p(C[2], "과/와")} 평면 사이의 거리는 ${depth}`, `√(${r * r} − ${depth * depth}) = ${radius}`], slicedBall());
     }),
   ],
 };

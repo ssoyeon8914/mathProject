@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Graph, curveValue, GRAPH_SIZE, graphLayout, tracePoints } from "@/lib/graph";
+import { type Graph, curveValue, GRAPH_SIZE, graphLayout, isFunction, tracePoints } from "@/lib/graph";
 import { formula, valueOf } from "@/lib/problems/formula-reader";
 import { HIGH1_GENERATORS } from "@/lib/problems/generators-high";
 import { HIGH2_GENERATORS } from "@/lib/problems/generators-high2";
@@ -30,7 +30,7 @@ describe("그래프 그림", () => {
     for (const id of TOPICS.filter((t) => t !== "conic")) {
       eachGraph(id, ({ curve, x: [from, to] }, t) => {
         const text = (t.match(/(?:이차부등식|부등식|방정식) (.+?) [<>≤=]/) ?? t.match(/(?:f\(x\)|y) = ([^가-힣,?]+)/) ?? t.match(/∫ \((.+)\) dx/) ?? t.match(/속도가 (.+?)(?:이에요|예요)/))![1];
-        if (curve.type === "parabola" || curve.type === "ellipse" || curve.type === "hyperbola") throw new Error("함수가 아니다");
+        if (!isFunction(curve)) throw new Error("함수가 아니다");
         for (const share of [0.07, 0.31, 0.58, 0.83, 0.99]) {
           const x = from + (to - from) * share;
           const [drawn, written] = [curveValue(curve, x), formula(text)({ x, t: x })];

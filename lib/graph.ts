@@ -11,12 +11,16 @@ export type GraphCurve =
   | { type: "root"; a: number; b: number; c: number }
   /** y = a sin bx + c 또는 y = a cos bx + c */
   | { type: "wave"; fn: "sin" | "cos"; a: number; b: number; c: number }
-  /** y = base^(x + shift) */
-  | { type: "exp"; base: number; shift: number }
-  /** y = log_base (x + shift) */
-  | { type: "log"; base: number; shift: number }
-  /** axis가 x이면 y² = 4px, y이면 x² = 4py */
-  | { type: "parabola"; axis: "x" | "y"; p: number }
+  /** y = base^(x + shift) + up */
+  | { type: "exp"; base: number; shift: number; up?: number }
+  /** y = log_base (x + shift) + up */
+  | { type: "log"; base: number; shift: number; up?: number }
+  /** 평균 mean, 표준편차 1인 정규분포 곡선 */
+  | { type: "bell"; mean: number }
+  /** axis가 x이면 y² = 4px, y이면 x² = 4py. at은 꼭짓점 */
+  | { type: "parabola"; axis: "x" | "y"; p: number; at?: Point }
+  /** 중심이 (x, y)이고 반지름이 r인 원 */
+  | { type: "circle"; x: number; y: number; r: number }
   /** x²/a² + y²/b² = 1 */
   | { type: "ellipse"; a: number; b: number }
   /** x²/a² − y²/b² = 1 */
@@ -39,10 +43,13 @@ export type Graph = {
   segments?: [Point, Point][];
   /** 이 구간에서 곡선과 x축 사이를 칠한다 */
   shade?: [number, number];
+  /** 칠하는 부분의 다른 쪽 경계(높은 차수부터 적은 계수). 비우면 x축 */
+  shadeTo?: number[];
   axes?: [string, string];
 };
 
-type FunctionCurve = Exclude<GraphCurve, { type: "parabola" | "ellipse" | "hyperbola" }>;
+export type FunctionCurve = Exclude<GraphCurve, { type: "parabola" | "ellipse" | "hyperbola" | "circle" }>;
+export const isFunction = (curve: GraphCurve): curve is FunctionCurve => !["parabola", "ellipse", "hyperbola", "circle"].includes(curve.type);
 
 /** 함수의 값. 정의되지 않은 곳은 NaN이나 무한대 */
 export function curveValue(curve: FunctionCurve, x: number): number {
@@ -56,9 +63,11 @@ export function curveValue(curve: FunctionCurve, x: number): number {
     case "wave":
       return curve.a * Math[curve.fn](curve.b * x) + curve.c;
     case "exp":
-      return curve.base ** (x + curve.shift);
+      return curve.base ** (x + curve.shift) + (curve.up ?? 0);
     case "log":
-      return Math.log(x + curve.shift) / Math.log(curve.base);
+      return Math.log(x + curve.shift) / Math.log(curve.base) + (curve.up ?? 0);
+    case "bell":
+      return Math.exp(-((x - curve.mean) ** 2) / 2);
   }
 }
 
@@ -68,19 +77,26 @@ const steps = (from: number, to: number) => Array.from({ length: SAMPLES + 1 }, 
 /** 곡선을 이어진 조각들로 나눈 점들 */
 export function tracePoints(curve: GraphCurve, [from, to]: [number, number], [low, high]: [number, number]): Point[][] {
   if (curve.type === "ellipse") return [steps(0, 2 * Math.PI).map((t) => ({ x: curve.a * Math.cos(t), y: curve.b * Math.sin(t) }))];
+  if (curve.type === "circle") return [steps(0, 2 * Math.PI).map((t) => ({ x: curve.x + curve.r * Math.cos(t), y: curve.y + curve.r * Math.sin(t) }))];
   if (curve.type === "parabola") {
-    const reach = curve.axis === "x" ? Math.max(-low, high) : Math.max(-from, to);
+    const { x: h, y: k } = curve.at ?? { x: 0, y: 0 };
+    const reach = curve.axis === "x" ? Math.max(k - low, high - k) : Math.max(h - from, to - h);
     const side = (s: number) => (s * s) / (4 * curve.p);
-    return [steps(-reach, reach).map((s) => (curve.axis === "x" ? { x: side(s), y: s } : { x: s, y: side(s) }))];
+    return [steps(-reach, reach).map((s) => (curve.axis === "x" ? { x: h + side(s), y: k + s } : { x: h + s, y: k + side(s) }))];
   }
   if (curve.type === "hyperbola") {
     const reach = Math.asinh(Math.max(-low, high) / curve.b);
     return [1, -1].map((side) => steps(-reach, reach).map((t) => ({ x: side * curve.a * Math.cosh(t), y: curve.b * Math.sinh(t) })));
   }
   // 정의역이 시작하는 곳을 꼭 넣어 곡선이 잘려 보이지 않게 한다
-  const start = curve.type === "root" ? Math.max(from, -curve.b / curve.a) : curve.type === "log" ? Math.max(from, -curve.shift + (to + curve.shift) * 1e-4) : from;
-  const parts = curve.type === "rational" ? [[start, curve.p - 1e-3], [curve.p + 1e-3, to]] : [[start, to]];
-  return parts.filter(([a, b]) => a < b).map(([a, b]) => steps(a, b).map((x) => ({ x, y: curveValue(curve, x) })));
+  const start = curve.type === "root" && curve.a > 0 ? Math.max(from, -curve.b / curve.a) : curve.type === "log" ? Math.max(from, -curve.shift + (to + curve.shift) * 1e-4) : from;
+  const end = curve.type === "root" && curve.a < 0 ? Math.min(to, -curve.b / curve.a) : to;
+  const parts = curve.type === "rational" ? [[start, curve.p - 1e-3], [curve.p + 1e-3, to]] : [[start, end]];
+  return parts.filter(([a, b]) => a < b).map(([a, b]) => steps(a, b).map((x) => {
+    const y = curveValue(curve, x);
+    // 정의역의 끝에서는 반올림 오차로 근호 안이 음수가 될 수 있다
+    return { x, y: curve.type === "root" && Number.isNaN(y) ? curve.c : y };
+  }));
 }
 
 export const GRAPH_SIZE = { width: 300, height: 210 };
