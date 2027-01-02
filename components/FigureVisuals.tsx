@@ -179,3 +179,44 @@ export function RightTriangle({ width, height, labels }: { width: number; height
     </Figure>
   );
 }
+
+const SPINNER_COLORS: Record<string, string> = { 빨강: "#ff8787", 파랑: "#74c0fc", 노랑: "#ffe066" };
+
+/** 똑같이 나눈 회전판. 색을 구별하기 어려워도 풀 수 있게 칸마다 색 이름 첫 글자를 쓴다 */
+export function Spinner({ sectors }: { sectors: string[] }) {
+  const center = { x: 100, y: 105 };
+  const size = 360 / sectors.length;
+  return (
+    <Figure label={`회전판: ${sectors.join(", ")}`} viewBox="0 0 200 200" narrow>
+      {sectors.map((color, i) => {
+        const from = toward(center, i * size, 88);
+        const to = toward(center, (i + 1) * size, 88);
+        return (
+          <g key={i}>
+            <path d={`M${center.x} ${center.y} L${from.x} ${from.y} A88 88 0 0 0 ${to.x} ${to.y} Z`} fill={SPINNER_COLORS[color]} stroke={INK} strokeWidth="2" />
+            <Label at={toward(center, (i + 0.5) * size, 62)}>{color[0]}</Label>
+          </g>
+        );
+      })}
+      <circle cx={center.x} cy={center.y} r="6" fill={INK} />
+      <path d="M100 30 L90 6 H110 Z" fill={INK} />
+    </Figure>
+  );
+}
+
+/** ㄱ자 도형: 길이를 적은 변으로 넓이를 구할 수 있게 큰 직사각형과 잘라 낸 부분의 길이를 모두 적는다 */
+export function LShape({ width, height, cutWidth, cutHeight }: { width: number; height: number; cutWidth: number; cutHeight: number }) {
+  const scale = Math.min(200 / width, 130 / height);
+  const [w, h, cw, ch] = [width, height, cutWidth, cutHeight].map((n) => n * scale);
+  const [left, top] = [150 - w / 2, 22];
+  return (
+    <Figure label="직사각형의 한쪽 모퉁이를 잘라 낸 도형" viewBox="0 0 300 180">
+      <path d={`M${left} ${top} h${w - cw} v${ch} h${cw} v${h - ch} h${-w} Z`} fill="#e7f5ff" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d={`M${left + w - cw} ${top} h${cw} v${ch}`} fill="none" stroke={INK} strokeDasharray="4 3" />
+      <Label at={{ x: left + w / 2, y: top + h + 14 }} size={12}>{width}cm</Label>
+      <Label at={{ x: left - 22, y: top + h / 2 }} size={12}>{height}cm</Label>
+      <Label at={{ x: left + w - cw / 2, y: top - 11 }} size={12}>{cutWidth}cm</Label>
+      <Label at={{ x: left + w + 22, y: top + ch / 2 }} size={12}>{cutHeight}cm</Label>
+    </Figure>
+  );
+}

@@ -31,6 +31,8 @@ export function toSpeechText(prompt: string): string {
     .replace(/—/g, ", ")
     .replace(/cm²/g, "제곱센티미터")
     .replace(/cm³/g, "세제곱센티미터")
+    .replace(/m²/g, "제곱미터")
+    .replace(/m³/g, "세제곱미터")
     // 지수: x³ → "x의 3제곱", (x²)³ → "(x의 2제곱)의 3제곱"
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (s) => `의 ${[...s].map((ch) => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(ch)).join("")}제곱`)
     .replace(/\s+/g, " ")

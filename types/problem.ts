@@ -26,8 +26,15 @@ export type ProblemVisual =
   | { kind: "lengths"; items: LabeledValue[] }
   /** 자로 재기: from 눈금부터 to 눈금까지 놓인 연필 (cm) */
   | { kind: "ruler"; from: number; to: number }
-  /** dots: ○ 그래프 · histogram: 붙어 있는 막대(도수분포) */
-  | { kind: "chart"; style: "dots" | "histogram"; items: LabeledValue[] }
+  /**
+   * dots: ○ 그래프 · histogram: 붙어 있는 막대(도수분포) · pictograph: 그림그래프(큰 그림 10, 작은 그림 1)
+   * bars: 막대그래프 · line: 꺾은선그래프(step은 눈금 한 칸의 크기) · band: 띠그래프(값은 %)
+   */
+  | { kind: "chart"; style: "dots" | "histogram" | "pictograph" | "bars" | "line" | "band"; items: LabeledValue[]; unit?: string; step?: number }
+  /** 똑같이 나눈 회전판: 칸마다 색 이름 */
+  | { kind: "spinner"; sectors: string[] }
+  /** ㄱ자 도형: 큰 직사각형의 오른쪽 위에서 cutWidth × cutHeight를 잘라 낸 모양 (cm) */
+  | { kind: "lShape"; width: number; height: number; cutWidth: number; cutHeight: number }
   /** 좌표평면(−6~6): 점 하나와, 있으면 원점을 지나는 직선 y = slope·x */
   | { kind: "plane"; x: number; y: number; label: string; slope?: number }
   /** 평행선과 한 직선: given은 주어진 각, x는 동위각·엇각·같은 쪽 안쪽 각 */

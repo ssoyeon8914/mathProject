@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import type { LabeledValue, ProblemVisual as Visual } from "@/types/problem";
-import { Clock, Isosceles, Parallel, Plane, RightTriangle, Zigzag } from "@/components/FigureVisuals";
+import { Clock, Isosceles, LShape, Parallel, Plane, RightTriangle, Spinner, Zigzag } from "@/components/FigureVisuals";
 
 /** 그림이 있어야 풀 수 있는 문제인지 (나머지 그림은 풀이를 돕는 것) */
 export function needsPicture(visual: Visual): boolean {
-  return ["clock", "lengths", "ruler", "chart", "plane"].includes(visual.kind);
+  return ["clock", "lengths", "ruler", "chart", "plane", "spinner", "lShape"].includes(visual.kind);
 }
 
 /** 사과 하나. 누르면 몇 번째로 셌는지 숫자가 뜬다. */
@@ -248,6 +248,100 @@ function DotChart({ items }: { items: LabeledValue[] }) {
   );
 }
 
+/** 그림그래프: 큰 그림은 10, 작은 그림은 1 */
+function Pictograph({ items, unit }: { items: LabeledValue[]; unit: string }) {
+  const big = "h-6 w-6 rounded-full bg-brand";
+  const small = "h-3 w-3 rounded-full bg-brand-bright";
+  return (
+    <div>
+      <div className="flex flex-col divide-y divide-surface-line">
+        {items.map((item) => (
+          <div key={item.label} className="flex items-center gap-2 py-2">
+            <span className="w-16 shrink-0 text-right text-sm font-bold text-ink">{item.label}</span>
+            <div className="flex flex-wrap items-center gap-1">
+              {Array.from({ length: Math.floor(item.value / 10) }, (_, i) => (
+                <span key={`b${i}`} className={big} />
+              ))}
+              {Array.from({ length: item.value % 10 }, (_, i) => (
+                <span key={`s${i}`} className={small} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 flex items-center justify-end gap-1.5 text-xs font-bold text-ink/70">
+        <span className={big} /> 10{unit} <span className={`ml-2 ${small}`} /> 1{unit}
+      </p>
+    </div>
+  );
+}
+
+/** 막대그래프·꺾은선그래프: 눈금 한 칸은 step */
+function AxisChart({ style, items, unit, step }: { style: "bars" | "line"; items: LabeledValue[]; unit: string; step: number }) {
+  const rows = Math.max(...items.map((i) => i.value)) / step + 1;
+  const slot = 270 / items.length;
+  const x = (i: number) => 40 + slot * (i + 0.5);
+  const y = (v: number) => 165 - (v / step / rows) * 140;
+  return (
+    <svg viewBox="0 0 320 190" className="w-full" role="img" aria-label={style === "bars" ? "막대그래프" : "꺾은선그래프"}>
+      {Array.from({ length: rows + 1 }, (_, r) => (
+        <g key={r}>
+          <line x1="40" x2="310" y1={y(r * step)} y2={y(r * step)} stroke={r ? "#dde2ee" : "#26283b"} />
+          <text x="34" y={y(r * step) + 4} textAnchor="end" fontSize="10" fill="#26283b">
+            {r * step}
+          </text>
+        </g>
+      ))}
+      {style === "bars" ? (
+        items.map((item, i) => (
+          <rect key={item.label} x={x(i) - 15} y={y(item.value)} width="30" height={y(0) - y(item.value)} className="fill-brand-bright" />
+        ))
+      ) : (
+        <>
+          <polyline points={items.map((item, i) => `${x(i)},${y(item.value)}`).join(" ")} fill="none" className="stroke-brand" strokeWidth="2.5" />
+          {items.map((item, i) => (
+            <circle key={item.label} cx={x(i)} cy={y(item.value)} r="4" className="fill-brand" />
+          ))}
+        </>
+      )}
+      {items.map((item, i) => (
+        <text key={item.label} x={x(i)} y="182" textAnchor="middle" fontSize="12" fontWeight="700" fill="#26283b">
+          {item.label}
+        </text>
+      ))}
+      <text x="4" y="12" fontSize="10" fill="#26283b">({unit})</text>
+    </svg>
+  );
+}
+
+/** 띠그래프: 전체 100%를 항목 비율대로 나눈 띠 */
+function Band({ items }: { items: LabeledValue[] }) {
+  const colors = ["#a5d8ff", "#ffec99", "#b2f2bb", "#ffc9c9"];
+  return (
+    <div className="flex h-16 w-full overflow-hidden rounded-lg border-2 border-ink" role="img" aria-label="띠그래프">
+      {items.map((item, i) => (
+        <div
+          key={item.label}
+          className="flex flex-col items-center justify-center border-r-2 border-ink text-xs leading-tight font-bold text-ink last:border-r-0"
+          style={{ width: `${item.value}%`, background: colors[i % colors.length] }}
+        >
+          <span>{item.label}</span>
+          <span>{item.value}%</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Chart({ visual }: { visual: Extract<Visual, { kind: "chart" }> }) {
+  const { style, items, unit = "", step = 1 } = visual;
+  if (style === "dots") return <DotChart items={items} />;
+  if (style === "histogram") return <Histogram items={items} />;
+  if (style === "pictograph") return <Pictograph items={items} unit={unit} />;
+  if (style === "band") return <Band items={items} />;
+  return <AxisChart style={style} items={items} unit={unit} step={step} />;
+}
+
 /** 히스토그램: label은 계급의 시작 값, 계급의 크기는 모두 같다 */
 function Histogram({ items }: { items: LabeledValue[] }) {
   const top = Math.max(...items.map((i) => i.value));
@@ -289,7 +383,11 @@ export function ProblemVisual({ visual }: { visual: Visual }) {
       {visual.kind === "blocks" && <Blocks hundreds={visual.hundreds} tens={visual.tens} ones={visual.ones} />}
       {visual.kind === "lengths" && <Lengths items={visual.items} />}
       {visual.kind === "ruler" && <Ruler from={visual.from} to={visual.to} />}
-      {visual.kind === "chart" && (visual.style === "dots" ? <DotChart items={visual.items} /> : <Histogram items={visual.items} />)}
+      {visual.kind === "chart" && <Chart visual={visual} />}
+      {visual.kind === "spinner" && <Spinner sectors={visual.sectors} />}
+      {visual.kind === "lShape" && (
+        <LShape width={visual.width} height={visual.height} cutWidth={visual.cutWidth} cutHeight={visual.cutHeight} />
+      )}
       {visual.kind === "plane" && <Plane x={visual.x} y={visual.y} label={visual.label} slope={visual.slope} />}
       {visual.kind === "parallel" && <Parallel given={visual.given} x={visual.x} />}
       {visual.kind === "zigzag" && <Zigzag a={visual.a} b={visual.b} />}
