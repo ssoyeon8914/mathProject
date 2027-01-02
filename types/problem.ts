@@ -54,7 +54,9 @@ export type ProblemVisual =
   /** 상자그림 (0~20) */
   | { kind: "boxPlot"; min: number; q1: number; median: number; q3: number; max: number }
   /** 산점도: 국어(x)·영어(y) 점수 1~10점 */
-  | { kind: "scatter"; dots: { x: number; y: number }[] };
+  | { kind: "scatter"; dots: { x: number; y: number }[] }
+  /** 이름을 붙인 행렬들 */
+  | { kind: "matrix"; items: { name: string; rows: number[][] }[] };
 
 export type LabeledValue = { label: string; value: number };
 

@@ -6,7 +6,7 @@ export const dynamic = "force-static";
 /** 홈 화면에 설치하는 웹앱 정보 (PWA) */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "수학탐험 — 초등·중학 수학 연습",
+    name: "수학탐험 — 초등·중등·고등 수학 연습",
     short_name: "수학탐험",
     description: "학년·유형별로 수학 문제를 풀고 바로 채점받는 연습 앱",
     lang: "ko",

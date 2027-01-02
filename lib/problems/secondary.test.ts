@@ -76,7 +76,7 @@ describe("middle-school generators", () => {
 describe("secondary grades", () => {
   it("labels grades and lists only grades that have topics", () => {
     expect([1, 6, 7, 9, 10, 12].map((g) => gradeLabel(g as never))).toEqual(["1학년", "6학년", "중1", "중3", "고1", "고3"]);
-    expect(GRADES).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(GRADES).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     expect(isSecondary(7)).toBe(true);
     expect(isSecondary(6)).toBe(false);
     expect(areasForGrade(7)).toEqual(["number", "relation", "geometry", "data"]);
@@ -97,9 +97,10 @@ describe("secondary grades", () => {
     expect(open.filter((n) => needsEquation.includes(n.topic.id)).every((n) => !n.locked)).toBe(true);
   });
 
-  it("leaves something to start with in every area of 중2·중3, and in 중1 once integers are done", () => {
-    for (const grade of [8, 9] as const) {
-      expect(areasForGrade(grade)).toEqual(["number", "relation", "geometry", "data"]);
+  it("leaves something to start with in every area of 중2~고3, and in 중1 once integers are done", () => {
+    for (const grade of [8, 9, 10, 11, 12] as const) {
+      // 고2에는 자료와 가능성, 고3에는 수와 연산 단원이 없다
+      expect(areasForGrade(grade)).toEqual(["number", "relation", "geometry", "data"].filter((a) => !(grade === 11 && a === "data") && !(grade === 12 && a === "number")));
       for (const area of areasForGrade(grade)) {
         expect(buildAdventurePath(grade, area, [], []).some((n) => !n.locked), `${grade} ${area}`).toBe(true);
       }

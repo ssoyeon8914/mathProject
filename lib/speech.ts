@@ -7,7 +7,7 @@ import { josa } from "@/lib/problems/utils";
  * 예: "(−3) + 5" → "(마이너스 3) 더하기 5", "x − y" → "x 빼기 y"
  */
 export function toSpeechText(prompt: string): string {
-  return prompt
+  return readMathSymbols(prompt)
     .replace(/(\d+)과 (\d+)\/(\d+)/g, "$1과 $3분의 $2")
     .replace(/(\d+)와 (\d+)\/(\d+)/g, "$1와 $3분의 $2")
     .replace(/(\d+)\/√(\d+)/g, "루트 $2분의 $1")
@@ -37,15 +37,55 @@ export function toSpeechText(prompt: string): string {
     .replace(/π/g, "파이")
     .replace(/∠\s*/g, "각 ")
     .replace(/—/g, ", ")
+    .replace(/\//g, " 나누기 ")
+    .replace(/\s+/g, " ")
+    .replace(/\s+([,.?])/g, "$1")
+    .trim();
+}
+
+const SUPERSCRIPT = "⁰¹²³⁴⁵⁶⁷⁸⁹ˣⁿ⁺⁻";
+const SUBSCRIPT = "₀₁₂₃₄₅₆₇₈₉ₙₖ₊";
+const spell = (from: string, to: string) => (s: string) => [...s].map((ch) => to[from.indexOf(ch)]).join("");
+const readSuperscript = spell(SUPERSCRIPT, "0123456789xn+−");
+const readSubscript = spell(SUBSCRIPT, "0123456789nk+");
+const ROOTS: Record<string, string> = { "³": "세제곱근", "⁴": "네제곱근", "⁵": "다섯제곱근", "⁶": "여섯제곱근" };
+
+/** 글자처럼 생긴 수학 기호(지수·아래 첨자·로그·∑·∫·집합·그리스 문자)를 먼저 낱말로 바꾼다 */
+function readMathSymbols(text: string): string {
+  return text
     .replace(/cm²/g, "제곱센티미터")
     .replace(/cm³/g, "세제곱센티미터")
     .replace(/m²/g, "제곱미터")
     .replace(/m³/g, "세제곱미터")
-    // 지수: x³ → "x의 3제곱", (x²)³ → "(x의 2제곱)의 3제곱"
-    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (s) => `의 ${[...s].map((ch) => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(ch)).join("")}제곱`)
-    .replace(/\s+/g, " ")
-    .replace(/\s+([,.?])/g, "$1")
-    .trim();
+    .replace(/([³⁴⁵⁶])√/g, (_, n: string) => `${ROOTS[n]} `)
+    .replace(/f⁻¹/g, "f의 역함수 ")
+    .replace(/\blog([₀-₉]+) /g, (_, base: string) => `로그 ${readSubscript(base)}의 `)
+    .replace(/\bln\b/g, "자연로그")
+    // 지수: x³ → "x의 3제곱", (x²)³ → "(x의 2제곱)의 3제곱", 2ˣ⁺³ → "2의 (x + 3)제곱"
+    .replace(/\^\(([^)]*)\)/g, "의 ($1)제곱")
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹ˣⁿ⁺⁻]+/g, (s) => {
+      const power = readSuperscript(s);
+      if (/^−\d+$/.test(power)) return `의 마이너스 ${power.slice(1)}제곱`;
+      return /[+−]/.test(power) ? `의 (${power.replace(/[+−]/, " $& ")})제곱` : `의 ${power}제곱`;
+    })
+    // 아래 첨자: ₅P₂ → "5 P 2", aₙ₊₁ → "a n+1"
+    .replace(/([₀-₉]+)([PCHΠ])([₀-₉]+)/g, (_, n: string, kind: string, r: string) => `${readSubscript(n)} ${kind === "Π" ? "파이" : kind} ${readSubscript(r)}`)
+    .replace(/[₀-₉ₙₖ₊]+/g, (s) => ` ${readSubscript(s)}`)
+    .replace(/P\((\w)\|(\w)\)/g, "P($1 바 $2)")
+    .replace(/\|([^|]+)\|/g, (_, inner: string) => (/[xZ]/.test(inner) ? `절댓값 (${inner})` : `(${inner})의 크기`))
+    .replace(/(\w) ≠ (\S+)일 때/g, (_, name: string, value: string) => `${name}가 ${josa(value, "이/가")} 아닐 때`)
+    .replace(/\b([a-z])·([a-z])\b/g, "$1 점 $2")
+    .replace(/∑/g, "시그마")
+    .replace(/∫/g, "인테그랄")
+    .replace(/∘/g, " 합성 ")
+    .replace(/∩/g, " 교집합 ")
+    .replace(/∪/g, " 합집합 ")
+    .replace(/″/g, " 더블 프라임 ")
+    .replace(/′/g, " 프라임 ")
+    .replace(/…/g, "계속")
+    .replace(/α/g, "알파")
+    .replace(/β/g, "베타")
+    .replace(/θ/g, "세타");
 }
 
 /** "=" 앞말에 붙일 조사(은/는). 수는 읽는 소리(십일 → 은), 문자 x·y와 네모(□)는 받침이 없어 "는" */
