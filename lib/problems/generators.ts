@@ -5,6 +5,7 @@ import {
   formatFraction,
   josa,
   makeChoices,
+  pickFrom,
   randomInt,
   simplifyFraction,
   wholeNumberRange,
@@ -17,6 +18,7 @@ import { DATA_GENERATORS } from "./generators-data";
 import { SECONDARY_GENERATORS } from "./generators-secondary";
 import { EARLY_GENERATORS } from "./generators-early";
 import { MIDDLE_GENERATORS } from "./generators-middle";
+import { UPPER_SHAPES } from "./generators-upper";
 
 type Generator = (grade: Grade, difficulty: Difficulty) => Problem;
 
@@ -229,6 +231,15 @@ const GENERATORS: Record<string, Generator> = {
   ...MIDDLE_GENERATORS,
 };
 
+/** 초3~6에서 추가 문제 모양을 낼 비율. 나머지는 유형의 기본 모양이 나온다 */
+const EXTRA_SHAPE_SHARE = 0.6;
+
+/** 추가 문제 모양이 있는 유형·학년이면 기본 모양과 섞어 낸다 */
+function pickGenerator(topicId: string, grade: Grade, base: Generator): Generator {
+  const shapes = (UPPER_SHAPES[topicId] ?? []).filter((s) => s.grades.includes(grade));
+  return shapes.length > 0 && Math.random() < EXTRA_SHAPE_SHARE ? pickFrom(shapes).make : base;
+}
+
 export function generateProblem(
   topicId: string,
   grade: Grade,
@@ -238,7 +249,7 @@ export function generateProblem(
   if (!generator) {
     throw new Error(`Unknown topic: ${topicId}`);
   }
-  const problem = generator(grade, difficulty);
+  const problem = pickGenerator(topicId, grade, generator)(grade, difficulty);
   // 1~2학년 자연수 답은 보기 3개 중에서 고르게 한다 (유형이 직접 만든 보기가 있으면 그대로 쓴다)
   if (!problem.choices && grade <= CHOICE_MAX_GRADE && problem.inputType === "number" && /^\d+$/.test(problem.answer)) {
     problem.choices = makeChoices(Number(problem.answer));

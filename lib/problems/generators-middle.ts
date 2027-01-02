@@ -1,6 +1,6 @@
 /** 중1·중2 문제: 소인수분해·좌표·도형·통계 / 순환소수·식의 계산·부등식·닮음·피타고라스·확률 */
 import type { Difficulty, Grade, Problem } from "@/types/problem";
-import { createProblemId, formatFraction, gcd, josa, lcm, pickFrom, randomInt, shuffle, simplifyFraction } from "./utils";
+import { formatFraction, gcd, josa, lcm, makeStory as make, pickFrom, randomInt, shuffle, simplifyFraction } from "./utils";
 import { coef, joinTerm, nonZero, num, p, paren } from "./generators-secondary";
 
 type Generator = (grade: Grade, difficulty: Difficulty) => Problem;
@@ -13,22 +13,6 @@ function sup(n: number): string {
 /** 거듭제곱: 지수 1은 쓰지 않는다 */
 function power(base: string | number, exp: number): string {
   return exp === 1 ? String(base) : `${base}${sup(exp)}`;
-}
-
-/** 이 파일의 문제는 모두 글 배치이고 풀이 단계를 설명으로도 쓴다 */
-function make(
-  topicId: string,
-  fields: Pick<Problem, "prompt" | "answer"> & Partial<Problem> & { steps: string[] },
-): Problem {
-  return {
-    id: createProblemId(topicId),
-    topicId,
-    displayAnswer: fields.answer,
-    explanation: fields.steps.join(" "),
-    inputType: "number",
-    promptLayout: "story",
-    ...fields,
-  };
 }
 
 /** 난이도에 맞는 각도: 쉬움 10°, 보통 5°, 어려움 1° 단위 */

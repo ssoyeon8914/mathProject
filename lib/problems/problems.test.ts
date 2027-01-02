@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { checkAnswer, normalizeAnswerForDisplay, normalizeRawAnswer } from "@/lib/problems/checker";
-import { generateProblem, generateProblemSet } from "@/lib/problems/generators";
+import { GENERATORS, generateProblem, generateProblemSet } from "@/lib/problems/generators";
 import { problemKey } from "@/lib/merge";
 import { AREAS, TOPICS } from "@/lib/curriculum/topics";
 import { formatUserAnswer, josa, makeChoices, mixedNumberLabel } from "@/lib/problems/utils";
 import type { Difficulty, Grade } from "@/types/problem";
 
 const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
+
+/** 유형의 기본 모양만 만든다. 초3~6에 섞이는 추가 모양은 upper-shapes.test.ts에서 검사한다 */
+const baseProblem = (topicId: string, grade: Grade, d: Difficulty) => GENERATORS[topicId](grade, d);
 
 describe("normalizeRawAnswer", () => {
   it("strips spaces and converts full-width digits", () => {
@@ -82,7 +85,7 @@ describe("generateProblem", () => {
 
   it("keeps division exact", () => {
     for (let i = 0; i < 20; i++) {
-      const p = generateProblem("division", 4, "medium");
+      const p = baseProblem("division", 4, "medium");
       const match = p.prompt.match(/(\d+)\s*÷\s*(\d+)/);
       expect(match).not.toBeNull();
       if (match) {
@@ -103,7 +106,7 @@ describe("generateProblem", () => {
 
   it("keeps unit conversion answers consistent with prompts", () => {
     for (let i = 0; i < 20; i++) {
-      const p = generateProblem("unit-conversion", 4, "medium");
+      const p = baseProblem("unit-conversion", 4, "medium");
       expect(Number(p.answer)).toBeGreaterThan(0);
       expect(checkAnswer(p.answer, p.answer, "number")).toBe(true);
     }
@@ -154,7 +157,7 @@ describe("2022 개정 교육과정 커버리지", () => {
       "fraction-div",
     ]) {
       for (let i = 0; i < 20; i++) {
-        const p = generateProblem(id, 5, "medium");
+        const p = baseProblem(id, 5, "medium");
         expect(p.inputType).toBe("fraction");
         expect(p.answer).toMatch(/^\d+\/\d+$/);
         expect(checkAnswer(p.answer, p.answer, "fraction")).toBe(true);
@@ -176,7 +179,7 @@ describe("2022 개정 교육과정 커버리지", () => {
 
   it("average equals sum divided by count and is exact", () => {
     for (let i = 0; i < 30; i++) {
-      const p = generateProblem("average", 6, "medium");
+      const p = baseProblem("average", 6, "medium");
       const list = p.prompt
         .split("의 평균")[0]
         .split(",")
@@ -190,7 +193,7 @@ describe("2022 개정 교육과정 커버리지", () => {
 
   it("mixed calculation respects operator precedence", () => {
     for (let i = 0; i < 30; i++) {
-      const p = generateProblem("mixed-calc", 5, "medium");
+      const p = baseProblem("mixed-calc", 5, "medium");
       expect(Number.isInteger(Number(p.answer))).toBe(true);
       expect(Number(p.answer)).toBeGreaterThanOrEqual(0);
       // 해설은 계산 순서를 단계별로 보여 주고, 식에 없는 ( ) 안내를 붙이지 않는다
@@ -210,7 +213,7 @@ describe("2022 개정 교육과정 커버리지", () => {
 
   it("symmetry answers need one step beyond the given number", () => {
     for (let i = 0; i < 300; i++) {
-      const p = generateProblem("symmetry", 5, "medium");
+      const p = baseProblem("symmetry", 5, "medium");
       const given = [...p.prompt.matchAll(/(\d+)(cm|°)/g)].map((m) => Number(m[1]));
       const answer = Number(p.answer);
       expect(given).not.toContain(answer); // 주어진 수가 곧 답이 아니다
@@ -230,8 +233,10 @@ describe("2022 개정 교육과정 커버리지", () => {
 
   it("decimal topics expose the decimal keypad", () => {
     for (const id of ["decimal-add", "decimal-sub", "decimal-mul", "decimal-div"]) {
-      const p = generateProblem(id, id.startsWith("decimal-a") || id === "decimal-sub" ? 4 : 5, "medium");
-      expect(p.allowDecimalInput).toBe(true);
+      for (const grade of TOPICS.find((t) => t.id === id)!.grades) for (let i = 0; i < 100; i++) {
+        const p = generateProblem(id, grade, "medium");
+        expect(p.allowDecimalInput, p.prompt).toBe(true); // 정답이 자연수여도 자판 모양으로 힌트를 주지 않는다
+      }
     }
   });
 
@@ -252,7 +257,7 @@ describe("2022 개정 교육과정 커버리지", () => {
 
   it("possibility answers are 0, 0.5, or 1", () => {
     for (let i = 0; i < 20; i++) {
-      const p = generateProblem("possibility", 6, "easy");
+      const p = baseProblem("possibility", 6, "easy");
       expect(["0", "0.5", "1"]).toContain(p.answer);
     }
   });
@@ -330,7 +335,7 @@ describe("wording and units", () => {
 
   it("shows units on word-problem and shape-count answers", () => {
     for (let i = 0; i < 200; i++) {
-      for (const p of [generateProblem("word-problem", 4, "medium"), generateProblem("geometry", 2, "easy")]) {
+      for (const p of [baseProblem("word-problem", 4, "medium"), generateProblem("geometry", 2, "easy")]) {
         expect(p.displayAnswer, p.prompt).toMatch(/\d(개|장|쪽|원)$/);
       }
     }
@@ -341,7 +346,7 @@ describe("fraction-decimal mixed numbers", () => {
   it("converts mixed numbers with the right particle and value", () => {
     let seen = 0;
     for (let i = 0; i < 300; i++) {
-      const p = generateProblem("fraction-decimal", 5, "easy");
+      const p = baseProblem("fraction-decimal", 5, "easy");
       const m = p.prompt.match(/^(\d+)(과|와) (\d+)\/(\d+)/);
       if (!m) continue;
       seen++;
@@ -452,6 +457,7 @@ describe("mixed numbers and steps", () => {
   it("labels improper fractions and mixed user answers", () => {
     expect(mixedNumberLabel("8/3")).toBe("2와 2/3");
     expect(mixedNumberLabel("7/2")).toBe("3과 1/2");
+    expect(mixedNumberLabel("95/84L")).toBe("1과 11/84L");
     expect(mixedNumberLabel("2/3")).toBeNull();
     expect(mixedNumberLabel("6/3")).toBeNull();
     expect(formatUserAnswer("1 2/5")).toBe("1과 2/5");
@@ -464,10 +470,14 @@ describe("mixed numbers and steps", () => {
       "fraction-mul", "fraction-div", "mixed-calc", "equality",
     ];
     for (const topicId of topics) {
-      for (let i = 0; i < 100; i++) {
-        const p = generateProblem(topicId, 6, "medium");
+      for (const grade of TOPICS.find((t) => t.id === topicId)!.grades) for (let i = 0; i < 100; i++) {
+        const p = generateProblem(topicId, grade, "medium");
         expect(p.steps?.length, topicId).toBeGreaterThanOrEqual(2);
         const last = p.steps![p.steps!.length - 1];
+        if (p.inputType === "choice") {
+          expect(last.endsWith(p.answer) || last.includes(`${p.answer}이`), last).toBe(true);
+          continue;
+        }
         const tail = last.split(/[ =→]+/).pop();
         if (p.inputType === "fraction") {
           expect(checkAnswer(tail!, p.answer, "fraction"), `${topicId}: ${last}`).toBe(true);
@@ -520,19 +530,19 @@ describe("pictures and choices", () => {
       const mul = generateProblem("multiplication", 2, "easy");
       if (mul.visual?.kind === "array") expect(mul.visual.each * mul.visual.groups).toBe(Number(mul.answer));
 
-      const frac = generateProblem("fraction-add", 3, "easy");
+      const frac = baseProblem("fraction-add", 3, "easy");
       expect(frac.visual?.kind).toBe("fractionBars");
     }
     // 고학년 큰 수는 그림 없이
-    expect(generateProblem("addition", 3, "hard").visual).toBeUndefined();
+    expect(baseProblem("addition", 3, "hard").visual).toBeUndefined();
   });
 });
 
 describe("난이도가 실제로 반영되는지", () => {
   const nums = (text: string) => (text.match(/\d+/g) ?? []).map(Number);
   const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
-  const sample = (topicId: string, grade: Grade, d: Difficulty, n = 300) =>
-    Array.from({ length: n }, () => generateProblem(topicId, grade, d));
+  const sample = (topicId: string, grade: Grade, d: Difficulty, n = 300, make = baseProblem) =>
+    Array.from({ length: n }, () => make(topicId, grade, d));
 
   it("각도: 쉬움 10°, 보통 5° 단위, 어려움은 1° 단위까지 쓰고 나머지 각은 30° 이상", () => {
     const degrees = (d: Difficulty) => sample("angle", 4, d).flatMap((p) => [...nums(p.prompt), Number(p.answer)]);
@@ -578,7 +588,7 @@ describe("난이도가 실제로 반영되는지", () => {
 
   it("뺄셈: 보통·어려움에서 빼는 수가 같아 답이 0인 문제를 내지 않는다", () => {
     for (const d of ["medium", "hard"] as const) {
-      expect(sample("subtraction", 3, d).every((p) => Number(p.answer) >= 5)).toBe(true);
+      expect([...sample("subtraction", 3, d), ...sample("subtraction", 3, d, 300, generateProblem)].every((p) => Number(p.answer) >= 5)).toBe(true);
     }
   });
 });
