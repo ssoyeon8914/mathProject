@@ -1,3 +1,4 @@
+import type { SpaceFigure, TriangleFigure, VectorFigure } from "@/lib/figure";
 import type { Graph } from "@/lib/graph";
 import type { Reward } from "@/types/growth";
 
@@ -59,7 +60,13 @@ export type ProblemVisual =
   /** 이름을 붙인 행렬들 */
   | { kind: "matrix"; items: { name: string; rows: number[][] }[] }
   /** 함수의 그래프·이차곡선 */
-  | ({ kind: "graph" } & Graph);
+  | ({ kind: "graph" } & Graph)
+  /** 삼각형 ABC와 주어진 변·각 */
+  | ({ kind: "triangle" } & TriangleFigure)
+  /** 평면벡터 */
+  | ({ kind: "vectors" } & VectorFigure)
+  /** 공간좌표·공간도형 */
+  | ({ kind: "space" } & SpaceFigure);
 
 export type LabeledValue = { label: string; value: number };
 

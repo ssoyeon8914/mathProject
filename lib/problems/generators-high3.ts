@@ -2,6 +2,7 @@
 import { josa, pickFrom, randomInt, shuffle } from "./utils";
 import { coef, joinTerm, nonZero, num, p, paren } from "./generators-secondary";
 import { ask, askFraction, type Generator, level, quadratic, SIGNED } from "./generators-ninth";
+import { boxEdges, project, type SpaceFigure, type Spot, type VectorFigure } from "@/lib/figure";
 import type { Graph } from "@/lib/graph";
 import { combinations, factorial, graph, sub, sup } from "./generators-high";
 import { fractionText, integralText } from "./generators-high2";
@@ -397,6 +398,17 @@ const pair = (v: number[]) => `(${v.map(num).join(", ")})`;
 const dot = (a: number[], b: number[]) => a.reduce((s, v, i) => s + v * b[i], 0);
 const products = (a: number[], b: number[]) => a.map((v, i) => `${paren(v)} × ${paren(b[i])}`).join(" + ");
 
+const vectors = (figure: VectorFigure) => ({ visual: { kind: "vectors" as const, ...figure } });
+/** 두 벡터를 이웃한 변으로 하는 평행사변형과 그 대각선. 두 벡터가 나란하면 그리지 않는다 */
+const parallelogram = ([ax, ay]: number[], [bx, by]: number[], names: [string, string, string], axes = true) => {
+  const end = { x: ax + bx, y: ay + by };
+  if (Math.abs(ax * by - ay * bx) < 0.12 * Math.hypot(ax, ay) * Math.hypot(bx, by)) return {};
+  return vectors({
+    arrows: [{ x: ax, y: ay, label: names[0] }, { x: bx, y: by, label: names[1] }, { ...end, label: names[2], result: true }],
+    dashes: [[{ x: ax, y: ay }, end], [{ x: bx, y: by }, end]], axes,
+  });
+};
+
 const vector: Generator = (_g, d) => {
   const id = "vector";
   const kind = pickFrom(level(d, ["add", "dot"], ["add", "dot", "size", "perpendicular"], ["angle", "perpendicular", "size", "parallel", "expand"]));
@@ -406,87 +418,132 @@ const vector: Generator = (_g, d) => {
     const [m, n] = d === "easy" ? [1, pickFrom([1, -1])] : [randomInt(2, 4), nonZero(-3, 3)];
     const i = randomInt(0, 1);
     const value = m * a[i] + n * b[i];
-    return ask(id, `${given} ${m === 1 ? "" : m}a${joinTerm(n, "b")}의 ${i ? "y" : "x"}성분은?`, value, "", ["성분끼리 따로 계산해요.", `${m} × ${paren(a[i])}${n < 0 ? " − " : " + "}${Math.abs(n)} × ${paren(b[i])} = ${num(value)}`], SIGNED);
+    return ask(id, `${given} ${m === 1 ? "" : m}a${joinTerm(n, "b")}의 ${i ? "y" : "x"}성분은?`, value, "", ["성분끼리 따로 계산해요.", `${m} × ${paren(a[i])}${n < 0 ? " − " : " + "}${Math.abs(n)} × ${paren(b[i])} = ${num(value)}`], { ...SIGNED, ...parallelogram(a.map((v) => m * v), b.map((v) => n * v), [coef(m, "a"), coef(n, "b"), `${coef(m, "a")}${joinTerm(n, "b")}`]) });
   }
-  if (kind === "dot") return ask(id, `${given} 내적 a·b의 값은?`, dot(a, b), "", ["같은 성분끼리 곱해서 더해요.", `${products(a, b)} = ${num(dot(a, b))}`], SIGNED);
+  if (kind === "dot") return ask(id, `${given} 내적 a·b의 값은?`, dot(a, b), "", ["같은 성분끼리 곱해서 더해요.", `${products(a, b)} = ${num(dot(a, b))}`], { ...SIGNED, ...vectors({ arrows: [{ x: a[0], y: a[1], label: "a" }, { x: b[0], y: b[1], label: "b" }], axes: true }) });
   if (kind === "size") {
     const [size, x, y] = pickFrom(TRIPLE);
     const sum = [x * pickFrom([1, -1]), y * pickFrom([1, -1])];
-    if (Math.random() < 0.5) return ask(id, `벡터 a = ${pair(sum)}의 크기 |a|의 값은?`, size, "", ["크기는 √(x성분² + y성분²)", `√(${x * x} + ${y * y}) = √${size * size} = ${size}`]);
+    if (Math.random() < 0.5) return ask(id, `벡터 a = ${pair(sum)}의 크기 |a|의 값은?`, size, "", ["크기는 √(x성분² + y성분²)", `√(${x * x} + ${y * y}) = √${size * size} = ${size}`], vectors({ arrows: [{ x: sum[0], y: sum[1], label: "a", result: true }], dashes: [[{ x: sum[0], y: 0 }, { x: sum[0], y: sum[1] }], [{ x: 0, y: sum[1] }, { x: sum[0], y: sum[1] }]], axes: true }));
     const other = [sum[0] - a[0], sum[1] - a[1]];
-    return ask(id, `두 벡터 a = ${pair(a)}, b = ${pair(other)}에 대하여 |a + b|의 값은?`, size, "", [`a + b = ${pair(sum)}`, `√(${x * x} + ${y * y}) = ${size}`]);
+    return ask(id, `두 벡터 a = ${pair(a)}, b = ${pair(other)}에 대하여 |a + b|의 값은?`, size, "", [`a + b = ${pair(sum)}`, `√(${x * x} + ${y * y}) = ${size}`], parallelogram(a, other, ["a", "b", "a + b"]));
   }
   if (kind === "angle") {
     const [m, n, degree] = [randomInt(2, 9), 2 * randomInt(1, 5), pickFrom([60, 120])];
     const value = (m * n * (degree === 60 ? 1 : -1)) / 2;
-    return ask(id, `두 벡터 a, b가 이루는 각의 크기가 ${degree}°, |a| = ${m}, |b| = ${n}일 때, 내적 a·b의 값은?`, value, "", ["a·b = |a| × |b| × cos θ", `${m} × ${n} × ${degree === 60 ? "1/2" : "(−1/2)"} = ${num(value)}`], SIGNED);
+    return ask(id, `두 벡터 a, b가 이루는 각의 크기가 ${degree}°, |a| = ${m}, |b| = ${n}일 때, 내적 a·b의 값은?`, value, "", ["a·b = |a| × |b| × cos θ", `${m} × ${n} × ${degree === 60 ? "1/2" : "(−1/2)"} = ${num(value)}`], { ...SIGNED, ...vectors({ arrows: [{ x: m, y: 0, label: "a" }, { x: n * Math.cos((degree * Math.PI) / 180), y: n * Math.sin((degree * Math.PI) / 180), label: "b" }], angle: `${degree}°` }) });
   }
   if (kind === "expand") {
     const [m, n, inner] = [randomInt(1, 7), randomInt(1, 7), nonZero(-5, 5)];
     if (Math.abs(inner) <= m * n) {
       const value = m * m + 2 * inner + n * n;
-      return ask(id, `|a| = ${m}, |b| = ${n}, a·b = ${num(inner)}일 때, |a + b|²의 값은?`, value, "", ["|a + b|² = |a|² + 2a·b + |b|²", `${m * m}${joinTerm(2 * inner)} + ${n * n} = ${value}`]);
+      return ask(id, `|a| = ${m}, |b| = ${n}, a·b = ${num(inner)}일 때, |a + b|²의 값은?`, value, "", ["|a + b|² = |a|² + 2a·b + |b|²", `${m * m}${joinTerm(2 * inner)} + ${n * n} = ${value}`], parallelogram([m, 0], [inner / m, Math.sqrt(n * n - (inner / m) ** 2)], ["a", "b", "a + b"], false));
     }
   }
   // 한 성분이 k일 때 수직·평행
   const [u, v, k] = [nonZero(-5, 5), nonZero(-4, 4), nonZero(-7, 7)];
   if (kind === "parallel") {
     const times = pickFrom([-3, -2, 2, 3, 4]);
-    return ask(id, `두 벡터 a = ${pair([u, v])}, b = (${num(u * times)}, k)가 서로 평행할 때, k의 값은?`, v * times, "", [`b의 x성분은 a의 x성분의 ${num(times)}배예요.`, `k = ${paren(v)} × ${paren(times)} = ${num(v * times)}`], SIGNED);
+    return ask(id, `두 벡터 a = ${pair([u, v])}, b = (${num(u * times)}, k)가 서로 평행할 때, k의 값은?`, v * times, "", [`b의 x성분은 a의 x성분의 ${num(times)}배예요.`, `k = ${paren(v)} × ${paren(times)} = ${num(v * times)}`], { ...SIGNED, ...vectors({ arrows: [{ x: u, y: v, label: "a" }, { x: u * times, y: v * times, label: "b", from: { x: -v * 0.6, y: u * 0.6 } }] }) });
   }
   // (u, v)·(x, k) = 0, x = −vk/u가 정수가 되도록 v에 u를 곱한다
-  return ask(id, `두 벡터 a = ${pair([u, u * v])}, b = (${num(-v * k)}, k)가 서로 수직일 때, k의 값은?`, k, "", ["수직이면 내적이 0이에요.", `${paren(u)} × ${paren(-v * k)} + ${paren(u * v)} × k = 0이므로 k = ${num(k)}`], SIGNED);
+  return ask(id, `두 벡터 a = ${pair([u, u * v])}, b = (${num(-v * k)}, k)가 서로 수직일 때, k의 값은?`, k, "", ["수직이면 내적이 0이에요.", `${paren(u)} × ${paren(-v * k)} + ${paren(u * v)} × k = 0이므로 k = ${num(k)}`], { ...SIGNED, ...vectors({ arrows: [{ x: u, y: u * v, label: "a" }, { x: -v * k, y: k, label: "b" }], angle: "90°" }) });
 };
 
 /** 가로·세로·높이와 대각선이 모두 자연수 */
 const BOXES = [[1, 2, 2, 3], [2, 3, 6, 7], [1, 4, 8, 9], [4, 4, 7, 9], [2, 6, 9, 11], [6, 6, 7, 11], [3, 4, 12, 13], [2, 5, 14, 15], [2, 10, 11, 15], [2, 4, 4, 6]];
+
+const space = (figure: SpaceFigure) => ({ visual: { kind: "space" as const, ...figure } });
+const reach = (...spots: Spot[]) => Math.max(...spots.flat().map(Math.abs)) * 1.2;
+/** i번째 좌표가 0인 좌표평면에서 점 near가 있는 쪽의 한 부분 */
+const coordinatePlane = (i: number, near: number[]): Spot[] => [[1, 1], [-0.35, 1], [-0.35, -0.35], [1, -0.35]].map((corner) => {
+  const r = reach(near as Spot);
+  const spot = corner.map((v, j) => v * r * Math.sign(near[j < i ? j : j + 1]));
+  spot.splice(i, 0, 0);
+  return spot as Spot;
+});
+
+/** 삼수선의 정리: 평면 α, 수선 PO, 직선 l에 내린 수선 OH */
+function perpendiculars(height: number, gap: number) {
+  const l = Math.max(height, gap) * 0.7;
+  const t = Math.min(height, gap) * 0.18;
+  const [O, P, H]: Spot[] = [[0, 0, 0], [0, 0, height], [0, gap, 0]];
+  return space({
+    points: [{ at: P, label: "P" }, { at: O, label: "O" }, { at: H, label: "H" }],
+    edges: [
+      { from: P, to: O, label: `${height}cm` }, { from: O, to: H, label: `${gap}cm` }, { from: P, to: H, style: "main", label: "?" }, { from: H, to: [l, gap, 0] }, { from: H, to: [-l, gap, 0], label: "l" },
+      // 직각 표시
+      { from: [0, t, 0], to: [0, t, t], style: "dash" }, { from: [0, t, t], to: [0, 0, t], style: "dash" }, { from: [t, gap, 0], to: [t, gap - t, 0], style: "dash" }, { from: [t, gap - t, 0], to: [0, gap - t, 0], style: "dash" },
+    ],
+    plane: [[l * 1.3, -gap * 0.4, 0], [-l * 1.3, -gap * 0.4, 0], [-l * 1.3, gap * 1.5, 0], [l * 1.3, gap * 1.5, 0]], planeLabel: "α",
+  });
+}
 
 const spaceCoordinate: Generator = (_g, d) => {
   const id = "space-coordinate";
   const kind = pickFrom(level(d, ["origin", "middle", "foot"], ["distance", "middle", "mirror", "origin", "sphere"], ["distance", "sphere", "centroid", "divide", "perpendicular"]));
   const box = pickFrom(BOXES);
   const [step, size] = [shuffle(box.slice(0, 3)).map((v) => v * pickFrom([1, -1])), box[3]];
+  // 보는 방향과 나란한 선분은 그림에서 한 점처럼 보이므로 위아래를 뒤집는다
+  const seen = project(step as Spot);
+  if (Math.hypot(seen.x, seen.y) < 0.3 * size) step[2] *= -1;
   const squares = step.map((v) => v * v).join(" + ");
   const A = Array.from({ length: 3 }, () => nonZero(-6, 6));
   const i = randomInt(0, 2);
   const axis = "xyz"[i];
-  if (kind === "origin") return ask(id, `좌표공간에서 원점 O와 점 P${pair(step)} 사이의 거리는?`, size, "", ["거리 = √(x² + y² + z²)", `√(${squares}) = √${size * size} = ${size}`]);
-  if (kind === "distance") return ask(id, `좌표공간에서 두 점 A${pair(A)}, B${pair(A.map((v, j) => v + step[j]))} 사이의 거리는?`, size, "", ["거리 = √(x좌표의 차² + y좌표의 차² + z좌표의 차²)", `√(${squares}) = ${size}`]);
+  // 점과 평면이 그림에서 붙어 보이지 않게 거리를 2 이상으로
+  if (kind === "foot" && Math.abs(A[i]) === 1) A[i] *= randomInt(2, 6);
+  const foot = A.map((v, j) => (j === i ? 0 : v)) as Spot;
+  /** 선분 AB를 m : n으로 나누는 점. 위치 관계만 보여 준다 */
+  const divided = (m: number, n: number, name: string, labels: [string?, string?] = []) => {
+    const at: Spot = [0, (10 * m) / (m + n), (4 * m) / (m + n)];
+    return space({ points: [{ at: [0, 0, 0], label: "A" }, { at: [0, 10, 4], label: "B" }, { at, label: name, up: true }], edges: [{ from: [0, 0, 0], to: at, label: labels[0] }, { from: at, to: [0, 10, 4], label: labels[1] }] });
+  };
+  if (kind === "origin") return ask(id, `좌표공간에서 원점 O와 점 P${pair(step)} 사이의 거리는?`, size, "", ["거리 = √(x² + y² + z²)", `√(${squares}) = √${size * size} = ${size}`], space({ points: [{ at: [0, 0, 0], label: "O" }, { at: step as Spot, label: "P" }], edges: [...boxEdges([0, 0, 0], step as Spot), { from: [0, 0, 0], to: step as Spot, style: "main" }], axes: reach(step as Spot) }));
+  if (kind === "distance") return ask(id, `좌표공간에서 두 점 A${pair(A)}, B${pair(A.map((v, j) => v + step[j]))} 사이의 거리는?`, size, "", ["거리 = √(x좌표의 차² + y좌표의 차² + z좌표의 차²)", `√(${squares}) = ${size}`], space({ points: [{ at: [0, 0, 0], label: "A" }, { at: step as Spot, label: "B" }], edges: [...boxEdges([0, 0, 0], step as Spot), { from: [0, 0, 0], to: step as Spot, style: "main" }] }));
   if (kind === "foot") {
     const plane = ["yz평면", "zx평면", "xy평면"][i];
-    return ask(id, `좌표공간에서 점 P${pair(A)}${p(A[2], "과/와")} ${plane} 사이의 거리는?`, Math.abs(A[i]), "", [`${plane}은 ${axis}좌표가 0인 평면이에요.`, `거리는 ${axis}좌표의 절댓값이므로 ${Math.abs(A[i])}`]);
+    return ask(id, `좌표공간에서 점 P${pair(A)}${p(A[2], "과/와")} ${plane} 사이의 거리는?`, Math.abs(A[i]), "", [`${plane}은 ${axis}좌표가 0인 평면이에요.`, `거리는 ${axis}좌표의 절댓값이므로 ${Math.abs(A[i])}`], space({ points: [{ at: A as Spot, label: "P" }, { at: foot, label: "H" }], edges: [{ from: A as Spot, to: foot, style: "main" }], plane: coordinatePlane(i, A), axes: reach(A as Spot) }));
   }
   if (kind === "middle") {
     const M = Array.from({ length: 3 }, () => randomInt(-6, 6));
     const B = M.map((v, j) => 2 * v - A[j]);
-    return ask(id, `좌표공간에서 두 점 A${pair(A)}, B${pair(B)}의 중점의 ${axis}좌표는?`, M[i], "", [`${axis}좌표끼리 더해 2로 나눠요.`, `(${num(A[i])} + ${paren(B[i])}) ÷ 2 = ${num(M[i])}`], SIGNED);
+    return ask(id, `좌표공간에서 두 점 A${pair(A)}, B${pair(B)}의 중점의 ${axis}좌표는?`, M[i], "", [`${axis}좌표끼리 더해 2로 나눠요.`, `(${num(A[i])} + ${paren(B[i])}) ÷ 2 = ${num(M[i])}`], { ...SIGNED, ...divided(1, 1, "M") });
   }
   if (kind === "mirror") {
     const [name, flips] = pickFrom([["xy평면", [1, 1, -1]], ["yz평면", [-1, 1, 1]], ["zx평면", [1, -1, 1]], ["x축", [1, -1, -1]], ["y축", [-1, 1, -1]], ["z축", [-1, -1, 1]]] as [string, number[]][]);
     const Q = A.map((v, j) => v * flips[j]);
-    return ask(id, `점 P${pair(A)}${p(A[2], "을/를")} ${name}에 대하여 대칭이동한 점의 좌표를 (a, b, c)라 할 때, a + b + c의 값은?`, Q[0] + Q[1] + Q[2], "", [`${name}에 대한 대칭이동은 ${[..."xyz"].filter((_v, j) => flips[j] < 0).join("좌표, ")}좌표의 부호를 바꿔요.`, `점 ${pair(Q)}이므로 합은 ${num(Q[0] + Q[1] + Q[2])}`], SIGNED);
+    return ask(id, `점 P${pair(A)}${p(A[2], "을/를")} ${name}에 대하여 대칭이동한 점의 좌표를 (a, b, c)라 할 때, a + b + c의 값은?`, Q[0] + Q[1] + Q[2], "", [`${name}에 대한 대칭이동은 ${[..."xyz"].filter((_v, j) => flips[j] < 0).join("좌표, ")}좌표의 부호를 바꿔요.`, `점 ${pair(Q)}이므로 합은 ${num(Q[0] + Q[1] + Q[2])}`], {
+      ...SIGNED,
+      ...space({ points: [{ at: A as Spot, label: "P" }, { at: Q as Spot, label: "Q" }], edges: [{ from: A as Spot, to: Q as Spot, style: "main" }], plane: name.includes("평면") ? coordinatePlane(flips.indexOf(-1), A) : undefined, axes: reach(A as Spot) }),
+    });
   }
   if (kind === "sphere") {
     const r = randomInt(2, 10);
+    const ball = space({ points: [{ at: [0, 0, 0], label: "C" }], edges: [{ from: [0, 0, 0], to: [0, 0.8, 0.6], style: "main", label: "r" }], sphere: 1 });
     const parts = A.map((v, j) => `(${"xyz"[j]}${joinTerm(-v)})²`).join(" + ");
-    if (Math.random() < 0.5) return ask(id, `구 ${parts} = ${r * r}의 반지름은?`, r, "", ["(x − a)² + (y − b)² + (z − c)² = r²에서 r이 반지름이에요.", `r² = ${r * r}이므로 r = ${r}`]);
-    return ask(id, `구 ${parts} = ${r * r}의 중심의 ${axis}좌표는?`, A[i], "", ["(x − a)² + (y − b)² + (z − c)² = r²의 중심은 (a, b, c)", `중심은 ${pair(A)}이므로 ${axis}좌표는 ${num(A[i])}`], SIGNED);
+    if (Math.random() < 0.5) return ask(id, `구 ${parts} = ${r * r}의 반지름은?`, r, "", ["(x − a)² + (y − b)² + (z − c)² = r²에서 r이 반지름이에요.", `r² = ${r * r}이므로 r = ${r}`], ball);
+    return ask(id, `구 ${parts} = ${r * r}의 중심의 ${axis}좌표는?`, A[i], "", ["(x − a)² + (y − b)² + (z − c)² = r²의 중심은 (a, b, c)", `중심은 ${pair(A)}이므로 ${axis}좌표는 ${num(A[i])}`], { ...SIGNED, ...ball });
   }
   if (kind === "centroid") {
     const [B, G] = [Array.from({ length: 3 }, () => nonZero(-6, 6)), Array.from({ length: 3 }, () => randomInt(-3, 3))];
     const C = G.map((v, j) => 3 * v - A[j] - B[j]);
-    return ask(id, `세 점 A${pair(A)}, B${pair(B)}, C${pair(C)}${p(C[2], "을/를")} 꼭짓점으로 하는 삼각형의 무게중심의 ${axis}좌표는?`, G[i], "", [`세 점의 ${axis}좌표를 더해 3으로 나눠요.`, `(${num(A[i])} + ${paren(B[i])} + ${paren(C[i])}) ÷ 3 = ${num(G[i])}`], SIGNED);
+    return ask(id, `세 점 A${pair(A)}, B${pair(B)}, C${pair(C)}${p(C[2], "을/를")} 꼭짓점으로 하는 삼각형의 무게중심의 ${axis}좌표는?`, G[i], "", [`세 점의 ${axis}좌표를 더해 3으로 나눠요.`, `(${num(A[i])} + ${paren(B[i])} + ${paren(C[i])}) ÷ 3 = ${num(G[i])}`], {
+      ...SIGNED,
+      // 위치 관계만 보여 주는 삼각형과 세 중선
+      ...space({ points: [{ at: [0, 4, 6], label: "A" }, { at: [0, 0, 0], label: "B" }, { at: [0, 11, 0], label: "C" }, { at: [0, 5, 2], label: "G", up: true }], edges: [{ from: [0, 4, 6], to: [0, 0, 0] }, { from: [0, 0, 0], to: [0, 11, 0] }, { from: [0, 11, 0], to: [0, 4, 6] }, { from: [0, 4, 6], to: [0, 5.5, 0], style: "dash" }, { from: [0, 0, 0], to: [0, 7.5, 3], style: "dash" }, { from: [0, 11, 0], to: [0, 2, 3], style: "dash" }] }),
+    });
   }
   if (kind === "divide") {
     const [m, n] = pickFrom([[1, 2], [2, 1], [3, 1], [1, 3], [2, 3], [3, 2]]);
     const gap = Array.from({ length: 3 }, () => nonZero(-2, 2));
     const B = A.map((v, j) => v + (m + n) * gap[j]);
     const value = A[i] + m * gap[i];
-    return ask(id, `두 점 A${pair(A)}, B${pair(B)}에 대하여 선분 AB를 ${m} : ${josa(n, "으로/로")} 내분하는 점의 ${axis}좌표는?`, value, "", [`${axis}좌표 = (${m} × B의 좌표 + ${n} × A의 좌표) ÷ ${m + n}`, `(${m} × ${paren(B[i])} + ${n} × ${paren(A[i])}) ÷ ${m + n} = ${num(value)}`], SIGNED);
+    return ask(id, `두 점 A${pair(A)}, B${pair(B)}에 대하여 선분 AB를 ${m} : ${josa(n, "으로/로")} 내분하는 점의 ${axis}좌표는?`, value, "", [`${axis}좌표 = (${m} × B의 좌표 + ${n} × A의 좌표) ÷ ${m + n}`, `(${m} × ${paren(B[i])} + ${n} × ${paren(A[i])}) ÷ ${m + n} = ${num(value)}`], { ...SIGNED, ...divided(m, n, "P", [String(m), String(n)]) });
   }
   // 삼수선의 정리: PO ⊥ 평면, OH ⊥ 직선 → PH ⊥ 직선
   const [hyp, x, y] = pickFrom(TRIPLE);
-  return ask(id, `평면 α 밖의 점 P에서 α에 내린 수선의 발을 O, O에서 α 위의 직선 l에 내린 수선의 발을 H라 해요. PO = ${x}cm, OH = ${y}cm일 때, 점 P와 직선 l 사이의 거리는 몇 cm일까요?`, hyp, "cm", ["삼수선의 정리에서 PH와 직선 l은 수직이므로 구하는 거리는 PH예요.", `PH = √(${x * x} + ${y * y}) = ${hyp}cm`]);
+  return ask(id, `평면 α 밖의 점 P에서 α에 내린 수선의 발을 O, O에서 α 위의 직선 l에 내린 수선의 발을 H라 해요. PO = ${x}cm, OH = ${y}cm일 때, 점 P와 직선 l 사이의 거리는 몇 cm일까요?`, hyp, "cm", ["삼수선의 정리에서 PH와 직선 l은 수직이므로 구하는 거리는 PH예요.", `PH = √(${x * x} + ${y * y}) = ${hyp}cm`], perpendiculars(x, y));
 };
 
 export const HIGH3_GENERATORS: Record<string, Generator> = {
