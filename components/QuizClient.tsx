@@ -445,7 +445,7 @@ function QuizRunner({ config, problems, progress }: QuizInit) {
     <div
       className={`mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-8 md:max-w-2xl ${
         current.choices ? "" : "lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center lg:gap-x-8"
-      } ${isSecondary(config.grade) ? "quiz-tight" : ""} ${compact ? "quiz-compact max-sm:gap-2 max-sm:pt-2 max-sm:pb-3" : ""}`}
+      } quiz-tight ${!isSecondary(config.grade) && current.visual ? "quiz-kid-figure" : ""} ${compact ? "quiz-compact max-sm:gap-2 max-sm:pt-2 max-sm:pb-3" : ""}`}
     >
       <div className="flex items-center justify-between gap-2 text-sm font-bold text-ink/70 lg:col-span-full">
         <Link href="/" className="rounded-lg px-1 py-1 hover:text-ink" title="나가도 이어서 풀 수 있어요">
