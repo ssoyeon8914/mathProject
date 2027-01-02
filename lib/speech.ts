@@ -10,11 +10,19 @@ export function toSpeechText(prompt: string): string {
   return prompt
     .replace(/(\d+)과 (\d+)\/(\d+)/g, "$1과 $3분의 $2")
     .replace(/(\d+)와 (\d+)\/(\d+)/g, "$1와 $3분의 $2")
+    .replace(/(\d+)\/√(\d+)/g, "루트 $2분의 $1")
     .replace(/(\d+)\/(\d+)/g, "$2분의 $1")
     .replace(/\s*=\s*\?\s*$/, ", 답은 얼마일까요")
     .replace(/(^|[(=+×÷,<>≤≥]\s*)[−-]\s*(?=[\dxy(])/g, "$1마이너스 ")
+    // 빼기 기호는 뒤를 띄우고 음수 부호는 수에 붙여 쓴다: "근이 −7일 때" → "근이 마이너스 7일 때"
+    .replace(/(\s)[−-](?=\d)/g, "$1마이너스 ")
     // 등호는 앞말에 맞는 조사로 읽는다: "11 =" → "11은", "y =" → "y는", "□ =" → "네모는"
     .replace(/(\S+)\s*=\s*/g, (_, prev: string) => `${prev}${equalsParticle(prev)} `)
+    .replace(/±/g, " 플러스 마이너스 ")
+    .replace(/√/g, " 루트 ")
+    .replace(/\bsin\b/g, "사인")
+    .replace(/\bcos\b/g, "코사인")
+    .replace(/\btan\b/g, "탄젠트")
     .replace(/>/g, " 크다 ")
     .replace(/</g, " 작다 ")
     .replace(/≥/g, " 크거나 같다 ")

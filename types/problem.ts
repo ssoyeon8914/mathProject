@@ -43,8 +43,18 @@ export type ProblemVisual =
   | { kind: "zigzag"; a: number; b: number }
   /** 이등변삼각형: 꼭지각과 두 밑각에 적을 글 */
   | { kind: "isosceles"; apexAngle: number; apex: string; base: string }
-  /** 직각삼각형: 밑변·높이와 세 변에 적을 글 */
-  | { kind: "rightTriangle"; width: number; height: number; labels: { width: string; height: string; hypotenuse: string } };
+  /** 직각삼각형: 밑변·높이와 세 변에 적을 글, 있으면 꼭짓점 이름(직각·오른쪽 아래·위) */
+  | { kind: "rightTriangle"; width: number; height: number; labels: { width: string; height: string; hypotenuse: string }; corners?: { right: string; acute: string; top: string } }
+  /** 좌표평면(−6~6)의 이차함수 y = a(x − h)² + k. mark가 있으면 그래프 위의 점 P */
+  | { kind: "parabola"; a: number; h: number; k: number; mark?: { x: number; y: number } }
+  /** 원의 현: 현의 반(half)과 중심에서 현까지의 거리(gap), 적을 글 */
+  | { kind: "chord"; half: number; gap: number; labels: { radius: string; gap: string; chord: string } }
+  /** 호 AB에 대한 원주각(angle)과 중심각, 적을 글 */
+  | { kind: "inscribed"; angle: number; labels: { center: string; edge: string } }
+  /** 상자그림 (0~20) */
+  | { kind: "boxPlot"; min: number; q1: number; median: number; q3: number; max: number }
+  /** 산점도: 국어(x)·영어(y) 점수 1~10점 */
+  | { kind: "scatter"; dots: { x: number; y: number }[] };
 
 export type LabeledValue = { label: string; value: number };
 
