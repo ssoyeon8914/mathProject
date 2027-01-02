@@ -200,6 +200,107 @@ describe("첫 동기화", () => {
     expect(getGrowth().snacks).toBe(30);
   });
 
+  /** 두 기기가 서로의 저장을 보기 전에 서버를 확인한 상황: 첫 확인(GET)에는 둘 다 빈 서버를 본다 */
+  async function bothStartEmpty() {
+    const seenEmpty = new Set<string>();
+    vi.stubGlobal("fetch", vi.fn(async (path: string, init: RequestInit = {}) => {
+      if ((init.method ?? "GET") !== "GET" || seenEmpty.has(device)) return server(path, init);
+      seenEmpty.add(device);
+      const now = kv;
+      kv = new Map();
+      try {
+        return await server(path, init);
+      } finally {
+        kv = now;
+      }
+    }));
+    for (const name of ["phone", "tablet"]) {
+      sitAt(name);
+      pick(kids()[0]);
+      await sync();
+    }
+  }
+  const settle = async () => {
+    for (const name of ["phone", "tablet", "phone", "tablet"]) {
+      sitAt(name);
+      await sync();
+    }
+  };
+
+  it("두 기기에서 동시에 처음 로그인해도 '나'는 하나다", async () => {
+    await bothStartEmpty();
+    await settle();
+    expect(kids()).toHaveLength(1);
+    expect(puts).toBe(0); // 아직 아무것도 안 한 '나'는 올리지 않는다
+    sitAt("phone");
+    saveScoreRecord(score("p1"));
+    await sync();
+    const [me] = kids();
+    await settle();
+    expect(kids()).toEqual([me]);
+    expect(getCurrentChildId()).toBe(me.id);
+    pick(kids()[0]);
+    expect(getScoreHistory().map((s) => s.id)).toEqual(["p1"]);
+  });
+
+  it("동시에 처음 로그인한 뒤 두 기기에서 모두 풀어도 '나' 하나에 기록이 모인다", async () => {
+    await bothStartEmpty();
+    for (const [name, id] of [["phone", "p1"], ["tablet", "t1"]] as const) {
+      sitAt(name);
+      pick(kids()[0]);
+      saveScoreRecord(score(id));
+      await sync();
+    }
+    await settle();
+    for (const name of ["phone", "tablet"]) {
+      sitAt(name);
+      expect(kids()).toHaveLength(1);
+      pick(kids()[0]);
+      expect(getScoreHistory().map((s) => s.id).sort()).toEqual(["p1", "t1"]);
+    }
+  });
+
+  it("한쪽에서 이름을 정하면 다른 기기의 빈 '나'는 그 아이로 바뀐다", async () => {
+    await bothStartEmpty();
+    sitAt("phone");
+    updateChild(MOM, kids()[0].id, { name: "지우", grade: 3 });
+    await sync();
+    await settle();
+    expect(kids().map((c) => c.name)).toEqual(["지우"]);
+  });
+
+  it("'나'로 첫 세트를 푸는 중이면 다른 아이를 받아도 풀던 세트가 사라지지 않는다", async () => {
+    await bothStartEmpty();
+    const [mine] = kids();
+    localStorage.setItem(`math-kids:${mine.id}:quiz-problems`, "[{}]");
+    sitAt("phone");
+    updateChild(MOM, kids()[0].id, { name: "지우", grade: 3 });
+    await sync();
+    sitAt("tablet");
+    await sync();
+    await sync();
+    expect(kids().map((c) => c.name).sort()).toEqual(["나", "지우"]);
+    expect(localStorage.getItem(`math-kids:${mine.id}:quiz-problems`)).toBe("[{}]");
+    // 그만두고 세트가 지워지면 빈 '나'도 정리된다
+    localStorage.removeItem(`math-kids:${mine.id}:quiz-problems`);
+    await sync();
+    await settle();
+    expect(kids().map((c) => c.name)).toEqual(["지우"]);
+  });
+
+  it("아이를 더 만든 기기의 '나'는 그대로 두고 함께 올린다", async () => {
+    sitAt("phone");
+    kids();
+    addChild(MOM, "지우", 3);
+    await sync();
+    await sync();
+    expect(kids().map((c) => c.name)).toEqual(["나", "지우"]);
+    sitAt("tablet");
+    kids();
+    await sync();
+    expect(kids().map((c) => c.name)).toEqual(["나", "지우"]);
+  });
+
   it("한 기기에 다른 계정으로 로그인해도 앞 계정의 아이가 넘어가지 않는다", async () => {
     await twoDevices();
     const dad = loadChildren({ id: "dad", name: "dad" });
