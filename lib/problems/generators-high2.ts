@@ -2,7 +2,8 @@
 import { gcd, josa, pickFrom, randomInt, shuffle, simplifyFraction } from "./utils";
 import { coef, joinTerm, nonZero, num, p, paren } from "./generators-secondary";
 import { ask, askFraction, choose, factor, type Generator, level, quadratic, SIGNED } from "./generators-ninth";
-import { askPoly, point, poly, sub, sup, valueAt } from "./generators-high";
+import type { Graph } from "@/lib/graph";
+import { askPoly, graph, point, poly, sub, sup, valueAt } from "./generators-high";
 
 /** 분수 글: 약분하고, 분모가 1이면 정수로 */
 export function fractionText(top: number, bottom: number): string {
@@ -99,9 +100,13 @@ const expLogEquation: Generator = (_g, d) => {
   const a = randomInt(2, 5);
   const shift = nonZero(-5, 6);
   const n = randomInt(1, a === 2 ? 7 : a === 3 ? 5 : 3);
+  const solution = n - shift;
+  /** 곡선과 가로선이 만나는 곳의 x좌표가 해 */
+  const expGraph = (label?: string) => graph({ curve: { type: "exp", base: a, shift }, x: [solution - 4, solution + 1], y: [-0.1 * a ** n, 1.6 * a ** n], guides: [{ y: a ** n }, { x: solution, label }] });
+  const logGraph = (move: number, label?: string) => graph({ curve: { type: "log", base: a, shift: move }, x: [-move - 0.15 * a ** n, -move + 1.5 * a ** n], y: [-n - 1, n * 1.5 + 0.5], guides: [{ y: n }, { x: a ** n - move, label }] });
   const exponent = `ˣ${shift > 0 ? "⁺" : "⁻"}${sup(Math.abs(shift))}`;
-  if (kind === "exp") return ask(id, `방정식 ${a}${exponent} = ${a ** n}의 해는 x = k예요. k의 값은?`, n - shift, "", [`${a ** n} = ${a}${sup(n)}이므로 지수끼리 같아요.`, `x${joinTerm(shift)} = ${n}이므로 x = ${num(n - shift)}`], SIGNED);
-  if (kind === "log") return ask(id, `방정식 ${log(a, `(x${joinTerm(shift)})`)} = ${n}의 해는 x = k예요. k의 값은?`, a ** n - shift, "", [`로그의 정의에서 x${joinTerm(shift)} = ${a}${sup(n)} = ${a ** n}`, `x = ${num(a ** n - shift)}`], SIGNED);
+  if (kind === "exp") return ask(id, `방정식 ${a}${exponent} = ${a ** n}의 해는 x = k예요. k의 값은?`, n - shift, "", [`${a ** n} = ${a}${sup(n)}이므로 지수끼리 같아요.`, `x${joinTerm(shift)} = ${n}이므로 x = ${num(n - shift)}`], { ...SIGNED, ...expGraph("x = k") });
+  if (kind === "log") return ask(id, `방정식 ${log(a, `(x${joinTerm(shift)})`)} = ${n}의 해는 x = k예요. k의 값은?`, a ** n - shift, "", [`로그의 정의에서 x${joinTerm(shift)} = ${a}${sup(n)} = ${a ** n}`, `x = ${num(a ** n - shift)}`], { ...SIGNED, ...logGraph(shift, "x = k") });
   if (kind === "twoBase") {
     // (b^m)^x = b^(x + s) → (m − 1)x = s
     const b = pickFrom([2, 3, 5]);
@@ -112,12 +117,12 @@ const expLogEquation: Generator = (_g, d) => {
   }
   if (kind === "expInequality") {
     const least = n - shift + 1;
-    return ask(id, `부등식 ${a}${exponent} > ${josa(a ** n, "을/를")} 만족시키는 정수 x의 최솟값은?`, least, "", [`밑이 1보다 크므로 지수도 x${joinTerm(shift)} > ${n}`, `x > ${num(n - shift)}이므로 가장 작은 정수는 ${josa(num(least), "이에요/예요")}.`], SIGNED);
+    return ask(id, `부등식 ${a}${exponent} > ${josa(a ** n, "을/를")} 만족시키는 정수 x의 최솟값은?`, least, "", [`밑이 1보다 크므로 지수도 x${joinTerm(shift)} > ${n}`, `x > ${num(n - shift)}이므로 가장 작은 정수는 ${josa(num(least), "이에요/예요")}.`], { ...SIGNED, ...expGraph() });
   }
   if (kind === "logInequality") {
     const s = randomInt(1, 9);
     const count = a ** n - 1;
-    return ask(id, `부등식 ${log(a, `(x − ${s})`)} < ${josa(n, "을/를")} 만족시키는 정수 x는 모두 몇 개일까요?`, count, "개", [`진수는 양수이므로 x > ${s}, 밑이 1보다 크므로 x − ${s} < ${a ** n}`, `${s} < x < ${a ** n + s}이므로 ${count}개`]);
+    return ask(id, `부등식 ${log(a, `(x − ${s})`)} < ${josa(n, "을/를")} 만족시키는 정수 x는 모두 몇 개일까요?`, count, "개", [`진수는 양수이므로 x > ${s}, 밑이 1보다 크므로 x − ${s} < ${a ** n}`, `${s} < x < ${a ** n + s}이므로 ${count}개`], logGraph(-s));
   }
   if (kind === "substitute") {
     // t = a^x, (t − a^u)(t − a^v) = 0의 두 근의 합
@@ -163,11 +168,12 @@ const trigFunction: Generator = (_g, d) => {
   }
   const fn = pickFrom(["sin", "cos"] as const);
   const [a, b, c] = [pickFrom([-4, -3, -2, 2, 3, 4, 5]), randomInt(1, 8), nonZero(-7, 7)];
-  if (kind === "period") return askFraction(id, `함수 y = ${num(a)} ${fn} ${coef(b, "x")}${joinTerm(c)}의 주기는 □π예요. □에 알맞은 수는?`, 2, b, [`${fn} x의 주기 2π를 x의 계수로 나눠요.`, `2π ÷ ${b}이므로 □ = 2/${b}`]);
+  const wave = graph({ curve: { type: "wave", fn, a, b, c }, x: [-0.4 * Math.PI / b, 4.2 * Math.PI / b], guides: [{ y: c }] });
+  if (kind === "period") return askFraction(id, `함수 y = ${num(a)} ${fn} ${coef(b, "x")}${joinTerm(c)}의 주기는 □π예요. □에 알맞은 수는?`, 2, b, [`${fn} x의 주기 2π를 x의 계수로 나눠요.`, `2π ÷ ${b}이므로 □ = 2/${b}`], wave);
   if (kind === "extreme") {
     const isMax = Math.random() < 0.5;
     const value = (isMax ? 1 : -1) * Math.abs(a) + c;
-    return ask(id, `함수 y = ${num(a)} ${fn} ${coef(b, "x")}${joinTerm(c)}의 ${isMax ? "최댓값" : "최솟값"}은?`, value, "", [`${fn} 값은 −1부터 1까지이므로 ${num(a)}${p(a, "을/를")} 곱하면 −${Math.abs(a)}부터 ${Math.abs(a)}까지예요.`, `${isMax ? Math.abs(a) : num(-Math.abs(a))}${joinTerm(c)} = ${num(value)}`], SIGNED);
+    return ask(id, `함수 y = ${num(a)} ${fn} ${coef(b, "x")}${joinTerm(c)}의 ${isMax ? "최댓값" : "최솟값"}은?`, value, "", [`${fn} 값은 −1부터 1까지이므로 ${num(a)}${p(a, "을/를")} 곱하면 −${Math.abs(a)}부터 ${Math.abs(a)}까지예요.`, `${isMax ? Math.abs(a) : num(-Math.abs(a))}${joinTerm(c)} = ${num(value)}`], { ...SIGNED, ...wave });
   }
   // 일반각: 기준각과 사분면
   const index = randomInt(1, 3);
@@ -349,11 +355,13 @@ const derivative: Generator = (_g, d) => {
     return ask(id, `함수 f(x) = (${coef(a, "x")}${joinTerm(b)})(${quadratic(1, c, e)})에 대하여 f′(${num(x)})의 값은?`, value, "", [`곱의 미분법: f′(x) = ${a === 1 ? "" : a}(${quadratic(1, c, e)}) + (${coef(a, "x")}${joinTerm(b)})(2x${joinTerm(c)})`, `x = ${num(x)}${p(x, "을/를")} 넣으면 ${num(value)}`], SIGNED);
   }
   const slope = valueAt(prime, x);
+  const touching = graph({ curve: { type: "poly", c: f }, x: [x - 2.2, x + 2.2], guides: [{ through: { x, y: valueAt(f, x) }, slope }], points: [{ x, y: valueAt(f, x), label: "P" }] });
   if (kind === "tangent") {
     const y = valueAt(f, x);
-    return askPoly(id, `곡선 y = ${text} 위의 점 ${point(x, y)}에서의 접선의 방정식은?\ny = ?`, [slope, y - slope * x], "y = ", [`y′ = ${poly(prime)}이므로 접선의 기울기는 ${num(slope)}`, `점 ${point(x, y)}${p(y, "을/를")} 지나므로 y = ${poly([slope, y - slope * x])}`]);
+    return askPoly(id, `곡선 y = ${text} 위의 점 ${point(x, y)}에서의 접선의 방정식은?\ny = ?`, [slope, y - slope * x], "y = ", [`y′ = ${poly(prime)}이므로 접선의 기울기는 ${num(slope)}`, `점 ${point(x, y)}${p(y, "을/를")} 지나므로 y = ${poly([slope, y - slope * x])}`], touching);
   }
-  return ask(id, kind === "slope" ? `곡선 y = ${text} 위의 x좌표가 ${num(x)}인 점에서의 접선의 기울기는?` : `함수 f(x) = ${text}에 대하여 f′(${num(x)})의 값은?`, slope, "", [rule, `x = ${num(x)}${p(x, "을/를")} 넣으면 ${num(slope)}`], SIGNED);
+  const extra = kind === "slope" ? { ...SIGNED, ...touching } : SIGNED;
+  return ask(id, kind === "slope" ? `곡선 y = ${text} 위의 x좌표가 ${num(x)}인 점에서의 접선의 기울기는?` : `함수 f(x) = ${text}에 대하여 f′(${num(x)})의 값은?`, slope, "", [rule, `x = ${num(x)}${p(x, "을/를")} 넣으면 ${num(slope)}`], extra);
 };
 
 const derivativeUse: Generator = (_g, d) => {
@@ -379,16 +387,18 @@ const derivativeUse: Generator = (_g, d) => {
   const isMax = Math.random() < 0.5;
   const at = isMax ? high : low;
   const name = isMax ? "극대" : "극소";
-  if (kind === "where") return ask(id, `함수 f(x) = ${poly(f)}${p(c, "이/가")} ${name}가 되는 x의 값은?`, at, "", [prime, `f′(x)의 부호가 ${isMax ? "양에서 음으로" : "음에서 양으로"} 바뀌는 x = ${num(at)}`], SIGNED);
-  if (kind === "extreme") return ask(id, `함수 f(x) = ${poly(f)}의 ${isMax ? "극댓값" : "극솟값"}은?`, valueAt(f, at), "", [prime, `x = ${num(at)}에서 ${name}이므로 f(${num(at)}) = ${num(valueAt(f, at))}`], SIGNED);
+  const cubic = (more: Partial<Graph>, from = u, to = v) => graph({ curve: { type: "poly", c: f }, x: [from - (v - u) * 0.45, to + (v - u) * 0.45], ...more });
+  const peak = cubic({ points: [{ x: at, y: valueAt(f, at), label: name }] });
+  if (kind === "where") return ask(id, `함수 f(x) = ${poly(f)}${p(c, "이/가")} ${name}가 되는 x의 값은?`, at, "", [prime, `f′(x)의 부호가 ${isMax ? "양에서 음으로" : "음에서 양으로"} 바뀌는 x = ${num(at)}`], { ...SIGNED, ...peak });
+  if (kind === "extreme") return ask(id, `함수 f(x) = ${poly(f)}의 ${isMax ? "극댓값" : "극솟값"}은?`, valueAt(f, at), "", [prime, `x = ${num(at)}에서 ${name}이므로 f(${num(at)}) = ${num(valueAt(f, at))}`], { ...SIGNED, ...peak });
   if (kind === "increase") {
-    return ask(id, `함수 f(x) = ${poly(f)}의 그래프가 ${a > 0 ? "감소" : "증가"}하는 구간은 a ≤ x ≤ b예요. ${isMax ? "a" : "b"}의 값은?`, isMax ? u : v, "", [prime, `f′(x)가 ${a > 0 ? "0 이하" : "0 이상"}인 구간은 ${num(u)} ≤ x ≤ ${num(v)}이므로 ${isMax ? "a" : "b"} = ${num(isMax ? u : v)}`], SIGNED);
+    return ask(id, `함수 f(x) = ${poly(f)}의 그래프가 ${a > 0 ? "감소" : "증가"}하는 구간은 a ≤ x ≤ b예요. ${isMax ? "a" : "b"}의 값은?`, isMax ? u : v, "", [prime, `f′(x)가 ${a > 0 ? "0 이하" : "0 이상"}인 구간은 ${num(u)} ≤ x ≤ ${num(v)}이므로 ${isMax ? "a" : "b"} = ${num(isMax ? u : v)}`], { ...SIGNED, ...cubic({ guides: [{ x: u, label: "x = a" }, { x: v, label: "x = b" }] }) });
   }
   if (kind === "interval") {
     const [from, to] = [u - randomInt(0, 2), v + randomInt(0, 2)];
     const values = [from, u, v, to].map((x) => valueAt(f, x));
     const value = isMax ? Math.max(...values) : Math.min(...values);
-    return ask(id, `${num(from)} ≤ x ≤ ${num(to)}에서 함수 f(x) = ${poly(f)}의 ${isMax ? "최댓값" : "최솟값"}은?`, value, "", [`극값은 f(${num(u)}) = ${num(values[1])}, f(${num(v)}) = ${num(values[2])}`, `양 끝의 값은 f(${num(from)}) = ${num(values[0])}, f(${num(to)}) = ${num(values[3])}이므로 ${isMax ? "최댓값" : "최솟값"}은 ${josa(num(value), "이에요/예요")}.`], SIGNED);
+    return ask(id, `${num(from)} ≤ x ≤ ${num(to)}에서 함수 f(x) = ${poly(f)}의 ${isMax ? "최댓값" : "최솟값"}은?`, value, "", [`극값은 f(${num(u)}) = ${num(values[1])}, f(${num(v)}) = ${num(values[2])}`, `양 끝의 값은 f(${num(from)}) = ${num(values[0])}, f(${num(to)}) = ${num(values[3])}이므로 ${isMax ? "최댓값" : "최솟값"}은 ${josa(num(value), "이에요/예요")}.`], { ...SIGNED, ...cubic({ x: [from - 0.6, to + 0.6], guides: [{ x: from }, { x: to }] }) });
   }
   const [m, n, k, t] = [randomInt(1, 2), nonZero(-6, 6), nonZero(-9, 9), randomInt(1, 5)];
   const position = [m, n, k, 0];
@@ -419,7 +429,7 @@ const integral: Generator = (_g, d) => {
     const gap = randomInt(1, 6);
     const v = u + gap;
     const text = quadratic(1, -(u + v), u * v);
-    return askFraction(id, `곡선 y = ${text}${u * v ? p(u * v, "과/와") : "와"} x축으로 둘러싸인 부분의 넓이는?`, gap ** 3, 6, [`x축과 만나는 점은 x = ${num(u)}, x = ${num(v)}`, `넓이는 (두 점 사이의 거리)³ ÷ 6 = ${gap ** 3}/6`]);
+    return askFraction(id, `곡선 y = ${text}${u * v ? p(u * v, "과/와") : "와"} x축으로 둘러싸인 부분의 넓이는?`, gap ** 3, 6, [`x축과 만나는 점은 x = ${num(u)}, x = ${num(v)}`, `넓이는 (두 점 사이의 거리)³ ÷ 6 = ${gap ** 3}/6`], graph({ curve: { type: "poly", c: [1, -(u + v), u * v] }, x: [u - gap * 0.35, v + gap * 0.35], shade: [u, v] }));
   }
   const from = randomInt(-2, 1);
   const to = from + randomInt(1, 3);
@@ -431,13 +441,13 @@ const integral: Generator = (_g, d) => {
     const v = [2 * randomInt(1, 4), randomInt(1, 9)];
     const t = randomInt(2, 7);
     const distance = (v[0] / 2) * t * t + v[1] * t;
-    return ask(id, `수직선 위를 움직이는 점 P의 시각 t에서의 속도가 ${josa(poly(v, "t"), "이에요/예요")}. t = 0부터 t = ${t}까지 점 P가 움직인 거리는?`, distance, "", [`속도를 적분하면 ${poly([v[0] / 2, v[1], 0], "t")}`, `t = ${josa(t, "을/를")} 넣으면 ${distance}`]);
+    return ask(id, `수직선 위를 움직이는 점 P의 시각 t에서의 속도가 ${josa(poly(v, "t"), "이에요/예요")}. t = 0부터 t = ${t}까지 점 P가 움직인 거리는?`, distance, "", [`속도를 적분하면 ${poly([v[0] / 2, v[1], 0], "t")}`, `t = ${josa(t, "을/를")} 넣으면 ${distance}`], graph({ curve: { type: "poly", c: v }, x: [-0.15 * t, 1.25 * t], shade: [0, t], axes: ["t", "v"] }));
   }
   if (kind === "unknown") {
     const [a, k] = [nonZero(-6, 6), randomInt(1, 5)];
     return ask(id, `정적분 ∫ (2x + a) dx의 값이 ${num(k * k + a * k)}일 때, 상수 a의 값은? (x = 0부터 ${k}까지)`, a, "", [`적분하면 x² + ax이므로 ${k * k} + ${coef(k, "a")} = ${num(k * k + a * k)}`, `a = ${num(a)}`], SIGNED);
   }
-  return ask(id, integralText(`(${poly(f)})`, num(from), num(to)), value, "", [`한 부정적분은 F(x) = ${poly(F)}`, `F(${num(to)}) − F(${num(from)}) = ${num(valueAt(F, to))} − ${paren(valueAt(F, from))} = ${num(value)}`], SIGNED);
+  return ask(id, integralText(`(${poly(f)})`, num(from), num(to)), value, "", [`한 부정적분은 F(x) = ${poly(F)}`, `F(${num(to)}) − F(${num(from)}) = ${num(valueAt(F, to))} − ${paren(valueAt(F, from))} = ${num(value)}`], { ...SIGNED, ...graph({ curve: { type: "poly", c: f }, x: [from - 0.8, to + 0.8], shade: [from, to] }) });
 };
 
 export const HIGH2_GENERATORS: Record<string, Generator> = {
