@@ -22,6 +22,7 @@ import { NINTH_GENERATORS } from "./generators-ninth";
 import { HIGH1_GENERATORS } from "./generators-high";
 import { HIGH2_GENERATORS } from "./generators-high2";
 import { HIGH3_GENERATORS } from "./generators-high3";
+import { fitsLevel, HIGH_SHAPES } from "./generators-high-shapes";
 import { UPPER_SHAPES } from "./generators-upper";
 
 type Generator = (grade: Grade, difficulty: Difficulty) => Problem;
@@ -241,9 +242,13 @@ const GENERATORS: Record<string, Generator> = {
 
 /** 초3~6에서 추가 문제 모양을 낼 비율. 나머지는 유형의 기본 모양이 나온다 */
 const EXTRA_SHAPE_SHARE = 0.6;
+/** 고등은 기본 모양이 이미 여러 가지라 추가 모양을 덜 섞는다 */
+const HIGH_SHAPE_SHARE = 0.4;
 
 /** 추가 문제 모양이 있는 유형·학년이면 기본 모양과 섞어 낸다 */
-function pickGenerator(topicId: string, grade: Grade, base: Generator): Generator {
+function pickGenerator(topicId: string, grade: Grade, difficulty: Difficulty, base: Generator): Generator {
+  const high = (HIGH_SHAPES[topicId] ?? []).filter((s) => fitsLevel(s, difficulty));
+  if (high.length > 0) return Math.random() < HIGH_SHAPE_SHARE ? () => pickFrom(high).make(topicId, difficulty) : base;
   const shapes = (UPPER_SHAPES[topicId] ?? []).filter((s) => s.grades.includes(grade));
   return shapes.length > 0 && Math.random() < EXTRA_SHAPE_SHARE ? pickFrom(shapes).make : base;
 }
@@ -257,7 +262,7 @@ export function generateProblem(
   if (!generator) {
     throw new Error(`Unknown topic: ${topicId}`);
   }
-  const problem = pickGenerator(topicId, grade, generator)(grade, difficulty);
+  const problem = pickGenerator(topicId, grade, difficulty, generator)(grade, difficulty);
   // 1~2학년 자연수 답은 보기 3개 중에서 고르게 한다 (유형이 직접 만든 보기가 있으면 그대로 쓴다)
   if (!problem.choices && grade <= CHOICE_MAX_GRADE && problem.inputType === "number" && /^\d+$/.test(problem.answer)) {
     problem.choices = makeChoices(Number(problem.answer));
