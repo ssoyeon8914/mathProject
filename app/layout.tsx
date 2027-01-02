@@ -25,10 +25,10 @@ const display = Jua({
 export const metadata: Metadata = {
   // 각 페이지는 제목만 정하고 뒤에 " | 수학탐험"이 붙는다 (홈은 기본 제목)
   title: {
-    default: "수학탐험 | 초등·중학 수학 문제 풀이",
+    default: "수학탐험 | 초등·중등·고등 수학 문제 풀이",
     template: "%s | 수학탐험",
   },
-  description: "초등·중학생이 학년·유형별로 수학 문제를 풀고 바로 채점받는 연습 앱",
+  description: "초등학생부터 고등학생까지 학년·유형별로 수학 문제를 풀고 바로 채점받는 연습 앱",
   // 아이폰·아이패드 홈 화면에 설치했을 때의 이름·아이콘 (안드로이드는 app/manifest.ts)
   appleWebApp: { capable: true, title: "수학탐험", statusBarStyle: "default" },
   icons: { apple: "/icons/apple-touch-icon.png" },
@@ -56,7 +56,7 @@ export default function RootLayout({
           <AppHeader />
           <main className="flex-1">{children}</main>
           <footer className="hidden border-t border-ink/5 py-4 text-center text-xs text-ink/45 sm:block">
-            수학탐험 · 초등부터 중학 수학까지
+            수학탐험 · 초등부터 고등 수학까지
           </footer>
           <BottomNav />
           <ThemeSync />

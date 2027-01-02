@@ -163,7 +163,7 @@ export function HomeClient() {
         </div>
 
         {gradeOpen && (
-          <div className="grid grid-cols-4 gap-1.5 lg:grid-cols-8" role="group" aria-label="학년 선택">
+          <div className="grid grid-cols-4 gap-1.5 lg:grid-cols-6" role="group" aria-label="학년 선택">
             {GRADES.map((g) => (
               <button
                 key={g}

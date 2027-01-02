@@ -358,3 +358,25 @@ export function Scatter({ dots }: { dots: Point[] }) {
     </Figure>
   );
 }
+
+/** 행렬: 이름 = [수의 배열] */
+export function Matrices({ items }: { items: { name: string; rows: number[][] }[] }) {
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+      {items.map(({ name, rows }) => (
+        <div key={name} className="flex items-center gap-2 text-lg font-bold" role="img" aria-label={`행렬 ${name}: ${rows.map((row) => row.join(", ")).join(" / ")}`}>
+          <span>{name} =</span>
+          <div className="relative px-3 py-1">
+            <span className="absolute inset-y-0 left-0 w-1.5 border-2 border-r-0 border-ink" />
+            <span className="absolute inset-y-0 right-0 w-1.5 border-2 border-l-0 border-ink" />
+            <div className="grid gap-x-4 gap-y-1 text-center tabular-nums" style={{ gridTemplateColumns: `repeat(${rows[0].length}, auto)` }}>
+              {rows.flat().map((v, i) => (
+                <span key={i}>{v < 0 ? `−${-v}` : v}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

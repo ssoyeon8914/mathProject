@@ -3,33 +3,33 @@ import type { Difficulty, Grade, Problem } from "@/types/problem";
 import { formatFraction, gcd, josa, makeStory as make, pickFrom, randomInt, shuffle, simplifyFraction } from "./utils";
 import { coef, joinTerm, nonZero, num, p, paren } from "./generators-secondary";
 
-type Generator = (grade: Grade, difficulty: Difficulty) => Problem;
+export type Generator = (grade: Grade, difficulty: Difficulty) => Problem;
 
-const fits = "□에 알맞은 수는?";
-const level = <T,>(difficulty: Difficulty, easy: T, medium: T, hard: T): T => ({ easy, medium, hard })[difficulty];
+export const fits = "□에 알맞은 수는?";
+export const level = <T,>(difficulty: Difficulty, easy: T, medium: T, hard: T): T => ({ easy, medium, hard })[difficulty];
 
 /** 수로 답하는 문제. 답이 음수일 수 있는 유형은 늘 − 키를 보여 준다(자판 모양이 힌트가 되지 않게) */
-function ask(topicId: string, prompt: string, value: number, unit: string, steps: string[], extra: Partial<Problem> = {}): Problem {
+export function ask(topicId: string, prompt: string, value: number, unit: string, steps: string[], extra: Partial<Problem> = {}): Problem {
   return make(topicId, { prompt, answer: String(value), displayAnswer: `${num(value)}${unit}`, steps, ...extra });
 }
-const SIGNED = { allowNegativeInput: true };
+export const SIGNED = { allowNegativeInput: true };
 
-function choose(topicId: string, prompt: string, answer: string, choices: string[], steps: string[], extra: Partial<Problem> = {}): Problem {
+export function choose(topicId: string, prompt: string, answer: string, choices: string[], steps: string[], extra: Partial<Problem> = {}): Problem {
   return make(topicId, { prompt, answer, choices, steps, inputType: "choice", ...extra });
 }
 
-function askFraction(topicId: string, prompt: string, top: number, bottom: number, steps: string[], extra: Partial<Problem> = {}): Problem {
+export function askFraction(topicId: string, prompt: string, top: number, bottom: number, steps: string[], extra: Partial<Problem> = {}): Problem {
   const f = simplifyFraction(top, bottom);
   const answer = formatFraction(f.num, f.den);
-  return make(topicId, { prompt, answer, inputType: "fraction", steps: f.den === bottom ? steps : [...steps, `약분하면 ${answer}`], ...extra });
+  return make(topicId, { prompt, answer, inputType: "fraction", steps: f.den === bottom || steps[steps.length - 1].endsWith(` ${answer}`) ? steps : [...steps, `약분하면 ${answer}`], ...extra });
 }
 
 /** ax² + bx + c를 화면용으로 (0인 항은 쓰지 않는다) */
-function quadratic(a: number, b: number, c: number): string {
+export function quadratic(a: number, b: number, c: number): string {
   return `${coef(a, "x²")}${b ? joinTerm(b, "x") : ""}${c ? joinTerm(c) : ""}`;
 }
 /** (ax + b) */
-const factor = (a: number, b: number) => `(${coef(a, "x")}${joinTerm(b)})`;
+export const factor = (a: number, b: number) => `(${coef(a, "x")}${joinTerm(b)})`;
 
 /** 제곱인 인수가 없는 수 (근호 안에 남는 수) */
 const SQUARE_FREE = [2, 3, 5, 6, 7, 10];
@@ -243,7 +243,7 @@ const quadraticEquation: Generator = (_g, d) => {
 };
 
 /** y = a(x − h)² + k의 오른쪽 식 */
-function vertexForm(a: number, h: number, k: number): string {
+export function vertexForm(a: number, h: number, k: number): string {
   return `${coef(a, h ? `(x${joinTerm(-h)})²` : "x²")}${k ? joinTerm(k) : ""}`;
 }
 
@@ -291,7 +291,7 @@ const quadraticFunction: Generator = (_g, d) => {
 
 // ═══ 도형과 측정 ═════════════════════════════════════════════
 
-const TRIPLES = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [6, 8, 10], [7, 24, 25], [9, 12, 15], [20, 21, 29], [12, 16, 20]];
+export const TRIPLES = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [6, 8, 10], [7, 24, 25], [9, 12, 15], [20, 21, 29], [12, 16, 20]];
 
 /** [식, 값의 분자, 분모, 풀이] */
 const SPECIAL: [string, number, number, string][] = [
@@ -409,7 +409,7 @@ const inscribedAngle: Generator = (_g, d) => {
 
 // ═══ 자료와 가능성 ═══════════════════════════════════════════
 
-const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+export const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
 /** 합이 0인 편차들. 분산이 조건에 맞을 때까지 다시 뽑는다 */
 function deviations(count: number, max: number, accept: (variance: number) => boolean): number[] {

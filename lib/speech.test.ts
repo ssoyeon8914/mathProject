@@ -41,4 +41,15 @@ describe("toSpeechText", () => {
   it("keeps story prompts readable", () => {
     expect(toSpeechText("사과가 12개 있어요. 5개를 먹었어요.")).toBe("사과가 12개 있어요. 5개를 먹었어요.");
   });
+
+  it("고등 기호(지수·로그·첨자·역함수·절댓값)를 읽는다", () => {
+    expect(toSpeechText("방정식 3ˣ⁻⁴ = 81의 해는")).toBe("방정식 3의 (x 빼기 4)제곱은 81의 해는");
+    expect(toSpeechText("5 × 2⁻³의 값은?")).toBe("5 곱하기 2의 마이너스 3제곱의 값은?");
+    expect(toSpeechText("³√27의 값은?")).toBe("세제곱근 27의 값은?");
+    expect(toSpeechText("log₂ 8의 값은?")).toBe("로그 2의 8의 값은?");
+    expect(toSpeechText("₅P₂의 값은?")).toBe("5 P 2의 값은?");
+    expect(toSpeechText("f⁻¹(24)의 값은?")).toBe("f의 역함수 (24)의 값은?");
+    expect(toSpeechText("P(B|A)의 값은?")).toBe("P(B 바 A)의 값은?");
+    expect(toSpeechText("|a + b|의 값은?")).toBe("(a 더하기 b)의 크기의 값은?");
+  });
 });

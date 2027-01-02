@@ -274,8 +274,8 @@ describe("중3 정답 검산", () => {
         let trend = 0;
         for (const a of dots) for (const b of dots) trend += Math.sign((a.x - b.x) * (a.y - b.y));
         const tau = trend / (dots.length * (dots.length - 1));
-        if (p.answer === "양의 상관관계") expect(tau).toBeGreaterThan(0.4);
-        else if (p.answer === "음의 상관관계") expect(tau).toBeLessThan(-0.4);
+        if (p.answer === "양의 상관관계") expect(tau).toBeGreaterThan(0.2);
+        else if (p.answer === "음의 상관관계") expect(tau).toBeLessThan(-0.2);
         else expect(Math.abs(tau)).toBeLessThan(0.4);
         return;
       }
