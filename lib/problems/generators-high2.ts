@@ -2,6 +2,7 @@
 import { gcd, josa, pickFrom, randomInt, shuffle, simplifyFraction } from "./utils";
 import { coef, joinTerm, nonZero, num, p, paren } from "./generators-secondary";
 import { ask, askFraction, choose, factor, type Generator, level, quadratic, SIGNED } from "./generators-ninth";
+import type { TriangleFigure } from "@/lib/figure";
 import type { Graph } from "@/lib/graph";
 import { askPoly, graph, point, poly, sub, sup, valueAt } from "./generators-high";
 
@@ -192,6 +193,15 @@ const trigFunction: Generator = (_g, d) => {
 const COS_60 = [[3, 8, 7], [5, 8, 7], [7, 15, 13], [8, 15, 13], [5, 21, 19], [16, 21, 19]];
 const COS_120 = [[3, 5, 7], [7, 8, 13], [5, 16, 19]];
 
+const sinOf = (degree: number) => Math.sin((degree * Math.PI) / 180);
+const triangle = (figure: TriangleFigure) => ({ visual: { kind: "triangle" as const, ...figure } });
+/** 두 각과 변 a로 나머지 변을 구해 그린다 */
+const byAngles = (A: number, B: number, a: number, more: Omit<TriangleFigure, "a" | "b" | "c">) => triangle({ a, b: (a * sinOf(B)) / sinOf(A), c: (a * sinOf(A + B)) / sinOf(A), ...more });
+/** 두 변 b, c와 끼인각 A로 그린다 */
+const bySides = (b: number, c: number, A: number, side?: string) => triangle({
+  a: Math.sqrt(b * b + c * c - 2 * b * c * Math.cos((A * Math.PI) / 180)), b, c, labels: { A: `${A}°`, b: `${b}cm`, c: `${c}cm`, a: side },
+});
+
 const sineCosineLaw: Generator = (_g, d) => {
   const id = "sine-cosine-law";
   const kind = pickFrom(level(d, ["sine", "area"], ["sine", "area", "cosine", "radius"], ["cosine", "areaRoot", "radius", "angle"]));
@@ -201,31 +211,33 @@ const sineCosineLaw: Generator = (_g, d) => {
     const [A, B, top, root] = pickFrom([[30, 90, 2, ""], [30, 45, 1, "√2"], [90, 30, 0.5, ""], [30, 60, 1, "√3"], [30, 120, 1, "√3"], [30, 135, 1, "√2"]] as [number, number, number, string][]);
     const a = A === 90 ? 2 * k : k;
     const value = a * top;
-    return ask(id, `삼각형 ABC에서 A = ${A}°, B = ${B}°, a = ${a}cm예요. ${root ? `b = □${root} cm일 때, □에 알맞은 수는?` : "b는 몇 cm일까요?"}`, value, root ? "" : "cm", ["사인법칙: a/sin A = b/sin B", `b = ${a} × sin ${B}° ÷ sin ${A}° = ${value}${root}cm`]);
+    return ask(id, `삼각형 ABC에서 A = ${A}°, B = ${B}°, a = ${a}cm예요. ${root ? `b = □${root} cm일 때, □에 알맞은 수는?` : "b는 몇 cm일까요?"}`, value, root ? "" : "cm", ["사인법칙: a/sin A = b/sin B", `b = ${a} × sin ${B}° ÷ sin ${A}° = ${value}${root}cm`], byAngles(A, B, a, { labels: { A: `${A}°`, B: `${B}°`, a: `${a}cm`, b: root ? `□${root}cm` : "?" } }));
   }
   if (kind === "radius") {
     const A = pickFrom([30, 150, 90]);
     const a = A === 90 ? 2 * k : k;
     const R = k;
-    return ask(id, `삼각형 ABC에서 A = ${A}°, a = ${a}cm일 때, 외접원의 반지름은 몇 cm일까요?`, R, "cm", ["사인법칙: a/sin A = 2R", `2R = ${a} ÷ sin ${A}° = ${2 * R}이므로 R = ${R}cm`]);
+    return ask(id, `삼각형 ABC에서 A = ${A}°, a = ${a}cm일 때, 외접원의 반지름은 몇 cm일까요?`, R, "cm", ["사인법칙: a/sin A = 2R", `2R = ${a} ÷ sin ${A}° = ${2 * R}이므로 R = ${R}cm`], byAngles(A, (180 - A) * 0.4, a, { labels: { A: `${A}°`, a: `${a}cm` }, circle: true }));
   }
   if (kind === "area" || kind === "areaRoot") {
-    const [b, c] = [randomInt(2, 12), 2 * randomInt(1, 6)];
+    const c = 2 * randomInt(1, 6);
+    const b = randomInt(Math.max(2, c / 2), 12); // 너무 납작한 삼각형은 피한다
     if (kind === "area") {
       const A = pickFrom([30, 150]);
       const [x, y] = [b, c * 2];
-      return ask(id, `삼각형 ABC에서 b = ${x}cm, c = ${y}cm, A = ${A}°일 때, 넓이는 몇 cm²일까요?`, (x * y) / 4, "cm²", ["넓이 = 1/2 × b × c × sin A", `1/2 × ${x} × ${y} × 1/2 = ${(x * y) / 4}cm²`]);
+      return ask(id, `삼각형 ABC에서 b = ${x}cm, c = ${y}cm, A = ${A}°일 때, 넓이는 몇 cm²일까요?`, (x * y) / 4, "cm²", ["넓이 = 1/2 × b × c × sin A", `1/2 × ${x} × ${y} × 1/2 = ${(x * y) / 4}cm²`], bySides(x, y, A));
     }
     const A = pickFrom([60, 120]);
-    return ask(id, `삼각형 ABC에서 b = ${b}cm, c = ${2 * c}cm, A = ${A}°예요. 넓이가 □√3 cm²일 때, □에 알맞은 수는?`, (b * c) / 2, "", ["넓이 = 1/2 × b × c × sin A", `1/2 × ${b} × ${2 * c} × √3/2 = ${(b * c) / 2}√3cm²`]);
+    return ask(id, `삼각형 ABC에서 b = ${b}cm, c = ${2 * c}cm, A = ${A}°예요. 넓이가 □√3 cm²일 때, □에 알맞은 수는?`, (b * c) / 2, "", ["넓이 = 1/2 × b × c × sin A", `1/2 × ${b} × ${2 * c} × √3/2 = ${(b * c) / 2}√3cm²`], bySides(b, 2 * c, A));
   }
   const A = pickFrom([60, 120]);
   const times = randomInt(1, 4);
   const [b0, c0, a] = pickFrom(A === 60 ? COS_60 : COS_120).map((v) => v * times);
   const [b, c] = shuffle([b0, c0]);
   const product = `2 × ${b} × ${c} × ${A === 60 ? "1/2" : "(−1/2)"}`;
+  // 60°인지 120°인지는 모양만 봐도 보이므로 그림을 넣지 않는다
   if (kind === "angle") return ask(id, `삼각형 ABC에서 a = ${a}cm, b = ${b}cm, c = ${c}cm일 때, A는 몇 도일까요?`, A, "°", [`cos A = (b² + c² − a²) ÷ 2bc = ${num(b * b + c * c - a * a)} ÷ ${2 * b * c} = ${A === 60 ? "1/2" : "−1/2"}`, `A = ${A}°`]);
-  return ask(id, `삼각형 ABC에서 b = ${b}cm, c = ${c}cm, A = ${A}°일 때, a는 몇 cm일까요?`, a, "cm", ["코사인법칙: a² = b² + c² − 2bc cos A", `a² = ${b * b} + ${c * c} − ${product} = ${a * a}이므로 a = ${a}cm`]);
+  return ask(id, `삼각형 ABC에서 b = ${b}cm, c = ${c}cm, A = ${A}°일 때, a는 몇 cm일까요?`, a, "cm", ["코사인법칙: a² = b² + c² − 2bc cos A", `a² = ${b * b} + ${c * c} − ${product} = ${a * a}이므로 a = ${a}cm`], bySides(b, c, A, "?"));
 };
 
 /** n번째 항: a₁₀ */

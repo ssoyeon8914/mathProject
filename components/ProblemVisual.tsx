@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { LabeledValue, ProblemVisual as Visual } from "@/types/problem";
 import { BoxPlot, Chord, Clock, Inscribed, Isosceles, LShape, Matrices, Parabola, Parallel, Plane, RightTriangle, Scatter, Spinner, Zigzag } from "@/components/FigureVisuals";
+import { Space, Triangle, Vectors } from "@/components/GeometryVisuals";
 import { GraphFigure } from "@/components/GraphVisual";
 
 /** 그림이 있어야 풀 수 있는 문제인지 (나머지 그림은 풀이를 돕는 것) */
@@ -398,6 +399,9 @@ export function ProblemVisual({ visual }: { visual: Visual }) {
       {visual.kind === "chord" && <Chord half={visual.half} gap={visual.gap} labels={visual.labels} />}
       {visual.kind === "inscribed" && <Inscribed angle={visual.angle} labels={visual.labels} />}
       {visual.kind === "boxPlot" && <BoxPlot min={visual.min} q1={visual.q1} median={visual.median} q3={visual.q3} max={visual.max} />}
+      {visual.kind === "triangle" && <Triangle figure={visual} />}
+      {visual.kind === "vectors" && <Vectors figure={visual} />}
+      {visual.kind === "space" && <Space figure={visual} />}
       {visual.kind === "graph" && <GraphFigure graph={visual} />}
       {visual.kind === "matrix" && <Matrices items={visual.items} />}
       {visual.kind === "scatter" && <Scatter dots={visual.dots} />}
